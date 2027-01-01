@@ -1,0 +1,49 @@
+# The app and its own Postgres database on one server. How to use it: docs/hosting.md
+services:
+  app:
+    build:
+      context: .
+      pull: true # the newest Node.js 24, also when an older one is here already
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Write it into the file .env, as docs/hosting.md says}@db:5432/postgres
+      API_KEY: ${API_KEY:?Write it into the file .env, as docs/hosting.md says}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: &log
+      driver: local # keeps at most 100 MB, Docker's default keeps everything
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Over the network, because during the first start Postgres answers locally before it is ready
+      test: pg_isready --host=127.0.0.1 --username=postgres
+      interval: 5s
+      start_period: 60s
+    logging: *log
+    restart: unless-stopped
+
+  # Gets a certificate for the domain and renews it. It runs only with COMPOSE_PROFILES=https in the file .env
+  https:
+    image: caddy:2-alpine
+    profiles: [https]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - https:/data
+    logging: *log
+    restart: unless-stopped
+
+volumes:
+  db:
+  https:
