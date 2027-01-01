@@ -48,6 +48,9 @@ jobs:
             echo "DOMAIN=localhost"
             echo "COMPOSE_PROFILES=https"
           } > .env
+          # Some machines of GitHub use 127.0.0.2:443 themselves, so nothing gets this port on every address
+          # (https://github.com/actions/runner-images/issues/15496)
+          echo 'services: { https: { ports: !override ["127.0.0.1:443:443"] } }' > compose.override.yaml
           docker compose build
           docker compose up --detach --wait db
           docker compose run --rm --no-deps -T app node scripts/setup.ts &
