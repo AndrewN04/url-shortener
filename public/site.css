@@ -40,7 +40,7 @@ nav ul, footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2v
 nav a, footer li a { display: grid; align-items: center; min-height: 2.75rem; }
 .brand, nav a, footer li a { text-decoration: none; }
 nav a:hover, footer li a:hover { text-decoration: underline; }
-@media (max-width: 34rem) { nav li:not(:first-child) { display: none; } }   /* the footer has them all */
+@media (max-width: 36rem) { nav li:not(:first-child) { display: none; } }   /* the footer has them all */
 
 /* the tape: one inch of its ruler is one CSS inch, 96px */
 .tape { position: relative; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: inset 0 2.125rem 1.25rem -1.875rem rgb(70 48 0 / 0.55); overflow: clip; }
@@ -69,6 +69,8 @@ h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(10
 .missing { font-size: calc(100cqi / 8.45); }
 .later { font-size: calc(100cqi / 9.9); }
 .privacy { font-size: calc(100cqi / 8.9); }
+.write { margin-left: -0.03em; font-size: calc(100cqi / 7.25); }   /* the W brings less air */
+.write .snap { word-spacing: 0.12em; }
 @media (max-width: 44rem) {                               /* two lines that both fill the width */
   h1 { margin-left: 0; font-size: calc(100cqi / 3.15); font-stretch: 75%; }
   .wide { display: block; font-stretch: 150%; }
@@ -78,6 +80,7 @@ h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(10
   .later { font-size: calc(100cqi / 3.95); } .later .wide { font-stretch: 75%; }
   .privacy { font-size: calc(100cqi / 3.4); }
   .privacy .snap { display: block; width: max-content; }
+  .write { font-size: calc(100cqi / 3); } .write .wide { font-stretch: 90%; }
 }
 .snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; animation: snap 0.26s var(--snap) 0.9s backwards, bump 0.12s ease-out 1.16s; }
 @keyframes snap { from { font-stretch: 150%; letter-spacing: -0.035em; } }
@@ -90,8 +93,11 @@ h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height:
 .intro > :first-child { flex: 1 1 20rem; max-width: 45rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.38; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .button { display: inline-grid; place-items: center; min-height: 3rem; padding: 0 1.375rem; border: 2px solid var(--ink); border-radius: 10px; background: none; color: inherit; font: 700 1.0625rem/1.5 Archivo, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 0.12s, color 0.12s; }
-.button:hover, .filled { background: var(--ink); color: var(--tape); }
-.filled:hover { background: var(--tape); color: var(--ink); }
+.filled { background: var(--ink); color: var(--tape); }
+@media (hover: hover) {   /* on a phone the color would stay after a tap */
+  .button:hover { background: var(--ink); color: var(--tape); }
+  .filled:hover { background: var(--tape); color: var(--ink); }
+}
 
 /* The demo stands on the page itself, from the ruler to the right edge. The picture behind the
    video is its first frame, in the shape that the screen gets (see the sources in app/home.ts). */
@@ -198,14 +204,21 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
 .about { margin-top: 3rem; }
 .measured + .count, .intro + .count { margin-top: 1rem; }
 .kept { margin-top: clamp(1.75rem, 3vw, 2.5rem); border-top: 2px solid var(--ink); }
-.kept div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.25rem clamp(1.5rem, 4vw, 4rem); padding-block: 1.25rem; border-bottom: 2px solid var(--ink); }
-.kept dt { font: 900 clamp(1.5rem, 3.4cqi, 2.75rem)/1 Anybody, sans-serif; font-stretch: 50%; word-spacing: 0.12em; }   /* the font's own space is only 0.1em here */
-.kept dd { max-width: 38rem; }
+.kept > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.25rem clamp(1.5rem, 4vw, 4rem); padding-block: 1.25rem; border-bottom: 2px solid var(--ink); }
+.kept :is(dt, label, .time) { font: 900 clamp(1.5rem, 3.4cqi, 2.75rem)/1 Anybody, sans-serif; font-stretch: 50%; word-spacing: 0.12em; }   /* the font's own space is only 0.1em here */
+.kept > div > :last-child { max-width: 38rem; }
+/* the contact form: the same table with a field on the right. The message field gets longer with its text, and so does the tape */
+.letter :is([type="email"], textarea) { display: block; width: 100%; padding: 0.7rem 0.9rem; border: 2px solid var(--ink); border-radius: 10px; background: none; color: inherit; font: inherit; }
+.letter textarea { min-height: 11rem; field-sizing: content; resize: vertical; }
+.letter input + p { margin-top: 0.5rem; }
+.letter .actions { align-items: center; margin-top: 1.25rem; }
+.letter output { margin: 0; }
+.letter .snap { animation-delay: 0s, 0.26s; }
 .text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5rem); }
 .text h2 { grid-row: 1 / span 9; font-size: clamp(1.5rem, 2.7cqi, 2.25rem); }
 .text p { grid-column: 2; max-width: 38rem; }
 .text p + p { margin-top: 1em; }
-@media (max-width: 44rem) { .kept div, .text { grid-template-columns: minmax(0, 1fr); } .text h2 { grid-row: auto; margin-bottom: 1rem; } .text p { grid-column: auto; } }
+@media (max-width: 44rem) { .kept > div, .text { grid-template-columns: minmax(0, 1fr); } .text h2 { grid-row: auto; margin-bottom: 1rem; } .text p { grid-column: auto; } }
 
 footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.5rem 3rem; color: var(--bone-2); }
 .end { flex: 1 0 100%; }

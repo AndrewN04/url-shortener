@@ -3,7 +3,7 @@
  * When the code stores, sends or deletes something else than before, change this page with it.
  */
 import { config } from "../lib/config.ts";
-import { CONTACT_URL, REPO_URL, htmlPage, isOriginal } from "../lib/html.ts";
+import { LINKEDIN_URL, REPO_URL, formKey, htmlPage, isOriginal } from "../lib/html.ts";
 
 export function privacyPage(): Response {
   return isOriginal() ? original() : copy();
@@ -22,6 +22,7 @@ ${log}
 </section>`;
 
 function original() {
+  const hasForm = Boolean(formKey());
   return htmlPage({
     title: "Privacy policy of go.a04.dev",
     description: "What go.a04.dev and its browser extension keep, why, and for how long.",
@@ -31,7 +32,12 @@ function original() {
 
 ${kept({
   deleted: "Until I delete it",
-  log: `<div><dt>Vercel decides</dt><dd><strong>The log of the host.</strong> Vercel runs this site, so it sees every request: the IP address, the city and country behind it, the browser, the time and the address that was opened. I can read that log for a day at most, and I use it only to find faults and abuse. Vercel also uses it for its own purposes, and names no number of days. Its firewall can count the requests of an IP address for a few minutes and refuse them when there are too many.</dd></div>`,
+  log: `<div><dt>Vercel decides</dt><dd><strong>The log of the host.</strong> Vercel runs this site, so it sees every request: the IP address, the city and country behind it, the browser, the time and the address that was opened. I can read that log for a day at most, and I use it only to find faults and abuse. Vercel also uses it for its own purposes, and names no number of days. Its firewall can count the requests of an IP address for a few minutes and refuse them when there are too many.</dd></div>${
+    hasForm
+      ? `
+<div><dt>About 3 months</dt><dd><strong>What you send with the <a href="/contact">contact form</a>:</strong> your message, and your email address if you give one. A service named Web3Forms brings both to my mailbox and keeps a copy for about 3 months. In my mailbox they stay until I delete them. I use them only to answer you and to fix what you tell me about.</dd></div>`
+      : ""
+  }`,
 })}
 
 <section class="text">
@@ -44,13 +50,18 @@ ${kept({
 
 <section class="text">
 <h2>Who else sees it</h2>
-<p>Two companies in the United States run the machines, so they see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). Vercel runs the site and uses the log of requests for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>). I sell nothing and share nothing for advertising. I would give data to somebody else only if the law forces me to.</p>
+<p>Two companies in the United States run the machines, so they see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). Vercel runs the site and uses the log of requests for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>).</p>
+${
+  hasForm
+    ? `<p>The contact form goes from your browser to Web3Forms, a company in India (<a href="https://web3forms.com/privacy">its privacy notice</a>). With your message it can save your IP address, your browser, the time and the page that you came from. To find spam, it can show your IP address and your email address to CleanTalk and Akismet.</p>\n`
+    : ""
+}<p>I sell nothing and share nothing for advertising. I would give data to somebody else only if the law forces me to.</p>
 </section>
 
 <section class="text">
 <h2>What you can ask for</h2>
-<p>Ask me what I have about you, or ask me to correct or delete it. A long address can contain a name. If it is yours, ask me to delete the link. I am Andrew Nguyen, the only person behind this site, and you reach me <a href="${CONTACT_URL}">on LinkedIn</a>.</p>
-<p>Where the GDPR of the European Union or the United Kingdom applies, my legal basis is legitimate interest: without this data the site cannot send people to the right place or stop abuse. You can then also object to this use or ask me to limit it, and you can complain to me or to the data protection authority where you live.</p>
+<p>Ask me what I have about you, or ask me to correct or delete it. A long address can contain a name. If it is yours, ask me to delete the link. I am Andrew Nguyen, the only person behind this site, and you reach me ${hasForm ? 'with the <a href="/contact">contact form</a> or ' : ""}<a href="${LINKEDIN_URL}">on LinkedIn</a>.</p>
+<p>Where the GDPR of the European Union or the United Kingdom applies, my legal basis is legitimate interest: without this data the site cannot send people to the right place, I cannot stop abuse, and I cannot answer you. You can then also object to this use or ask me to limit it, and you can complain to me or to the data protection authority where you live.</p>
 <p>The site is not made for children under 13.</p>
 </section>
 

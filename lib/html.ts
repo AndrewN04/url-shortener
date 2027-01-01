@@ -1,19 +1,27 @@
 /**
  * Every page of the site is plain HTML with one style sheet (public/site.css) and one small
  * script (public/site.js) that no page depends on. Nothing else runs in the browser, so the
- * strict Content-Security-Policy in lib/headers.ts needs no exceptions.
+ * strict Content-Security-Policy in lib/headers.ts needs one exception, for the contact form.
  */
 import { keep } from "./cdn.ts";
 
 export const REPO_URL = "https://github.com/AndrewN04/url-shortener";
 export const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/url-shortener-goa04dev/ojghfmbjkmgabjencgeoganicpiehpgh";
-export const CONTACT_URL = "https://www.linkedin.com/in/adn2004/";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/adn2004/";
 
 /** The domain of this copy. Only Vercel tells it. */
 const host = () => process.env["VERCEL_PROJECT_PRODUCTION_URL"];
 /** The author's own copy. On every other one, no page may speak in the author's name. */
 export const isOriginal = () => host() === "go.a04.dev";
+
+/**
+ * The key of the contact form at web3forms.com, only on the author's own copy. Every visitor can read it in the page.
+ * It stands in the settings, so that no copy of this code sends its messages to the author.
+ */
+export const formKey = () => (isOriginal() ? process.env["WEB3FORMS_ACCESS_KEY"]?.trim() : undefined);
+/** Where somebody reaches the author */
+export const contactUrl = () => (formKey() ? "/contact" : LINKEDIN_URL);
 
 const INCHES = "<li></li>".repeat(100);
 
@@ -37,7 +45,7 @@ interface Page {
 export function htmlPage({ title, description, main, status = 200, headers = keep() }: Page): Response {
   const original = isOriginal();
   const links = `<li><a href="${REPO_URL}">GitHub</a></li>
-${original ? `<li><a href="${CHROME_STORE_URL}">Extension</a></li>\n` : ""}<li><a href="/privacy">Privacy</a></li>`;
+${original ? `<li><a href="${CHROME_STORE_URL}">Extension</a></li>\n` : ""}<li><a href="/privacy">Privacy</a></li>${formKey() ? '\n<li><a href="/contact">Contact</a></li>' : ""}`;
   const html = `<!doctype html>
 <html lang="en">
 <head>

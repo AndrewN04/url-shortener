@@ -22,7 +22,7 @@ The [API reference](./api.md) has the exact answers.
 | Path | What's in it |
 | --- | --- |
 | `server.ts` | Every address of the site. Start reading here. |
-| `app/` | One file for each of them: `shorten.ts`, `link.ts`, `health.ts`, `home.ts` and `privacy.ts` |
+| `app/` | One file for each of them: `shorten.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
 | `lib/` | What they share: limits, database, migrations, keys and codes, headers, the frame of the pages |
 | `public/` | The style sheet, one small script, the fonts and the icons |
 | `scripts/` | The start of the server, the setup of the database and the admin commands |

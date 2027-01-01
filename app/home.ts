@@ -1,4 +1,4 @@
-import { CHROME_STORE_URL, CONTACT_URL, REPO_URL, htmlPage, isOriginal, measured } from "../lib/html.ts";
+import { CHROME_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured } from "../lib/html.ts";
 
 const LONG =
   "https://www.example.com/workshop/hand-tools/measuring/how-to-read-a-tape-measure?utm_source=newsletter&utm_campaign=new-year&ref=friend#sixteenths";
@@ -61,7 +61,7 @@ ${DEMO_STEPS.map((step) => `<li>${step}</li>`).join("\n")}
 </figcaption>
 </figure>
 
-<p class="note"><strong>Did somebody send you a go.a04.dev link?</strong> Only I can make them. If yours has stopped working, ask for a new one. If it leads somewhere bad, <a href="${CONTACT_URL}">tell me</a>.</p>
+<p class="note"><strong>Did somebody send you a go.a04.dev link?</strong> Only I can make them. If yours has stopped working, ask for a new one. If it leads somewhere bad, <a href="${contactUrl()}">tell me</a>.</p>
 
 <section>
 <h2>How long is it?</h2>

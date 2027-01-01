@@ -33,6 +33,7 @@ describe("an address", () => {
         ["GET /privacy", 200, "<title>Privacy</title>"],
         ["GET /privacy/", 200, "<title>Privacy</title>"],
         ["GET /privacy?from=store", 200, "<title>Privacy</title>"],
+        ["GET /contact", 404, "<b>7</b> characters after the slash"],
         ["GET /health", 200, '{"status":"healthy"}'],
         ["GET /EndedLink234", 410, "This link has ended"],
         ["GET /nope", 404, "<b>4</b> characters after the slash"],
@@ -91,6 +92,22 @@ describe("the headers", () => {
         expect(response.headers.has("x-powered-by")).toBe(false);
     });
 
+    it("should let only the contact page send something, and only to the service of its form", async () => {
+        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "go.a04.dev");
+        vi.stubEnv("WEB3FORMS_ACCESS_KEY", "key-of-the-form");
+        const strict = SECURITY_HEADERS["Content-Security-Policy"];
+        const open = "form-action https://api.web3forms.com https://web3forms.com; connect-src https://api.web3forms.com";
+
+        for (const [line, policy] of [
+            ["GET /contact", strict.replace("form-action 'none'", open)], ["GET /contact/", strict.replace("form-action 'none'", open)],
+            ["GET /", strict], ["GET /privacy", strict], ["GET /nope", strict], ["OPTIONS /contact", strict],
+        ] as const) {
+            const { headers } = await send(line);
+            expect(Object.fromEntries(headers)).toMatchObject(lowerCase({ ...SECURITY_HEADERS, "Content-Security-Policy": policy }));
+        }
+        vi.unstubAllEnvs();
+    });
+
     it("should protect the answers when something fails", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         breakDatabase();
@@ -125,7 +142,7 @@ describe("the headers", () => {
     it("should be the same in vercel.json, where the files in public/ get them", () => {
         const [everywhere] = JSON.parse(readFileSync("vercel.json", "utf8")).headers;
         expect(everywhere).toEqual({
-            source: "/(.*)",
+            source: "/((?!contact).*)", // the contact page has a policy of its own
             headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
         });
     });

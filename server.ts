@@ -2,6 +2,7 @@
  * Every address of the site. A host like Vercel calls `fetch` for each request, and with Node.js alone
  * scripts/serve.ts does it. Only the files in public/ never get here.
  */
+import { contactPage } from "./app/contact.ts";
 import { health } from "./app/health.ts";
 import { homePage } from "./app/home.ts";
 import { followLink } from "./app/link.ts";
@@ -18,6 +19,8 @@ function answer(request: Request, path: string): Response | Promise<Response> {
       return homePage();
     case "GET /privacy":
       return privacyPage();
+    case "GET /contact":
+      return contactPage();
     case "GET /health":
       return health();
     case "POST /api/v1/shorten":
@@ -55,7 +58,9 @@ export default {
       response = new Response(null, { status: 500 });
     }
     const headers = { ...SECURITY_HEADERS, ...(pathname.startsWith("/api/") && API_HEADERS) };
-    for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+    for (const [name, value] of Object.entries(headers)) {
+      if (!response.headers.has(name)) response.headers.set(name, value); // the contact page has a policy of its own
+    }
     return response;
   },
 };

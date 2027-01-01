@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { contactPage } from "@/app/contact";
 import { homePage } from "@/app/home";
 import { privacyPage } from "@/app/privacy";
 import { REPO_URL } from "@/lib/html";
@@ -17,15 +18,22 @@ const textOf = async (page: Response) =>
 const pages = {
   home: homePage,
   privacy: privacyPage,
+  contact: contactPage,
   unknownAddress: () => linkProblemPage("missing"),
   missing: () => linkProblemPage("missing", { code: "hT7mK2p" }),
   expired: () => linkProblemPage("expired", { ended: new Date() }),
   unavailable: () => linkProblemPage("unavailable"),
 };
 
+/** A copy on this domain, with a key for the contact form or without one. */
+const runOn = (host: string | undefined, formKey?: string) => {
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", host);
+  vi.stubEnv("WEB3FORMS_ACCESS_KEY", formKey);
+};
+afterEach(() => void vi.unstubAllEnvs());
+
 describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s", (host) => {
-  beforeEach(() => void vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", host));
-  afterEach(() => void vi.unstubAllEnvs());
+  beforeEach(() => runOn(host, "key-of-the-form"));
 
   it.each(Object.entries(pages))("%s should need nothing that the security policy blocks", async (_, get) => {
     const html = await get().text();
@@ -49,8 +57,7 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
 });
 
 describe("the home page of go.a04.dev", () => {
-  beforeEach(() => void vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "go.a04.dev"));
-  afterEach(() => void vi.unstubAllEnvs());
+  beforeEach(() => runOn("go.a04.dev"));
 
   it("should let Vercel copy this repository, make a database and ask for the key", async () => {
     const [, link] = /href="(https:\/\/vercel\.com\/new\/clone[^"]*)"/.exec(await homePage().text())!;
@@ -61,6 +68,107 @@ describe("the home page of go.a04.dev", () => {
       envLink: "https://go.a04.dev/#own",
     });
     expect(JSON.parse(searchParams.get("stores")!)).toMatchObject([{ integrationSlug: "neon", productSlug: "neon" }]);
+  });
+});
+
+describe("the contact form", () => {
+  const LINKEDIN = 'href="https://www.linkedin.com/';
+
+  it("should be on go.a04.dev, and every page should lead there", async () => {
+    runOn("go.a04.dev", "key-of-the-form");
+    const page = contactPage();
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain('action="https://api.web3forms.com/submit" method="post"');
+    expect(html).toContain('name="access_key" value="key-of-the-form"');
+
+    for (const get of Object.values(pages)) expect((await get().text()).match(/href="\/contact"/g)!.length).toBeGreaterThan(1);
+    expect(await homePage().text()).not.toContain(LINKEDIN);
+    expect(await textOf(privacyPage())).toContain("keeps a copy for about 3 months");
+  });
+
+  it.each([
+    ["go.a04.dev without a key", "go.a04.dev", undefined],
+    ["go.a04.dev with an empty key", "go.a04.dev", " "],
+    ["somebody else's copy", "links.example.com", "key-of-the-form"],
+    ["a copy that does not know its domain", undefined, "key-of-the-form"],
+  ])("should not exist on %s, and no page should speak of it", async (_, host, key) => {
+    runOn(host, key);
+    expect(contactPage().status).toBe(404);
+    for (const get of Object.values(pages)) expect(await get().text()).not.toMatch(/"\/contact"|contact form|web3forms|key-of/i);
+    if (host === "go.a04.dev") for (const get of [homePage, privacyPage]) expect(await get().text()).toContain(LINKEDIN);
+  });
+
+  const json = (body: unknown, status = 200) => async () => Response.json(body, { status });
+  const FAILED = "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
+
+  /** Runs the script of the page, writes "Hello", clicks on Send and gives what the visitor sees then. */
+  async function write(fetch: () => Promise<Response>, { email = "", clicks = 1, tooLate = false } = {}) {
+    const place = () => ({
+      textContent: "",
+      replaceChildren(...parts: (string | { textContent: string })[]) {
+        this.textContent = parts.map((part) => (typeof part === "string" ? part : part.textContent)).join("");
+      },
+    });
+    const [answer, count] = [place(), place()];
+    const elements = {
+      message: { value: "Hello", maxLength: 5000, readOnly: false, addEventListener() {} },
+      email: { value: email, readOnly: false },
+    };
+    let submit: (event: object) => void;
+    const form = {
+      action: "https://api.web3forms.com/submit",
+      elements,
+      querySelector: (name: string) => (name === "output" ? answer : count),
+      addEventListener: (_: string, listener: typeof submit) => (submit = listener),
+      reset: () => (elements.message.value = elements.email.value = ""),
+    };
+    const request = vi.fn<(url: string, options: { body: Map<string, string> }) => Promise<Response>>(fetch);
+    runInNewContext(readFileSync("public/site.js", "utf8"), {
+      fetch: request,
+      console: { error() {} },
+      AbortSignal: { timeout: () => ({ aborted: tooLate }) },
+      FormData: class extends Map<string, string> {
+        constructor() {
+          super(Object.entries(elements).map(([name, { value }]) => [name, value]));
+        }
+      },
+      matchMedia: () => ({ matches: false }),
+      document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
+    });
+    const before = count.textContent;
+    for (let i = 0; i < clicks; i++) submit!({ preventDefault() {} });
+    await vi.waitFor(() => expect([elements.message.readOnly, elements.email.readOnly]).toEqual([false, false]));
+    return { before, answer: answer.textContent, left: elements.message.value, requests: request.mock.calls };
+  }
+
+  it("should say how long the message is, send it and empty the fields", async () => {
+    const { before, requests, ...after } = await write(json({ success: true }), { email: "friend@example.com" });
+    expect(before).toBe("5 of 5,000 characters");
+    expect(after).toEqual({ answer: "5 characters sent. My answer goes to friend@example.com.", left: "" });
+    expect(requests).toMatchObject([["https://api.web3forms.com/submit", { method: "POST" }]]);
+    expect(Object.fromEntries(requests[0]![1].body)).toEqual({ message: "Hello", email: "friend@example.com" });
+  });
+
+  it("should leave out an empty email address", async () => {
+    const { answer, requests } = await write(json({ success: true }));
+    expect(answer).toBe("5 characters sent. Thank you.");
+    expect(Object.fromEntries(requests[0]![1].body)).toEqual({ message: "Hello" });
+  });
+
+  it("should send a message once when somebody clicks twice", async () => {
+    expect((await write(json({ success: true }), { clicks: 2 })).requests).toHaveLength(1);
+  });
+
+  it.each([
+    ["it is refused", json({ success: false, message: "Invalid access key" }, 400), false, FAILED],
+    ["there were too many", json({ success: false }, 429), false, FAILED],
+    ["the answer says no with a 200", json({ success: false }), false, FAILED],
+    ["an error page comes back", async () => new Response("<h1>Bad gateway</h1>", { status: 502 }), false, FAILED],
+    ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch")), false, FAILED],
+    ["no answer comes in time", () => Promise.reject(new DOMException("", "TimeoutError")), true, "No answer came back, so your message may have arrived. It is still here. To be sure, write to me on LinkedIn."],
+  ])("should keep the message when %s", async (_, fetch, tooLate, words) => {
+    expect(await write(fetch, { tooLate })).toMatchObject({ answer: words, left: "Hello" });
   });
 });
 

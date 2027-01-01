@@ -89,7 +89,59 @@ if (time) {
   time.closest(".intro").after(line);
 }
 
-// "Make a key": the key for somebody's own copy. It is made here and sent nowhere, the security policy allows no request.
+// The contact form. Without this script the browser sends it by itself, and Web3Forms shows a page of its own after that.
+const letter = document.querySelector(".letter");
+if (letter) {
+  const { message, email } = letter.elements;
+  const count = letter.querySelector(".count");
+  const answer = letter.querySelector("output");
+
+  /** How long the message is, as a large number like on the home page */
+  const length = () => {
+    const number = document.createElement("b");
+    number.textContent = message.value.length.toLocaleString("en");
+    return number;
+  };
+  const measure = () => count.replaceChildren(length(), ` of ${message.maxLength.toLocaleString("en")} characters`);
+  message.addEventListener("input", measure);
+  count.hidden = false;
+  measure(); // the browser can bring back what somebody wrote before
+
+  const send = async () => {
+    message.readOnly = email.readOnly = true;
+    answer.textContent = "Sending…";
+    const wait = AbortSignal.timeout(15_000);
+    const body = new FormData(letter);
+    if (!email.value) body.delete("email"); // it is the address for the answer, and an empty one could be refused
+    try {
+      const response = await fetch(letter.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body,
+        signal: wait,
+      });
+      if (!response.ok || (await response.json()).success !== true) throw new Error(`Web3Forms said no: ${response.status}`);
+      const sent = length();
+      sent.className = "snap";
+      answer.replaceChildren(sent, ` character${message.value.length === 1 ? "" : "s"} sent. ${email.value ? `My answer goes to ${email.value}.` : "Thank you."}`);
+      letter.reset();
+      measure();
+    } catch (error) {
+      console.error(error);
+      // Without an answer nobody knows if the message arrived
+      answer.textContent = wait.aborted
+        ? "No answer came back, so your message may have arrived. It is still here. To be sure, write to me on LinkedIn."
+        : "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
+    }
+    message.readOnly = email.readOnly = false;
+  };
+  letter.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!message.readOnly) void send(); // after a second click it is already on its way
+  });
+}
+
+// "Make a key": the key for somebody's own copy. It is made here and sent nowhere, the security policy of the page allows no request.
 const makeKey = document.querySelector(".make-key");
 makeKey?.addEventListener("click", () => {
   const output = makeKey.nextElementSibling;

@@ -23,6 +23,18 @@ export const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
 };
 
+export const FORM_HOST = "https://api.web3forms.com";
+/**
+ * The contact page sends its form there. No other page may send anything.
+ * Without JavaScript, the browser then goes on to a page of web3forms.com, and Chrome asks this policy for that too.
+ */
+export const FORM_POLICY = {
+  "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"].replace(
+    "form-action 'none'",
+    `form-action ${FORM_HOST} https://web3forms.com; connect-src ${FORM_HOST}`
+  ),
+};
+
 // The extension calls the API from its own origin. Every request needs an API key and there
 // are no cookies, so a website that calls the API can do no more than any other client.
 export const API_HEADERS = {

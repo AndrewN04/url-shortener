@@ -17,7 +17,7 @@
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!contact).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
