@@ -1,437 +1,127 @@
-# URL Shortener - `https://go.a04.dev`
+# URL shortener
 
-A self-hosted URL shortener built with Next.js and Postgres.
+A small URL shortener that you run on your own domain. You make links with a browser extension or an API, anyone can open them, and they stop working after the time you choose. Mine runs at [go.a04.dev](https://go.a04.dev). Only I can make links there, but you can [get your own copy](#get-your-own-copy).
 
-## Features
+![Shortening a link with the browser extension](./docs/images/demo.webp)
 
-- Short, expiring links (60 seconds to 14 days TTL)
-- Bearer token authentication
-- Rate limiting (per-IP and per-token)
-- SSRF protection (blocks private IPs)
-- Browser extensions for Chrome/Edge and Firefox
-- QR code generation
-- Admin CLI for key and link management
+- A link lasts 7 days by default. You can choose any time from one minute up, or no end at all.
+- Nobody can make links on your domain without your API key.
+- There are no user accounts, cookies or analytics.
+- The server is about 1,100 lines of TypeScript with one dependency. It runs on Node.js with any Postgres database.
 
-## Tech Stack
+It has no custom short codes, click counts or web dashboard. If you need those, try [Shlink](https://github.com/getshlink/shlink) or [Kutt](https://github.com/thedevs-network/kutt).
 
-- **Next.js 16** (App Router, Node.js runtime)
-- **Neon Postgres** (or any Postgres database)
-- **@neondatabase/serverless** (HTTP driver)
-- **Vercel** (recommended for deployment)
+## Get your own copy
 
----
+### On Vercel, without a terminal
 
-## Self-Hosting Setup
+[![Deploy with Vercel](https://vercel.com/button)](https://go.a04.dev/#own)
 
-This is a self-hosted project. Follow these steps to deploy your own instance.
+The button leads to a page that makes your API key and then sends you on to Vercel. Vercel copies the code to your GitHub account, creates a database and starts the site. For personal, non-commercial use it's free. [All steps for Vercel](./docs/hosting.md#vercel)
 
-### Prerequisites
+### On your own server, with Docker
 
-- **Node.js 18+** installed
-- **Git** installed
-- **Neon account** (free tier works) or any Postgres database
-- **Vercel account** (free tier works) for production deployment
-- **(Optional)** Custom domain
+You need a domain and a Linux server with 1 GB of memory. Docker Compose starts the site, its database and a web server that takes care of https. [All steps for your own server](./docs/hosting.md#your-own-server)
 
-### Step 1: Clone the Repository
+### From the source code
 
-```bash
-git clone https://github.com/AndrewN04/url-shortner.git
-cd url-shortner
-```
+Choose this way if you want to change the code. You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 24.12 or newer, and an empty Postgres database. [Neon](https://neon.com) has free ones, and [Which database can I use?](./docs/databases.md) lists others. On Windows, run the commands in Git Bash.
 
-### Step 2: Install Dependencies
+1. Get the code and make a file for your settings:
 
-```bash
-npm install
-```
+   ```bash
+   git clone https://github.com/AndrewN04/url-shortener.git
+   cd url-shortener
+   npm ci
+   cp .env.example .env.local
+   ```
 
-### Step 3: Create a Neon Database
+2. Make an API key. It's the password for making links.
 
-1. Go to [neon.tech](https://neon.tech) and sign up/login
-2. Create a new project (e.g., "url-shortener")
-3. Copy the connection string from the dashboard
-   - It looks like: `postgres://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require`
+   ```bash
+   node -e "console.log('sk_' + require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
-### Step 4: Generate API Key Pepper
+3. Open `.env.local` in an editor. Paste the key after `API_KEY=`, and replace the example after `DATABASE_URL=` with the connection string of your database.
 
-The pepper is a secret used to hash API keys. Generate a 32-byte hex string:
+4. Start the site. The first start creates the tables in your database and saves a hash of your key there.
 
-**macOS/Linux:**
+   ```bash
+   npm start
+   ```
 
-```bash
-openssl rand -hex 32
-```
+   When you see `✓ The key in API_KEY works` and then `http://localhost:3000`, it's running.
 
-**Windows (PowerShell):**
+5. Open a second terminal and make a link, with your own key in the second line:
 
-```powershell
--join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
-```
+   ```bash
+   curl http://localhost:3000/api/v1/shorten \
+     -H "Authorization: Bearer sk_your_key" \
+     -H "Content-Type: application/json" \
+     -d '{"url": "https://example.com"}'
+   ```
 
-**Or use Node.js:**
+   The answer contains the short link:
 
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
+   ```json
+   {"shortUrl":"http://localhost:3000/hT7mK2pQx9Rb","code":"hT7mK2pQx9Rb","expiresAt":"2027-01-08T12:00:00.000Z"}
+   ```
 
-Save this value securely - you'll need it for environment variables.
+   Open `shortUrl` in your browser, and you land on example.com.
 
-### Step 5: Configure Environment Variables
+To change something, go on with [How it works](./docs/architecture.md#change-the-code).
 
-```bash
-cp .env.example .env.local
-```
+### Anywhere else
 
-Edit `.env.local` with your values:
+There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host](./docs/hosting.md#any-other-host) that runs Node.js 24 or Docker.
 
-```env
-# Database connection (from Neon dashboard)
-DATABASE_URL=postgres://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require
+## Browser extension
 
-# Secret for hashing API keys (32-byte hex from Step 4)
-API_KEY_PEPPER=your-64-character-hex-string-here
+The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox and makes the links on your own copy. The [extension guide](./extension/README.md) shows how to install it.
 
-# Maximum TTL for links in seconds
-# This is the upper limit - users cannot create links that last longer than this
-# Examples:
-#   2592000 = 30 days
-#   1209600 = 14 days (default)
-#   604800  = 7 days
-#   86400   = 1 day
-# Set this to whatever maximum you want for your instance
-MAX_TTL_SECONDS=1209600
-```
+## Configuration
 
-### Step 6: Run Database Migrations
+Put these into `.env.local` on your own machine, or into the settings of your host. Docker Compose reads [a file of its own](./docs/hosting.md#your-own-server).
 
-This creates the required tables (`api_keys` and `links`):
+| Variable | Needed | What it does |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | The connection string of your Postgres database. [Which one to copy](./docs/databases.md#which-connection-string-to-copy) |
+| `API_KEY` | For your first key | `sk_` and 64 characters from 0-9 and a-f. With it, `npm start` and each production deploy on Vercel or Netlify set up the tables and let this key make links. A new value ends the old one, so read [Change the key](./docs/hosting.md#change-the-key) first. |
+| `DATABASE_CA_CERT` | For some databases | The CA certificate of the database, [if its service signs its own](./docs/databases.md#certificates) |
+| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of every key. A key works only with the pepper that it was made with, so if you set, change or remove it, put a new key into `API_KEY` too. |
+| `PORT` | No | The port for `npm start` and `npm run dev`. The default is 3000. |
+| `HOST` | No | The address that the server listens on. The default is every address of the machine. |
 
-```bash
-npm run db:migrate
-```
+## Managing keys and links
 
-You should see:
+These commands use the database in `.env.local`, so check which one that is before you run them. A key or a link that you revoke stays revoked.
 
-```
-Applied migration: initial_schema
-Applied migration: add_api_key_hash_index
-Applied migration: add_link_seq_id
-All migrations complete.
-```
-
-### Step 7: Create Your First API Key
-
-```bash
-npm run admin:create-key -- --note "my-first-key"
-```
-
-Output:
-
-```
-API Key created successfully!
-Key: sk_abc123...xyz
-Note: my-first-key
-IMPORTANT: Save this key now. It cannot be retrieved later.
-```
-
-**Save this key securely!** You'll need it for the extension and API calls.
-
-### Step 8: Test Locally
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-The app runs at `http://localhost:3000`
-
-Test the health endpoint:
-
-```bash
-curl http://localhost:3000/health
-# {"status":"healthy","timestamp":"..."}
-```
-
-Test shortening a URL:
-
-```bash
-curl -X POST http://localhost:3000/api/v1/shorten \
-  -H "Authorization: Bearer sk_your-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com"}'
-```
-
-### Step 9: Deploy to Vercel
-
-For detailed deployment instructions, see [deploy/vercel-setup.md](./deploy/vercel-setup.md).
-
-**Quick deployment:**
-
-1. Push your code to GitHub
-
-2. Go to [vercel.com](https://vercel.com) and import your repository
-
-3. In Vercel project settings, add environment variables:
-
-   - `DATABASE_URL` - Your Neon connection string
-   - `API_KEY_PEPPER` - Your 32-byte hex secret
-   - `MAX_TTL_SECONDS` - `1209600` (or your preferred max)
-
-4. Deploy
-
-5. (Optional) Add a custom domain in Vercel project settings
-
-### Step 10: Create Production API Key
-
-After deployment, link your local environment to Vercel and create a production key:
-
-```bash
-npx vercel link
-npx vercel env pull .env.local
-npm run admin:create-key -- --note "production"
-```
-
-Save this production API key for use with the extension.
-
----
-
-## Usage
-
-Once your instance is running, you can shorten URLs via the browser extension or command line.
-
-### Browser Extension
-
-The extension provides a convenient popup for shortening the current page URL.
-
-#### Installation
-
-**Chrome/Edge:**
-
-1. Open `chrome://extensions` (or `edge://extensions`)
-2. Enable "Developer mode" (toggle in top-right corner)
-3. Click "Load unpacked"
-4. Navigate to and select the `extension/chrome` folder from this repository
-5. The extension icon appears in your toolbar
-
-**Firefox:**
-
-1. Open `about:debugging#/runtime/this-firefox`
-2. Click "Load Temporary Add-on..."
-3. Navigate to `extension/firefox` and select any file (e.g., `manifest.json`)
-4. The extension icon appears in your toolbar
-
-> Note: Firefox temporary add-ons are removed when Firefox closes. For permanent installation, the extension would need to be signed by Mozilla.
-
-#### Configuration
-
-1. Click the extension icon in your browser toolbar
-2. You'll see "No API key configured" - click "Configure API Key"
-3. Enter your API key (the `sk_...` value from Step 7 or 10)
-4. Click "Save"
-
-#### Using the Extension
-
-1. Navigate to any webpage you want to shorten
-2. Click the extension icon
-3. The current page URL appears in the input (editable if needed)
-4. Adjust expiration time if desired:
-   - Days (0-14)
-   - Hours (0-23)
-   - Minutes (0-59)
-   - Seconds (0-59)
-5. Click "Shorten"
-6. The result shows:
-   - Shortened URL (automatically copied to clipboard)
-   - Expiration date and time
-   - QR code for the shortened URL
-7. Click "Download QR" to save the QR code as a PNG
-
-### Command Line (cURL)
-
-For scripting or automation.
-
-#### Shorten a URL
-
-```bash
-curl -X POST https://your-domain.com/api/v1/shorten \
-  -H "Authorization: Bearer sk_your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com/some/long/path"}'
-```
-
-**Response:**
-
-```json
-{
-  "shortUrl": "https://your-domain.com/abc123XYZ",
-  "code": "abc123XYZ",
-  "expiresAt": "2026-01-27T12:00:00.000Z"
-}
-```
-
-#### Custom Expiration (TTL)
-
-TTL is specified in seconds. Minimum is 60 seconds. Maximum depends on your `MAX_TTL_SECONDS` configuration (default: 1,209,600 = 14 days).
-
-```bash
-# Expires in 1 hour
-curl -X POST https://your-domain.com/api/v1/shorten \
-  -H "Authorization: Bearer sk_your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com", "ttl": 3600}'
-
-# Expires in 7 days
-curl -X POST https://your-domain.com/api/v1/shorten \
-  -H "Authorization: Bearer sk_your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com", "ttl": 604800}'
-```
-
-#### Test a Shortened URL
-
-```bash
-curl -I https://your-domain.com/abc123XYZ
-```
-
-Response:
-
-```
-HTTP/2 302
-location: https://example.com/some/long/path
-```
-
----
-
-## Admin Scripts
-
-Manage your API keys and links from the command line.
-
-### API Key Management
-
-```bash
-# Create a new API key
-npm run admin:create-key -- --note "descriptive name"
-
-# List all API keys (shows ID, note, created date, status)
-npm run admin:list-keys
-
-# Revoke an API key (by ID from list-keys)
-npm run admin:revoke-key -- <key_id>
-```
-
-### Link Management
-
-```bash
-# List all active (non-expired, non-revoked) links
-npm run admin:list-links
-
-# Revoke a single link by its short code
-npm run admin:revoke-link -- --code abc123XYZ
-
-# Revoke multiple links by their sequential IDs
-npm run admin:revoke-link -- --id 1,2,3,4,5
-```
-
----
-
-## API Reference
-
-### Endpoints
-
-| Endpoint          | Method | Auth         | Description              |
-| ----------------- | ------ | ------------ | ------------------------ |
-| `/:code`          | GET    | None         | Redirect to original URL |
-| `/api/v1/shorten` | POST   | Bearer token | Create a shortened link  |
-| `/health`         | GET    | None         | Health check             |
-
-### POST /api/v1/shorten
-
-**Headers:**
-
-- `Authorization: Bearer <api_key>` (required)
-- `Content-Type: application/json` (required)
-
-**Request Body:**
-
-| Field | Type   | Required | Description                                             |
-| ----- | ------ | -------- | ------------------------------------------------------- |
-| `url` | string | Yes      | URL to shorten (must be http or https)                  |
-| `ttl` | number | No       | Time-to-live in seconds (min 60, max = MAX_TTL_SECONDS) |
-
-> **Note:** The maximum TTL is set by the `MAX_TTL_SECONDS` environment variable. Default is 1,209,600 (14 days), but you can configure this to any value when self-hosting.
-
-**Success Response (200):**
-
-| Field       | Type   | Description                   |
-| ----------- | ------ | ----------------------------- |
-| `shortUrl`  | string | Full shortened URL            |
-| `code`      | string | Short code portion            |
-| `expiresAt` | string | ISO 8601 expiration timestamp |
-
-**Error Responses:**
-
-| Status | Error                          | Description                    |
-| ------ | ------------------------------ | ------------------------------ |
-| 400    | `Invalid URL`                  | URL is malformed or not http/s |
-| 400    | `TTL must be between...`       | TTL out of allowed range       |
-| 401    | `Missing authorization header` | No Bearer token provided       |
-| 401    | `Invalid API key`              | API key not found or revoked   |
-| 429    | `Rate limit exceeded`          | Too many requests              |
-| 500    | `Internal server error`        | Server-side error              |
-
-### GET /:code
-
-**Success Response:**
-
-- `302 Found` with `Location` header pointing to original URL
-
-**Error Responses:**
-
-- `404 Not Found` - Code doesn't exist
-- `410 Gone` - Link expired or was revoked
-
----
-
-## Project Structure
-
-```
-url-shortener/
-├── app/                      # Next.js App Router
-│   ├── [code]/route.ts       # GET /:code (redirect)
-│   ├── api/v1/shorten/       # POST /api/v1/shorten
-│   ├── health/route.ts       # GET /health
-│   ├── layout.tsx            # Root layout
-│   └── page.tsx              # Landing page
-├── lib/                      # Shared utilities
-│   ├── config.ts             # Environment validation
-│   ├── crypto.ts             # Hashing, code generation
-│   ├── db.ts                 # Database connection
-│   ├── migrations.ts         # Schema migrations
-│   ├── rate-limit.ts         # Rate limiting
-│   └── url-validator.ts      # URL & SSRF validation
-├── scripts/                  # Admin CLI scripts
-│   ├── create-key.ts
-│   ├── list-keys.ts
-│   ├── revoke-key.ts
-│   ├── list-links.ts
-│   ├── revoke-link.ts
-│   └── migrate.ts
-├── extension/                # Browser extensions
-│   ├── chrome/               # Chrome/Edge (Manifest V3)
-│   └── firefox/              # Firefox (Manifest V2)
-├── public/                   # Static assets
-├── deploy/                   # Deployment documentation
-├── docs/                     # Architecture documentation
-└── __tests__/                # Test suite
-```
-
----
+| Command | What it does |
+| --- | --- |
+| `npm run admin:create-key -- "my laptop"` | Makes another key and shows it once. The text is a note for you. |
+| `npm run admin:list-keys` | Lists the keys that work, with their IDs |
+| `npm run admin:revoke-key -- <id>` | Revokes a key. If you don't know the ID, use the key itself. Its links keep working. |
+| `npm run admin:list-links` | Lists the 50 newest links that work |
+| `npm run admin:revoke-link -- --code <code>` | Revokes the link with this code, the last 12 characters of the short link |
+| `npm run admin:revoke-link -- --id 1,2,3` | Revokes several links, by the numbers from `list-links` |
+| `npm run db:migrate` | Creates the tables or brings them up to date, without a key |
+
+With Docker, [the commands look different](./docs/hosting.md#stop-a-link).
 
 ## Documentation
 
-- [Architecture & Decisions](./docs/PART1_DOCS_SUMMARY.md)
-- [Security Policies](./SECURITY.md)
-- [Threat Model](./THREAT_MODEL.md)
-- [Deployment Guide](./deploy/vercel-setup.md)
+- [Run your own copy](./docs/hosting.md): hosts, your domain, updates, backups
+- [Which database can I use?](./docs/databases.md)
+- [API reference](./docs/api.md)
+- [How it works](./docs/architecture.md), and how to change it
+- [Browser extension](./extension/README.md)
+- [Security](./SECURITY.md): how to report a problem, and what the app protects
+
+## License
+
+The code is under the [MIT license](LICENSE). Two parts have a license of their own:
+
+- The fonts in `public/fonts` and `extension/*/fonts` are under the SIL Open Font License 1.1. The text stands beside each font.
+- `extension/*/qrcode.min.js` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, under the MIT license. The text stands beside it.
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED. Vercel is a trademark of Vercel, Inc.
