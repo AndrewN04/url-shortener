@@ -84,7 +84,20 @@ describe("the contact form", () => {
 
     for (const get of Object.values(pages)) expect((await get().text()).match(/href="\/contact"/g)!.length).toBeGreaterThan(1);
     expect(await homePage().text()).not.toContain(LINKEDIN);
-    expect(await textOf(privacyPage())).toContain("keeps a copy for about 3 months");
+    for (const get of [contactPage, privacyPage]) expect(await textOf(get())).toMatch(/keeps a copy for about 3(&nbsp;| )months\. In my mailbox/);
+  });
+
+  it("should have the parts that its script and Web3Forms need", async () => {
+    runOn("go.a04.dev", "key-of-the-form");
+    const html = await contactPage().text();
+    const field = (name: string) => new RegExp(`<(?:input|textarea)[^>]* name="${name}"[^>]*>`).exec(html)?.[0];
+    expect(html).toMatch(/<form class="[^"]*\bletter\b/);
+    expect(field("message")).toMatch(/^<textarea.* maxlength="5000".* required/);
+    expect(field("email")).toMatch(/ type="email"(?!.* required)/);
+    expect(field("botcheck")).toMatch(/ type="checkbox".* hidden/);
+    expect(field("subject")).toContain("go.a04.dev");
+    expect(html).toContain('<p class="count" id="count" hidden></p>');
+    expect(html).toContain('<output class="count"></output>');
   });
 
   it.each([
@@ -100,19 +113,22 @@ describe("the contact form", () => {
   });
 
   const json = (body: unknown, status = 200) => async () => Response.json(body, { status });
-  const FAILED = "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
+  const REFUSED = "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
+  const NO_ANSWER = "No answer came back. Your message may or may not have arrived, and it is still here. Try again, or write to me on LinkedIn.";
 
   /** Runs the script of the page, writes "Hello", clicks on Send and gives what the visitor sees then. */
-  async function write(fetch: () => Promise<Response>, { email = "", clicks = 1, tooLate = false } = {}) {
+  async function write(fetch: () => Promise<Response>, { email = "", clicks = 1, AbortSignal = { timeout: (time: number): object => ({ time }) } as object } = {}) {
     const place = () => ({
+      hidden: true,
       textContent: "",
       replaceChildren(...parts: (string | { textContent: string })[]) {
         this.textContent = parts.map((part) => (typeof part === "string" ? part : part.textContent)).join("");
       },
     });
     const [answer, count] = [place(), place()];
+    let type: () => void;
     const elements = {
-      message: { value: "Hello", maxLength: 5000, readOnly: false, addEventListener() {} },
+      message: { value: "", maxLength: 5000, readOnly: false, addEventListener: (_: string, listener: typeof type) => (type = listener) },
       email: { value: email, readOnly: false },
     };
     let submit: (event: object) => void;
@@ -121,13 +137,14 @@ describe("the contact form", () => {
       elements,
       querySelector: (name: string) => (name === "output" ? answer : count),
       addEventListener: (_: string, listener: typeof submit) => (submit = listener),
-      reset: () => (elements.message.value = elements.email.value = ""),
+      reset: () => (elements.message.value = elements.email.value = answer.textContent = ""), // an <output> too
     };
+    const preventDefault = vi.fn();
     const request = vi.fn<(url: string, options: { body: Map<string, string> }) => Promise<Response>>(fetch);
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       fetch: request,
       console: { error() {} },
-      AbortSignal: { timeout: () => ({ aborted: tooLate }) },
+      AbortSignal,
       FormData: class extends Map<string, string> {
         constructor() {
           super(Object.entries(elements).map(([name, { value }]) => [name, value]));
@@ -136,17 +153,24 @@ describe("the contact form", () => {
       matchMedia: () => ({ matches: false }),
       document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
     });
-    const before = count.textContent;
-    for (let i = 0; i < clicks; i++) submit!({ preventDefault() {} });
+    const counts = [count.textContent];
+    elements.message.value = "Hello";
+    type!();
+    counts.push(count.textContent);
+    for (let i = 0; i < clicks; i++) submit!({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(clicks); // otherwise the browser sends it too
     await vi.waitFor(() => expect([elements.message.readOnly, elements.email.readOnly]).toEqual([false, false]));
-    return { before, answer: answer.textContent, left: elements.message.value, requests: request.mock.calls };
+    counts.push(count.textContent);
+    return { counts: count.hidden ? [] : counts, answer: answer.textContent, left: elements.message.value, requests: request.mock.calls };
   }
 
   it("should say how long the message is, send it and empty the fields", async () => {
-    const { before, requests, ...after } = await write(json({ success: true }), { email: "friend@example.com" });
-    expect(before).toBe("5 of 5,000 characters");
+    const { counts, requests, ...after } = await write(json({ success: true }), { email: "friend@example.com" });
+    expect(counts).toEqual(["0 of 5,000 characters", "5 of 5,000 characters", "0 of 5,000 characters"]);
     expect(after).toEqual({ answer: "5 characters sent. My answer goes to friend@example.com.", left: "" });
-    expect(requests).toMatchObject([["https://api.web3forms.com/submit", { method: "POST" }]]);
+    expect(requests).toMatchObject([
+      ["https://api.web3forms.com/submit", { method: "POST", headers: { Accept: "application/json" }, signal: { time: 15_000 } }],
+    ]);
     expect(Object.fromEntries(requests[0]![1].body)).toEqual({ message: "Hello", email: "friend@example.com" });
   });
 
@@ -160,15 +184,19 @@ describe("the contact form", () => {
     expect((await write(json({ success: true }), { clicks: 2 })).requests).toHaveLength(1);
   });
 
+  it("should also send it from a browser that cannot stop waiting, such as Safari 15", async () => {
+    expect(await write(json({ success: true }), { AbortSignal: {} })).toMatchObject({ answer: "5 characters sent. Thank you.", left: "" });
+  });
+
   it.each([
-    ["it is refused", json({ success: false, message: "Invalid access key" }, 400), false, FAILED],
-    ["there were too many", json({ success: false }, 429), false, FAILED],
-    ["the answer says no with a 200", json({ success: false }), false, FAILED],
-    ["an error page comes back", async () => new Response("<h1>Bad gateway</h1>", { status: 502 }), false, FAILED],
-    ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch")), false, FAILED],
-    ["no answer comes in time", () => Promise.reject(new DOMException("", "TimeoutError")), true, "No answer came back, so your message may have arrived. It is still here. To be sure, write to me on LinkedIn."],
-  ])("should keep the message when %s", async (_, fetch, tooLate, words) => {
-    expect(await write(fetch, { tooLate })).toMatchObject({ answer: words, left: "Hello" });
+    ["it is refused", json({ success: false, message: "Invalid access key" }, 400), REFUSED],
+    ["there were too many", json({ success: false }, 429), REFUSED],
+    ["the answer says no with a 200", json({ success: false }), REFUSED],
+    ["an error page comes back", async () => new Response("<h1>Bad gateway</h1>", { status: 502 }), REFUSED],
+    ["the connection breaks", () => Promise.reject(new TypeError("Failed to fetch")), NO_ANSWER],
+    ["no answer comes in time", () => Promise.reject(new DOMException("", "TimeoutError")), NO_ANSWER],
+  ])("should keep the message when %s", async (_, fetch, words) => {
+    expect(await write(fetch)).toMatchObject({ answer: words, left: "Hello" });
   });
 });
 

@@ -110,7 +110,7 @@ if (letter) {
   const send = async () => {
     message.readOnly = email.readOnly = true;
     answer.textContent = "Sending…";
-    const wait = AbortSignal.timeout(15_000);
+    let refused = false;
     const body = new FormData(letter);
     if (!email.value) body.delete("email"); // it is the address for the answer, and an empty one could be refused
     try {
@@ -118,20 +118,21 @@ if (letter) {
         method: "POST",
         headers: { Accept: "application/json" },
         body,
-        signal: wait,
+        signal: AbortSignal.timeout?.(15_000), // an older browser waits for as long as it wants
       });
-      if (!response.ok || (await response.json()).success !== true) throw new Error(`Web3Forms said no: ${response.status}`);
+      refused = !response.ok || (await response.json()).success !== true;
+      if (refused) throw new Error(`Web3Forms said no: ${response.status}`);
       const sent = length();
       sent.className = "snap";
-      answer.replaceChildren(sent, ` character${message.value.length === 1 ? "" : "s"} sent. ${email.value ? `My answer goes to ${email.value}.` : "Thank you."}`);
-      letter.reset();
+      const words = ` character${message.value.length === 1 ? "" : "s"} sent. ${email.value ? `My answer goes to ${email.value}.` : "Thank you."}`;
+      letter.reset(); // the answer comes after it, because it empties that too
       measure();
+      answer.replaceChildren(sent, words);
     } catch (error) {
       console.error(error);
-      // Without an answer nobody knows if the message arrived
-      answer.textContent = wait.aborted
-        ? "No answer came back, so your message may have arrived. It is still here. To be sure, write to me on LinkedIn."
-        : "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
+      answer.textContent = refused
+        ? "That did not work. Your message is still here. Try again, or write to me on LinkedIn."
+        : "No answer came back. Your message may or may not have arrived, and it is still here. Try again, or write to me on LinkedIn.";
     }
     message.readOnly = email.readOnly = false;
   };

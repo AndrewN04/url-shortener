@@ -36,9 +36,9 @@ export function contactPage(): Response {
 </div>
 </div>
 <div>
-<strong class="time">Kept for 3 months</strong>
+<strong class="time">Where it goes</strong>
 <div>
-<p>A service named Web3Forms checks your message for spam, brings it to my mailbox and keeps a copy for about 3&nbsp;months. I use it only to answer you and to fix what you tell me about. The <a href="/privacy">privacy policy</a> says more.</p>
+<p>A service named Web3Forms checks your message for spam, brings it to my mailbox and keeps a copy for about 3&nbsp;months. In my mailbox it stays until I delete it. I use it only to answer you and to fix what you tell me about. The <a href="/privacy">privacy policy</a> says more.</p>
 <p class="actions"><button class="button filled">Send</button> <output class="count"></output></p>
 </div>
 </div>

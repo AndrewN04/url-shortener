@@ -190,12 +190,20 @@ async function storeLink(
  * still say when it ended. Nothing runs in the background, so each new link does this on every host.
  */
 async function deleteOldAddresses(sql: Sql): Promise<void> {
+  // A preview can share its database with the live site, which may still run a version that deletes nothing
+  if (process.env["VERCEL_ENV"] === "preview") return;
+
   const limit = new Date(Date.now() - config.keepAddressDays * 24 * 60 * 60 * 1000).toISOString();
   try {
+    // Not more at once than a small database can do in its five seconds (lib/db.ts). The next link deletes the rest.
     await sql`
       UPDATE links SET url = ''
-      WHERE url <> ''
-        AND (expires_at < ${sql.typed(limit, TIMESTAMPTZ)} OR revoked_at < ${sql.typed(limit, TIMESTAMPTZ)})
+      WHERE id IN (
+        SELECT id FROM links
+        WHERE url <> ''
+          AND (expires_at < ${sql.typed(limit, TIMESTAMPTZ)} OR revoked_at < ${sql.typed(limit, TIMESTAMPTZ)})
+        LIMIT 10000
+      )
     `;
   } catch (error) {
     // The new link is stored, so it gets its answer, and the next one tries this again

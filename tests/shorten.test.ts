@@ -57,6 +57,7 @@ describe("POST /api/v1/shorten", () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllEnvs();
         vi.resetAllMocks();
     });
 
@@ -294,6 +295,22 @@ describe("POST /api/v1/shorten", () => {
 
             expect((await send({ url })).status).toBe(201);
             expect(rows("links")).toMatchObject([{ ...row, url: left }, { url }]);
+        });
+
+        it("should keep its address in a preview, which can share its database with the live site", async () => {
+            vi.stubEnv("VERCEL_ENV", "preview");
+            insert("links", { code: "OLDcode23456", url, created_by_key_id: "key-2", expires_at: OLD });
+            expect((await send({ url })).status).toBe(201);
+            expect(rows("links")).toMatchObject([{ url }, { url }]);
+        });
+
+        it("should lose its address with a later link when there are too many at once", async () => {
+            for (let i = 0; i < 10_001; i++) insert("links", { code: `OLD${i}`, url, created_by_key_id: "key-2", expires_at: OLD });
+            const left = () => rows("links").filter((row) => row["expires_at"] === OLD && row["url"]).length;
+            await send({ url });
+            expect(left()).toBe(1);
+            await send({ url });
+            expect(left()).toBe(0);
         });
 
         it("should not stop a new link when its address cannot be deleted", async () => {

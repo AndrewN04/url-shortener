@@ -50,10 +50,10 @@ ${kept({
 
 <section class="text">
 <h2>Who else sees it</h2>
-<p>Two companies in the United States run the machines, so they see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). Vercel runs the site and uses the log of requests for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>).</p>
+<p>Two companies in the United States run the machines, so they see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). It can bring back what I delete there, but only for a short time. Vercel runs the site and uses the log of requests for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>).</p>
 ${
   hasForm
-    ? `<p>The contact form goes from your browser to Web3Forms, a company in India (<a href="https://web3forms.com/privacy">its privacy notice</a>). With your message it can save your IP address, your browser, the time and the page that you came from. To find spam, it can show your IP address and your email address to CleanTalk and Akismet.</p>\n`
+    ? `<p>The contact form goes from your browser to Web3Forms, a company in India (<a href="https://web3forms.com/privacy">its privacy notice</a>). With your message it can save your IP address, your browser, the time and the page that you came from. To find spam, it can show your IP address and your email address to CleanTalk and Akismet. The company that runs my mailbox keeps the message for me too.</p>\n`
     : ""
 }<p>I sell nothing and share nothing for advertising. I would give data to somebody else only if the law forces me to.</p>
 </section>

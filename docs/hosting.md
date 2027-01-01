@@ -247,7 +247,7 @@ git reset --hard FETCH_HEAD
 git push --force
 ```
 
-Your host then starts the new version and updates the database. Your links stay.
+Your host then starts the new version and updates the database. Your links stay, but the app deletes the address of each one 30 days after its end.
 
 To keep your own changes, or to update without a terminal, don't start with the button. [Fork this repository](https://github.com/AndrewN04/url-shortener/fork), make a database at Neon and import the fork at [Vercel](https://vercel.com/new) or [Netlify](https://app.netlify.com/start) with `DATABASE_URL` and `API_KEY`. To update, open your fork on GitHub and click **Sync fork → Update branch**.
 

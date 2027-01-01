@@ -134,12 +134,18 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         const { rows } = await database.query("SELECT url FROM links WHERE code LIKE 'Ended%' ORDER BY code");
         expect(rows).toEqual([{ url: "" }, { url: "https://example.com/old" }]);
         expect((await visit("/EndedLongAgo")).status).toBe(410);
+
+        // Later links leave that row alone. Otherwise each of them would write every old row again.
+        const version = () => database.query("SELECT xmin::text FROM links WHERE code = 'EndedLongAgo'");
+        const before = await version();
+        await shorten("https://example.com/fifth", "never");
+        expect((await version()).rows).toEqual(before.rows);
     });
 
     it("should hold the limit when all requests come at once", async () => {
         const answers = await Promise.all(Array.from({ length: 50 }, () => shorten("https://example.com/", "never")));
-        expect(answers.filter(({ status }) => status === 201)).toHaveLength(6); // after the 4 links above
-        expect(answers.filter(({ status }) => status === 429)).toHaveLength(44);
+        expect(answers.filter(({ status }) => status === 201)).toHaveLength(5); // after the 5 links above
+        expect(answers.filter(({ status }) => status === 429)).toHaveLength(45);
     });
 
     it("should list and end links", async () => {
