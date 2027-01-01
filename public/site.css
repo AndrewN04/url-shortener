@@ -1,0 +1,223 @@
+/* The page is a tape measure: the header is the case, the page is the tape, a hook ends it.
+   The markup is in lib/html.ts and app/. */
+@font-face { font-family: Anybody; src: url(/fonts/anybody.woff2) format("woff2"); font-weight: 900; font-stretch: 50% 150%; font-display: swap; }
+@font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url(/fonts/martian-mono.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --tape: #ffd21a; --ink: #15130c; --red: #b81c06;
+  --case: #161514; --bone: #f4f0e2; --bone-2: #bdb7a6; --steel: #c9ccce;
+  --snap: cubic-bezier(0.55, 0, 0.9, 0.35);
+  --rule: clamp(2.25rem, 4.6vw, 4.5rem);                  /* width of the ruler at the left */
+  --right: clamp(1.25rem, 3.4vw, 3.5rem);
+  --left: calc(var(--rule) + 0.5rem);
+  --outside: max(0px, (100vw - 120rem) / 2);              /* beside the tape on a very wide screen */
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--case); scrollbar-color: var(--ink) var(--tape); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font: 500 1.125rem/1.5 Archivo, system-ui, sans-serif; color: var(--ink); overflow-wrap: break-word; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, b, .brand, .let-go { font-family: Anybody, "Arial Black", sans-serif; font-weight: 900; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+code, .commands { font-family: "Martian Mono", ui-monospace, monospace; }
+code { font-size: 0.875em; font-weight: 600; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+::selection { background: var(--ink); color: var(--tape); }
+
+/* the case */
+.case { background: var(--case); color: var(--bone); }
+.case :focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.case ::selection { background: var(--bone); color: var(--case); }
+header, footer { padding-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+.brand { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: 1.125rem; font-stretch: 112%; letter-spacing: -0.01em; }
+nav ul, footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2vw, 1.75rem); font-weight: 600; font-size: 1rem; }
+nav a, footer li a { display: grid; align-items: center; min-height: 2.75rem; }
+.brand, nav a, footer li a { text-decoration: none; }
+nav a:hover, footer li a:hover { text-decoration: underline; }
+@media (max-width: 34rem) { nav li:not(:first-child) { display: none; } }   /* the footer has them all */
+
+/* the tape: one inch of its ruler is one CSS inch, 96px */
+.tape { position: relative; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: inset 0 2.125rem 1.25rem -1.875rem rgb(70 48 0 / 0.55); overflow: clip; }
+.inches {
+  position: absolute; inset: 0 auto 0 0; width: var(--rule); overflow: hidden;
+  background:
+    repeating-linear-gradient(transparent 0 calc(1in - 2px), var(--ink) 0 1in) 0 0 / 62% 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(0.5in - 2px), var(--ink) 0 0.5in) 0 0 / 42% 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(0.125in - 1px), var(--ink) 0 0.125in) 0 0 / 24% 100% no-repeat;
+}
+.inches li { display: grid; align-items: end; height: 1in; padding-left: 34%; counter-increment: inch; }   /* the number stands before its mark */
+.inches li::before { content: counter(inch); font: 900 clamp(1.125rem, 2vw, 1.875rem)/1.3 Anybody, sans-serif; font-stretch: 50%; }
+.inches li:nth-child(10n)::before { color: var(--red); }
+main { container-type: inline-size; padding: 0 var(--right) clamp(4rem, 8vw, 7rem) var(--left); }
+.hook {
+  height: 3.5rem;
+  background:
+    radial-gradient(circle at 50% 42%, #eef0f1 0 0.3rem, #8d9193 0.36rem 0.5rem, transparent 0.54rem) 50% 0 / 9rem 2.5rem repeat-x,
+    linear-gradient(#dfe2e3, #b9bdbf 2.5rem, #f3f5f5 2.5rem calc(2.5rem + 2px), #9da1a4 calc(2.5rem + 2px), #7c8083);
+}
+
+/* the headline: too wide for the page, then it snaps back and fits. A wide first letter brings 0.06em of air, and the margin takes it away. */
+h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(100cqi / 8.2); font-stretch: 150%; line-height: 0.9; letter-spacing: -0.035em; white-space: nowrap; }
+.ended { font-size: calc(100cqi / 6.95); }
+.ended .wide { display: block; }
+.missing { font-size: calc(100cqi / 8.45); }
+.later { font-size: calc(100cqi / 9.9); }
+.privacy { font-size: calc(100cqi / 8.9); }
+@media (max-width: 44rem) {                               /* two lines that both fill the width */
+  h1 { margin-left: 0; font-size: calc(100cqi / 3.15); font-stretch: 75%; }
+  .wide { display: block; font-stretch: 150%; }
+  h1:not([class]) .wide { margin-left: -0.06em; }
+  .ended { font-size: calc(100cqi / 3.95); } .ended .wide { font-stretch: 87%; }
+  .missing { font-size: calc(100cqi / 3.4); } .missing .wide { font-stretch: 75%; }
+  .later { font-size: calc(100cqi / 3.95); } .later .wide { font-stretch: 75%; }
+  .privacy { font-size: calc(100cqi / 3.4); }
+  .privacy .snap { display: block; width: max-content; }
+}
+.snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; animation: snap 0.26s var(--snap) 0.9s backwards, bump 0.12s ease-out 1.16s; }
+@keyframes snap { from { font-stretch: 150%; letter-spacing: -0.035em; } }
+@keyframes bump { 50% { transform: translateX(-4px); } }
+h2 { font-size: clamp(2rem, 5.2cqi, 4.5rem); font-stretch: 130%; line-height: 0.98; letter-spacing: -0.03em; }
+
+h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height: 1.05; letter-spacing: -0.02em; }
+
+.intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 4rem; margin-top: clamp(1.25rem, 2.2vw, 2rem); }
+.intro > :first-child { flex: 1 1 20rem; max-width: 45rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.38; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.button { display: inline-grid; place-items: center; min-height: 3rem; padding: 0 1.375rem; border: 2px solid var(--ink); border-radius: 10px; background: none; color: inherit; font: 700 1.0625rem/1.5 Archivo, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 0.12s, color 0.12s; }
+.button:hover, .filled { background: var(--ink); color: var(--tape); }
+.filled:hover { background: var(--tape); color: var(--ink); }
+
+/* The demo stands on the page itself, from the ruler to the right edge. The picture behind the
+   video is its first frame, in the shape that the screen gets (see the sources in app/home.ts). */
+.demo { position: relative; margin-top: clamp(1rem, 2vw, 1.75rem); scroll-margin-top: 1rem; }
+.demo video::-webkit-media-controls { background: none; }   /* without JavaScript, Chrome puts its own controls on a grey box */
+.demo video { display: block; cursor: pointer; width: calc(100% + var(--right) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall.webp) center / cover; }
+@media (min-width: 62.5em) { .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide.webp); } }
+.demo figcaption { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 1rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
+.demo details { grid-column: 1 / -1; max-width: 46rem; }
+.demo ol { margin-top: 0.75rem; padding-left: 1.25em; list-style: decimal; }
+/* With less motion the film waits, and its button stands on the picture, in the empty tape under the first words. */
+.waiting .play { position: absolute; top: 42cqi; left: 0.25rem; display: flex; align-items: center; gap: 0.6rem; }
+.waiting .play::before { content: ""; width: 0.8rem; height: 1rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.waiting figcaption::before { content: "24 seconds"; grid-area: 1 / 1; font-weight: 600; white-space: nowrap; }   /* where the button goes */
+.seconds { grid-column: 2; }
+@media (min-width: 62.5em) { .waiting .play { top: 15cqi; left: 4.2cqi; } }
+summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: pointer; }
+/* the 24 seconds of the demo: a slider that looks like the ruler, its handle is the hook */
+.seconds {
+  appearance: none; width: 100%; height: 3rem; margin: 0; cursor: pointer;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0.5rem 50% / calc(100% - 1rem) 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / 24)) 0.5rem 1.5rem / calc(100% - 1rem) 0.5rem no-repeat;
+}
+.seconds::-webkit-slider-thumb { appearance: none; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); background: var(--steel); }
+.seconds::-moz-range-thumb { box-sizing: border-box; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--steel); }
+.note { max-width: 46rem; margin-top: 2.5rem; }
+
+/* an address on the tape: one tick is one character */
+section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
+.measured { position: relative; margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--right) * -1) 0 0; padding-top: 1.25em; overflow: clip; font: 600 min(2.75rem, 6.1cqi)/1 "Martian Mono", monospace; white-space: pre; }
+.measured code {
+  display: inline-block; padding: 0.95em 0 0.25em; font: inherit; border-top: 2px solid var(--ink);
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 1ch) 0 0 / 100% 0.35em no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5ch) 0 0 / 100% 0.55em no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 10ch) 0 0 / 100% 0.75em no-repeat;
+}
+.tens { position: absolute; inset: 0 auto auto 0; display: flex; }
+.tens i { width: 10ch; text-align: right; counter-increment: tens 10; }
+.tens i::before { content: counter(tens); font: 900 1.05em/1 Anybody, sans-serif; font-stretch: 50%; }
+.tens i:nth-child(10n) { color: var(--red); }
+.count { max-width: 46rem; margin-top: 0.5rem; }
+.count b { margin-right: 0.08em; font-size: 2.5em; font-stretch: 50%; line-height: 1; vertical-align: -0.06em; }
+
+/* the times, to scale: the full width is 30 days, and "No end" runs off the tape */
+.month {
+  display: flex; margin-top: clamp(1.75rem, 3vw, 2.5rem); padding-bottom: 0.9em;
+  font: 900 clamp(1.125rem, 2.6cqi, 2rem)/1.25 Anybody, sans-serif; font-stretch: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 1.25em / 100% 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 100% 100% / 2px 0.9em no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / 30)) 0 1.25em / 100% 0.45em no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(700% / 30)) 0 1.25em / 100% 0.9em no-repeat;
+}
+.month i { display: flex; justify-content: flex-end; width: calc(100% / 30); counter-increment: day; font-style: normal; }
+.month i:is(:first-child, :nth-child(7n), :last-child):not(:nth-child(28))::before { content: counter(day); }
+.times { display: grid; gap: 0.5rem; }
+.times li { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: clamp(2.75rem, 5.4cqi, 4.5rem); }
+.times li::before { content: ""; flex: none; align-self: stretch; width: var(--length); background: var(--ink); }
+.times li:nth-child(1) { --length: calc(100% / 720); font-stretch: 50%; }
+.times li:nth-child(2) { --length: calc(100% / 30); }
+.times li:nth-child(3) { --length: calc(700% / 30); }
+.times b { font-size: clamp(1.5rem, 4cqi, 3rem); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.times li:nth-child(-n + 2) b { font-stretch: 50%; letter-spacing: 0; word-spacing: 0.12em; }
+.times li:nth-child(3) b { font-stretch: 90%; }
+.times li:nth-child(n + 4) { z-index: 0; padding-left: clamp(0.75rem, 2cqi, 1.5rem); color: var(--tape); }
+.times li:nth-child(n + 4)::before { position: absolute; inset: 0; z-index: -1; width: auto; }
+.times li:nth-child(n + 4) b { font-stretch: 150%; }
+.times li:nth-child(5)::before { right: calc(var(--right) * -1); }
+.times + .count { margin-top: 1rem; }
+
+/* before the end and after it: the same letters, long and short */
+.life { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5.5rem); }
+.life dt { margin-bottom: 0.75rem; font: 900 clamp(1.75rem, 3.4cqi, 2.75rem)/1 Anybody, sans-serif; font-stretch: 150%; letter-spacing: -0.03em; }
+.life div + div dt { font-stretch: 50%; letter-spacing: 0; word-spacing: 0.12em; }
+.life dd { max-width: 34rem; }
+
+/* the steps to an own copy: a ruler with a long mark for each */
+.lead { max-width: 46rem; margin-top: clamp(1.25rem, 2.4vw, 2rem); font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.4; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); row-gap: 3rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
+.steps li {
+  display: flex; flex-direction: column; align-items: start; gap: 0.75rem; padding: 1rem clamp(1.25rem, 2.6vw, 2.5rem) 0 0.875rem; counter-increment: step;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 2px 4.75rem no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 10%) 0 0 / 100% 0.5rem no-repeat;
+}
+.steps li::before { content: counter(step); font: 900 clamp(3rem, 5.4cqi, 4.5rem)/0.9 Anybody, sans-serif; font-stretch: 50%; }
+@container (48rem <= width < 64rem) { .steps { grid-template-columns: 1fr 1fr; } }   /* not three steps and one */
+.key { padding: 0.75rem 1rem; border-radius: 10px; font: 600 0.8125rem/1.6 "Martian Mono", monospace; overflow-wrap: anywhere; user-select: all; }
+.key:empty { display: none; }
+@media (scripting: none) { .make-key { display: none; } }
+
+.own { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; margin-top: clamp(3.5rem, 6vw, 5.5rem); }
+.own p { max-width: 36rem; }
+.own h3 + p { margin-top: 0.75rem; }
+.own .actions { margin-top: 1.75rem; }
+.commands { padding: clamp(1.25rem, 2.6vw, 2.25rem); border-radius: 28px; font-size: clamp(0.8125rem, 1.04vw, 1rem); line-height: 1.5; }
+.commands li { padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+.commands li + li { margin-top: 0.75em; }
+
+/* the pages for a link that leads nowhere, and the privacy policy */
+.about { margin-top: 3rem; }
+.measured + .count, .intro + .count { margin-top: 1rem; }
+.kept { margin-top: clamp(1.75rem, 3vw, 2.5rem); border-top: 2px solid var(--ink); }
+.kept div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.25rem clamp(1.5rem, 4vw, 4rem); padding-block: 1.25rem; border-bottom: 2px solid var(--ink); }
+.kept dt { font: 900 clamp(1.5rem, 3.4cqi, 2.75rem)/1 Anybody, sans-serif; font-stretch: 50%; word-spacing: 0.12em; }   /* the font's own space is only 0.1em here */
+.kept dd { max-width: 38rem; }
+.text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5rem); }
+.text h2 { grid-row: 1 / span 9; font-size: clamp(1.5rem, 2.7cqi, 2.25rem); }
+.text p { grid-column: 2; max-width: 38rem; }
+.text p + p { margin-top: 1em; }
+@media (max-width: 44rem) { .kept div, .text { grid-template-columns: minmax(0, 1fr); } .text h2 { grid-row: auto; margin-bottom: 1rem; } .text p { grid-column: auto; } }
+
+footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.5rem 3rem; color: var(--bone-2); }
+.end { flex: 1 0 100%; }
+.let-go { display: inline-block; min-width: 5.55em; word-spacing: 0.12em; padding-block: 0.2rem; font-size: clamp(2rem, 5vw, 3.5rem); font-stretch: 150%; line-height: 1.2; color: var(--bone); transition: font-stretch 0.26s var(--snap); }
+.let-go:hover { font-stretch: 50%; }
+
+/* High contrast: what carries a length stays visible. The browser would remove every drawn line. */
+@media (forced-colors: active) {
+  .inches, .seconds, .measured, .month, .times li, .waiting .play {
+    --ink: CanvasText; --tape: Canvas; --red: CanvasText; --steel: CanvasText;
+    forced-color-adjust: none; color: CanvasText; background-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) { .snap { animation: none; } .let-go { transition: none; } }

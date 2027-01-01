@@ -1,0 +1,153 @@
+/**
+ * Every query of the site and of the scripts, on a real Postgres
+ * The other tests run on SQLite (fake-postgres.ts), which accepts queries that Postgres refuses. Here the real
+ * driver talks to PGlite: that is Postgres itself, in the memory of this process.
+ */
+
+import { execFile } from "node:child_process";
+import { once } from "node:events";
+import { createServer, type AddressInfo } from "node:net";
+import { promisify } from "node:util";
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import site from "@/server";
+
+vi.unmock("postgres");
+
+const KEY = `sk_${"ab".repeat(32)}`;
+const database = new PGlite();
+let waits = 0; // how often somebody waited for an answer of the database
+
+const server = createServer((socket) => {
+    let work = Promise.resolve();
+    socket.on("data", (bytes) => {
+        waits++;
+        work = work.then(async () => void socket.write(await database.execProtocolRaw(bytes)));
+    });
+    socket.on("error", () => {}); // a script that has ended
+});
+
+beforeAll(async () => {
+    await once(server.listen(0, "127.0.0.1"), "listening");
+    const { port } = server.address() as AddressInfo;
+    process.env["DATABASE_URL"] = `postgresql://postgres@127.0.0.1:${port}/postgres?sslmode=disable`;
+    await database.waitReady;
+    await database.exec("SET TIME ZONE 'America/Chicago'"); // in UTC nobody notices a time without its zone
+}, 60_000);
+
+afterAll(async () => {
+    server.close();
+    await database.close();
+});
+
+/** Runs a script in a process of its own, as npm does, and gives what it printed. */
+async function run(name: string, args: string[] = [], settings = {}) {
+    const options = { env: { ...process.env, ...settings } };
+    const { stdout } = await promisify(execFile)(process.execPath, [`scripts/${name}.ts`, ...args], options);
+    return stdout;
+}
+
+const visit = (path: string) => site.fetch(new Request(`https://go.example.com${path}`));
+
+async function shorten(url: string, ttl: number | "never") {
+    const response = await site.fetch(
+        new Request("https://go.example.com/api/v1/shorten", {
+            method: "POST",
+            headers: { authorization: `Bearer ${KEY}` },
+            body: JSON.stringify({ url, ttl }),
+        })
+    );
+    const { code } = (await response.json()) as { code: string };
+    return { code, status: response.status, left: response.headers.get("x-ratelimit-remaining") };
+}
+
+// Each script starts a process, and a busy computer needs seconds for one
+describe("on a real Postgres", { timeout: 60_000 }, () => {
+    const codes: string[] = [];
+
+    it.each([
+        ["api_keys", "key_id UUID PRIMARY KEY, key_hash TEXT"],
+        ["links", "code TEXT, expires_at TIMESTAMPTZ"],
+        ["rate_limits", "window_start TIMESTAMPTZ"],
+    ])("should stop, and not change a table %s of another app that uses the same database", async (table, columns) => {
+        await database.exec(`CREATE TABLE ${table} (${columns})`);
+        const look = () => database.query(`SELECT * FROM ${table}`);
+        const before = await look();
+        await expect(run("setup", [], { API_KEY: KEY })).rejects.toThrow(`relation "${table}" already exists`);
+        expect(await look()).toEqual(before);
+        await database.exec(`DROP TABLE ${table}`);
+    });
+
+    it("should make the tables and save the key, once", async () => {
+        const first = await run("setup", [], { API_KEY: KEY });
+        expect(first).toContain("The key in API_KEY works");
+        const second = await run("setup", [], { API_KEY: KEY });
+        expect(second).toContain("Applied 0 migration(s)");
+        expect(second).toContain("The key in API_KEY works");
+    });
+
+    it("should have one index for each way to find a link, and no counters", async () => {
+        const { rows } = await database.query("SELECT indexname FROM pg_indexes WHERE tablename = 'links' ORDER BY 1");
+        expect(rows.map((row) => Object.values(row as object)[0])).toEqual([
+            "idx_links_expires_at",
+            "idx_links_seq_id",
+            "links_code_key",
+            "links_pkey",
+        ]);
+        const tables = await database.query("SELECT to_regclass('rate_limits') AS counters");
+        expect(tables.rows).toEqual([{ counters: null }]);
+    });
+
+    it("should make links and count them for the key", async () => {
+        const answers = [
+            await shorten("https://example.com/hour", 3600),
+            await shorten("https://example.com/ever", "never"),
+        ];
+        expect(answers.map(({ status, left }) => [status, left])).toEqual([[201, "9"], [201, "8"]]);
+        codes.push(...answers.map(({ code }) => code));
+    });
+
+    it("should follow a link, for as long as it works", async () => {
+        const { status, headers } = await visit(`/${codes[0]}`);
+        expect([status, headers.get("location")]).toEqual([302, "https://example.com/hour"]);
+        expect(headers.get("vercel-cdn-cache-control")).toMatch(/^max-age=(3600|35\d\d)$/);
+        expect((await visit("/AAAAbbbb2222")).status).toBe(404);
+    });
+
+    it("should wait once for a click and twice for a new link", async () => {
+        expect((await visit("/health")).status).toBe(200); // opens the connection
+        waits = 0;
+        await visit(`/${codes[0]}`);
+        expect(waits).toBe(1);
+        waits = 0;
+        await shorten("https://example.com/third", "never");
+        expect(waits).toBe(2);
+    });
+
+    it("should hold the limit when all requests come at once", async () => {
+        const answers = await Promise.all(Array.from({ length: 50 }, () => shorten("https://example.com/", "never")));
+        expect(answers.filter(({ status }) => status === 201)).toHaveLength(7); // after the 3 links above
+        expect(answers.filter(({ status }) => status === 429)).toHaveLength(43);
+    });
+
+    it("should list and end links", async () => {
+        const list = await run("list-links");
+        for (const text of ["Found 10 active", ...codes, "https://example.com/hour", "Ends: never"]) {
+            expect(list).toContain(text);
+        }
+        expect(await run("revoke-link", ["--id", "1"])).toContain(`[1] Revoked: ${codes[0]}`);
+        expect(await run("revoke-link", ["--code", codes[1]!])).toContain(`[2] Revoked: ${codes[1]}`);
+        expect((await visit(`/${codes[0]}`)).status).toBe(410);
+        expect((await visit(`/${codes[1]}`)).status).toBe(410);
+    });
+
+    it("should make, list and revoke a key", async () => {
+        const made = await run("create-api-key", ["my laptop"]);
+        const id = /Key ID: +(\S+)/.exec(made)![1]!;
+        const key = /sk_[0-9a-f]{64}/.exec(made)![0];
+        expect(await run("list-api-keys")).toContain(id);
+        expect(await run("revoke-api-key", [key])).toContain("revoked successfully"); // a text that is no UUID
+        await expect(run("revoke-api-key", [id])).rejects.toThrow("already revoked");
+        expect(await run("list-api-keys")).not.toContain(id);
+    });
+});

@@ -1,0 +1,270 @@
+/**
+ * Tests for the scripts that the owner runs by hand
+ * Each test runs the whole script with its arguments, on the database for the tests.
+ */
+
+import postgres from "postgres";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hashApiKey } from "@/lib/crypto";
+import { migrations } from "@/lib/migrations";
+import { breakDatabase, insert, queries, resetDatabase, rows } from "./fake-postgres";
+
+const argv = process.argv;
+let output = "";
+
+/** Runs scripts/<name>.ts until it has printed the given text. */
+async function run(name: string, args: string[], until: string | RegExp) {
+    output = "";
+    process.argv = ["node", name, ...args];
+    vi.resetModules();
+    await import(`../scripts/${name}.ts`);
+    await vi.waitFor(() => expect(output).toMatch(until), { interval: 2 });
+}
+
+describe("scripts", () => {
+    beforeEach(() => {
+        resetDatabase();
+        for (const method of ["log", "error"] as const) {
+            vi.spyOn(console, method).mockImplementation((...words) => {
+                output += `${words.join(" ")}\n`;
+            });
+        }
+    });
+
+    afterEach(() => {
+        process.argv = argv;
+        process.exitCode = undefined;
+        vi.restoreAllMocks();
+    });
+
+    describe("create-api-key", () => {
+        it.each([
+            [["--note", "my laptop"], "my laptop"],
+            [["my laptop"], "my laptop"],
+            [["--note", "my", "laptop"], "my laptop"],
+            [["my", "laptop"], "my laptop"],
+            [[], null],
+        ])("should save the key with the note from %j", async (args, note) => {
+            await run("create-api-key", args, "NOT be shown again");
+            const key = /sk_[0-9a-f]{64}/.exec(output)![0];
+            expect(rows("api_keys")).toMatchObject([{ note, key_hash: hashApiKey(key), revoked_at: null }]);
+        });
+
+        it("should make no key for an option that does not exist", async () => {
+            await run("create-api-key", ["--name", "my laptop"], "Unknown option '--name'");
+            expect(process.exitCode).toBe(1);
+            expect(rows("api_keys")).toEqual([]);
+        });
+    });
+
+    describe("API keys", () => {
+        beforeEach(() => {
+            insert("api_keys", { key_id: "key-1", key_hash: "hash-1", note: "laptop" });
+            insert("api_keys", { key_id: "key-2", key_hash: "hash-2", revoked_at: "2026-12-01T00:00:00.000Z" });
+        });
+
+        it("should be listed while they work", async () => {
+            await run("list-api-keys", [], "Found 1 active");
+            expect(output).toContain("key-1");
+            expect(output).not.toContain("key-2");
+        });
+
+        it("should be revoked by ID", async () => {
+            await run("revoke-api-key", ["key-1"], "revoked successfully");
+            expect(rows("api_keys")[0]!.revoked_at).not.toBeNull();
+        });
+
+        it("should be revoked by the key itself, which a leak shows in place of the ID", async () => {
+            const leaked = `sk_${"ab".repeat(32)}`;
+            insert("api_keys", { key_id: "key-3", key_hash: hashApiKey(leaked), note: "old laptop" });
+            await run("revoke-api-key", [leaked], "revoked successfully");
+            expect(rows("api_keys").map((key) => key.revoked_at !== null)).toEqual([false, true, true]);
+            expect(output).toContain("key-3");
+            expect(output).not.toContain(leaked);
+            await run("revoke-api-key", [leaked], "already revoked");
+            expect(output).not.toContain(leaked);
+        });
+
+        it("should not print a key that the database does not know", async () => {
+            const unknown = `sk_${"cd".repeat(32)}`;
+            await run("revoke-api-key", [unknown], "not found");
+            expect(output).not.toContain(unknown);
+        });
+
+        it.each([
+            ["key-2", "already revoked"],
+            ["key-3", "not found"],
+            [undefined, "npm run admin:revoke-key -- <key_id>"],
+        ])("should say why %s cannot be revoked", async (id, reason) => {
+            await run("revoke-api-key", id ? [id] : [], reason);
+            expect(process.exitCode).toBe(1);
+        });
+    });
+
+    describe("links", () => {
+        const REVOKED_AT = "2026-12-01T00:00:00.000Z";
+        const revokedIds = () => rows("links").flatMap((link) => (link.revoked_at ? [link.seq_id] : []));
+
+        beforeEach(() => {
+            insert("api_keys", { key_id: "key-1", key_hash: "hash-1" });
+            for (const seq_id of [1, 5, 10, 12]) {
+                insert("links", { seq_id, code: `code${seq_id}`, url: "https://example.com/", created_by_key_id: "key-1" });
+            }
+        });
+
+        it("should be listed while they work", async () => {
+            insert("links", { seq_id: 20, code: "revoked", url: "x", created_by_key_id: "key-1", revoked_at: REVOKED_AT });
+            insert("links", { seq_id: 21, code: "expired", url: "x", created_by_key_id: "key-1", expires_at: REVOKED_AT });
+            insert("links", { seq_id: 22, code: "week", url: "x", created_by_key_id: "key-1", expires_at: "2099-01-01T00:00:00.000Z" });
+            await run("list-links", [], "Found 5 active");
+            expect(output).toMatch(/\[22] week[^[]*Ends: [^n][^[]*\[12] code12[^[]*Ends: never/);
+            expect(output).not.toMatch(/revoked|expired/);
+        });
+
+        it.each([
+            [["--id", "5"], [5]],
+            [["--id", "1, 5,12"], [1, 5, 12]],
+            [["--code", "code10"], [10]],
+        ])("should be revoked with %j", async (args, ids) => {
+            await run("revoke-link", args, "dangerously-delete");
+            expect(revokedIds()).toEqual(ids);
+            expect(output).toContain(`--tag ${ids.map((id) => `code${id}`).join()}\n`);
+            expect(process.exitCode).toBeUndefined();
+        });
+
+        it.each(["12x", "1,99999999999", "5-10", "1,x", "1,,5", "1.5", ""])("should all stay when one ID is wrong, as in --id %j", async (id) => {
+            await run("revoke-link", ["--id", id], "is not the ID of a link");
+            expect(process.exitCode).toBe(1);
+            expect(queries).toEqual([]);
+        });
+
+        it.each([[[]], [["--id", "1", "--code", "code5"]]])("should all stay when the arguments are %j", async (args) => {
+            await run("revoke-link", args, "Give either --id or --code");
+            expect(process.exitCode).toBe(1);
+            expect(queries).toEqual([]);
+        });
+
+        it("should be revoked also when another one does not exist", async () => {
+            await run("revoke-link", ["--id", "99,5"], "--tag code5\n");
+            expect(output).toContain("99: not found");
+            expect(revokedIds()).toEqual([5]);
+            expect(process.exitCode).toBe(1);
+        });
+
+        it("should keep the time when they were revoked first", async () => {
+            insert("links", { seq_id: 20, code: "revoked", url: "x", created_by_key_id: "key-1", revoked_at: REVOKED_AT });
+            await run("revoke-link", ["--code", "revoked"], "--tag revoked\n");
+            expect(rows("links").at(-1)!.revoked_at).toBe(REVOKED_AT);
+        });
+
+        it("should print no command when none was found", async () => {
+            await run("revoke-link", ["--code", "nothing"], "nothing: not found");
+            await new Promise(setImmediate);
+            expect(output).not.toContain("vercel");
+        });
+    });
+
+    describe("migrate", () => {
+        beforeEach(() => resetDatabase({ tables: false }));
+
+        it("should make the tables once", async () => {
+            await run("migrate", [], `Applied ${migrations.length} migration`);
+            expect(rows("schema_migrations")).toMatchObject(migrations.map(({ version, name }) => ({ version, name })));
+            expect(rows("links")).toEqual([]);
+
+            await run("migrate", [], "Applied 0 migration");
+        });
+
+        it("should have no time limit, because a big table takes long", async () => {
+            await run("migrate", [], "Applied");
+            expect(postgres).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ query_timeout: 0 }));
+        });
+
+        it("should stop at once when the database cannot be reached", async () => {
+            breakDatabase();
+            await run("migrate", [], "CONNECTION_CLOSED");
+            expect(process.exitCode).toBe(1);
+            expect(queries).toHaveLength(1);
+        });
+
+        it("should leave nothing of a migration that fails, and stop there", async () => {
+            vi.doMock("@/lib/migrations", () => ({
+                migrations: [
+                    { version: 1, name: "good", sql: "CREATE TABLE one (id INTEGER);" },
+                    { version: 2, name: "bad", sql: "CREATE TABLE two (id INTEGER); CREATE TABLE one (id INTEGER);" },
+                    { version: 3, name: "later", sql: "CREATE TABLE three (id INTEGER);" },
+                ],
+            }));
+            await run("migrate", [], "table one already exists");
+            vi.doUnmock("@/lib/migrations");
+
+            expect(process.exitCode).toBe(1);
+            expect(rows("schema_migrations")).toMatchObject([{ version: 1 }]);
+            expect(() => rows("two")).toThrow("no such table");
+            expect(() => rows("three")).toThrow("no such table");
+        });
+    });
+
+    describe("setup, which a host runs before a deploy or a start", () => {
+        const KEY = `sk_${"ab".repeat(32)}`;
+        const OTHER_KEY = `sk_${"cd".repeat(32)}`;
+        const keys = () => rows("api_keys").map((row) => [row.key_hash, row.note, row.revoked_at === null]);
+
+        beforeEach(() => resetDatabase({ tables: false }));
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("should make the tables and save the key, once", async () => {
+            vi.stubEnv("API_KEY", ` ${KEY}\n`); // pasted with the space around it
+            await run("setup", [], "works");
+            expect(output).toContain(`Applied ${migrations.length} migration`);
+            expect(keys()).toEqual([[hashApiKey(KEY), "API_KEY", true]]);
+            expect(output).not.toContain(KEY);
+
+            await run("setup", [], "works");
+            expect(output).toContain("Applied 0 migration");
+            expect(keys()).toEqual([[hashApiKey(KEY), "API_KEY", true]]);
+        });
+
+        it("should let only the key work that stands in the settings now, next to those made by hand", async () => {
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "works");
+            insert("api_keys", { key_id: "by-hand", key_hash: "hash", note: "laptop" });
+            vi.stubEnv("API_KEY", OTHER_KEY);
+            await run("setup", [], "works");
+            expect(keys()).toEqual([
+                [hashApiKey(KEY), "API_KEY", false],
+                ["hash", "laptop", true],
+                [hashApiKey(OTHER_KEY), "API_KEY", true],
+            ]);
+
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "stays revoked");
+            expect(keys().map(([, , works]) => works)).toEqual([false, true, false]);
+        });
+
+        it.each([
+            ["without a key", {}],
+            ["in a preview", { API_KEY: KEY, VERCEL_ENV: "preview" }],
+        ])("should not touch the database %s", async (_, settings) => {
+            for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
+            await run("setup", [], "stays as it is");
+            expect(process.exitCode).toBeUndefined();
+            expect(queries).toEqual([]);
+        });
+
+        it.each(["sk_123", "a password", KEY.toUpperCase(), `${KEY}0`])("should stop the deploy for the key %j", async (key) => {
+            vi.stubEnv("API_KEY", key);
+            await run("setup", [], "API_KEY has to be sk_");
+            expect(process.exitCode).toBe(1);
+            expect(output).not.toContain(key);
+            expect(queries).toEqual([]);
+        });
+
+        it("should stop the deploy when the database cannot be reached", async () => {
+            vi.stubEnv("API_KEY", KEY);
+            breakDatabase();
+            await run("setup", [], "CONNECTION_CLOSED");
+            expect(process.exitCode).toBe(1);
+        });
+    });
+});
