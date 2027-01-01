@@ -36,6 +36,8 @@ You need the address of [your own copy](../docs/hosting.md) and its API key.
 3. Paste the key as **API key**.
 4. Click **Save**. Below the button, the page says that the key is saved and shows its last four characters.
 
+If you lose the key or want a new one, [change it](../docs/hosting.md#change-the-key).
+
 The bottom of this page shows the version of the extension.
 
 ## Use it

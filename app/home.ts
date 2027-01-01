@@ -128,6 +128,11 @@ ${tape(`<section>
 <li>cp .env.example .env.local # fill it in</li>
 <li>npm start</li>
 </ol>
+<div>
+<h3>Need a new key?</h3>
+<p>Make one in step 1 and put it into <code>API_KEY</code> in the settings of your copy, in place of the old one. Deploy again, then save it in the extension. The old key stops working, and your links stay.</p>
+<p class="actions"><a class="button" href="${REPO_URL}/blob/main/docs/hosting.md#change-the-key">Read how to change the key</a></p>
+</div>
 </div>
 </section>`, { up: true })}`,
   });

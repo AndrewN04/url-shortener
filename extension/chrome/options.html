@@ -40,6 +40,10 @@
           <dd>go.a04.dev is a personal server and has no keys for other people, but you can <a href="https://go.a04.dev/#own" target="_blank" rel="noopener">run your own copy</a>. That page makes a key in your browser and has a button that deploys the copy. Then enter its address and the key here. Whoever runs a server can also make keys with <code>npm run admin:create-key</code>.</dd>
         </div>
         <div>
+          <dt>How do I change the key?</dt>
+          <dd>Make a new one on the same page, put it into <code>API_KEY</code> in the settings of your server and deploy again. Then save it here. The old key stops working, and your links stay. Do the same if you lost the key, or if somebody else has it. <a href="https://github.com/AndrewN04/url-shortener/blob/main/docs/hosting.md#change-the-key" target="_blank" rel="noopener">All steps</a></dd>
+        </div>
+        <div>
           <dt>What does the extension save?</dt>
           <dd>The server and the key, in the synced storage of your browser: with sync on, they are on your other devices too. And your last 50 links, on this device only. A link that has ended leaves the list when you open History or make a new link. In private windows the extension does not run.</dd>
         </div>

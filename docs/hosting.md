@@ -189,12 +189,26 @@ Vercel's network can still send people to the old address for up to a day. To en
 
 ### Change the key
 
+Do this if you have lost the key, if somebody else has it, or if you just want a new one. The app can't show you a key again, because it keeps only a hash of it. If the extension still has the key, you see it in its settings when you click **Show**.
+
 1. Make a new key at [go.a04.dev/#own](https://go.a04.dev/#own).
-2. Put it into `API_KEY` in the settings of your host. On your own server, that's the file `.env`.
-3. Deploy again. On Vercel, open **Deployments**, click the three dots beside the newest one and choose **Redeploy**. On Netlify, open **Deploys** and click **Trigger deploy**. On your own server, run `docker compose up --detach`.
+2. Put it into `API_KEY` in the settings of your host, in place of the old one:
+   - On Vercel, open [Environment Variables](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables) in the settings of your project. Click the three dots beside `API_KEY`, then **Edit**. Paste the key and click **Save**.
+   - On Netlify, open **Project configuration → Environment variables**.
+   - On your own server, edit the file `.env`.
+3. Deploy again:
+   - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**.
+   - On Netlify, open **Deploys** and click **Trigger deploy**.
+   - On your own server, run `docker compose up --detach`.
 4. Save the new key in the settings of the extension.
 
-The old key stops working, and your links stay. Use each key only once. If you put an old key back, no key works until you set a new one. Keys from `npm run admin:create-key` aren't affected by any of this.
+The old key stops working, and your links stay. Use each key only once. If you put an old key back, no key works until you set a new one. If you only delete `API_KEY`, the old key keeps working.
+
+### Use more than one key
+
+One key is enough for one person. With a key for each device or person, you can end one of them while the others keep working. Make and end these keys with the [admin commands](../README.md#managing-keys-and-links). On Vercel or Netlify, you need the code on your own computer for that, with the [connection string](./databases.md#which-connection-string-to-copy) of your database in `.env.local`.
+
+Changing `API_KEY` doesn't affect these keys.
 
 ### Stay within the free plan
 

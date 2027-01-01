@@ -270,6 +270,7 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
 .own p { max-width: 36rem; }
 .own h3 + p { margin-top: 0.75rem; }
 .own .actions { margin-top: 1.75rem; }
+@media (min-width: 62.5em) { .commands { grid-row: span 2; } }   /* beside both texts */
 .commands { padding: clamp(1.25rem, 2.6vw, 2.25rem); border-radius: 28px; font-size: clamp(0.8125rem, 1.04vw, 1rem); line-height: 1.5; }
 .commands li { padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
 .commands li + li { margin-top: 0.75em; }
