@@ -24,7 +24,7 @@ The [API reference](./api.md) has the exact answers.
 | `server.ts` | Every address of the site. Start reading here. |
 | `app/` | One file for each of them: `shorten.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
 | `lib/` | What they share: limits, database, migrations, keys and codes, headers, the frame of the pages |
-| `public/` | The style sheet, one small script, the fonts and the icons |
+| `public/` | Two style sheets (`motion.css` has everything that moves), one small script, the fonts, the icons and the demo |
 | `scripts/` | The start of the server, the setup of the database and the admin commands |
 | `extension/` | The [browser extension](../extension/README.md) |
 | `tests/` | The tests. Some stand beside the code in `lib/`. |

@@ -13,6 +13,7 @@ export function contactPage(): Response {
   if (!key) return linkProblemPage("missing", { code: "contact" }); // the answer of every address that leads nowhere
 
   return htmlPage({
+    path: "/contact",
     title: "Contact the owner of go.a04.dev",
     description: "A form that goes to the mailbox of the person who makes the links of go.a04.dev.",
     headers: { ...keep(), ...FORM_POLICY },

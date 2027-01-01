@@ -7,7 +7,7 @@ A small URL shortener that you run on your own domain. You make links with a bro
 - A link lasts 7 days by default. You can choose any time from one minute up, or no end at all.
 - Nobody can make links on your domain without your API key.
 - There are no user accounts, cookies or analytics.
-- The server is about 1,100 lines of TypeScript with one dependency. It runs on Node.js with any Postgres database.
+- The server is about 1,300 lines of TypeScript with one dependency. It runs on Node.js with any Postgres database.
 
 It has no custom short codes, click counts or web dashboard. If you need those, try [Shlink](https://github.com/getshlink/shlink) or [Kutt](https://github.com/thedevs-network/kutt).
 

@@ -1,13 +1,15 @@
 /* The page is a tape measure: the header is the case, the page is the tape, a hook ends it.
-   The markup is in lib/html.ts and app/. */
+   The markup is in lib/html.ts and app/. Everything that moves is in motion.css. */
 @font-face { font-family: Anybody; src: url(/fonts/anybody.woff2) format("woff2"); font-weight: 900; font-stretch: 50% 150%; font-display: swap; }
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
 @font-face { font-family: "Martian Mono"; src: url(/fonts/martian-mono.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
 :root {
   --tape: #ffd21a; --ink: #15130c; --red: #b81c06;
-  --case: #161514; --bone: #f4f0e2; --bone-2: #bdb7a6; --steel: #c9ccce;
-  --snap: cubic-bezier(0.55, 0, 0.9, 0.35);
+  --case: #161514; --case-sunk: #0c0b0a; --edge-strong: #77716a;
+  --bone: #f4f0e2; --bone-2: #bdb7a6; --steel: #c9ccce;
+  --bar: 4rem;                                            /* what stays on the screen of the header */
+  --jump: calc(var(--bar) + 1rem);                        /* where the page stops when it jumps to something */
   --rule: clamp(2.25rem, 4.6vw, 4.5rem);                  /* width of the ruler at the left */
   --right: clamp(1.25rem, 3.4vw, 3.5rem);
   --left: calc(var(--rule) + 0.5rem);
@@ -16,10 +18,10 @@
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { background: var(--case); scrollbar-color: var(--ink) var(--tape); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--case); scroll-padding-top: var(--jump); scrollbar-color: var(--ink) var(--tape); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font: 500 1.125rem/1.5 Archivo, system-ui, sans-serif; color: var(--ink); overflow-wrap: break-word; }
 ul, ol { padding: 0; list-style: none; }
-h1, h2, h3, b, .brand, .let-go { font-family: Anybody, "Arial Black", sans-serif; font-weight: 900; }
+h1, h2, h3, b, .brand, .blade { font-family: Anybody, "Arial Black", sans-serif; font-weight: 900; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 code, .commands { font-family: "Martian Mono", ui-monospace, monospace; }
@@ -33,19 +35,62 @@ a:hover { text-decoration-thickness: 4px; }
 .case { background: var(--case); color: var(--bone); }
 .case :focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
 .case ::selection { background: var(--bone); color: var(--case); }
-header, footer { padding-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
-.brand { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: 1.125rem; font-stretch: 112%; letter-spacing: -0.01em; }
-nav ul, footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2vw, 1.75rem); font-weight: 600; font-size: 1rem; }
-nav a, footer li a { display: grid; align-items: center; min-height: 2.75rem; }
-.brand, nav a, footer li a { text-decoration: none; }
-nav a:hover, footer li a:hover { text-decoration: underline; }
-@media (max-width: 36rem) { nav li:not(:first-child) { display: none; } }   /* the footer has them all */
+/* The header is a tape measure on its side. The links are the first inches of its blade, and the page pulls out the rest (motion.css). */
+header { position: sticky; top: 0; z-index: 2; display: flex; background: var(--case-sunk); box-shadow: 0 0.75rem 0.75rem -0.625rem rgb(0 0 0 / 0.5); }
+.body { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.5rem; height: 4rem; padding: 0 1.25rem 0 calc(var(--outside) + var(--left)); border-radius: 0 0.875rem 0.875rem 0; background: linear-gradient(#2b2926, #1b1a18 45%, #161514); box-shadow: 0.375rem 0 0.625rem rgb(0 0 0 / 0.55); }
+.brand { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: clamp(1rem, 4.8vw, 1.125rem); font-stretch: 112%; line-height: 1.05; letter-spacing: -0.01em; text-decoration: none; }
+.long { font-stretch: 70%; letter-spacing: 0; overflow-wrap: anywhere; }
+nav { flex: 1; min-width: 0; container-type: inline-size; margin: 0.625rem calc(var(--outside) + var(--right)) 0.625rem 0; overflow-x: clip; }
+.blade { --hook: 1.25rem; position: relative; display: flex; width: max-content; height: 2.75rem; translate: calc(100cqi - 100%); background: var(--tape); color: var(--ink); font-weight: 900; font-stretch: 56%; counter-reset: inch; }
+.blade ul, .more { display: flex; }
+.more { position: absolute; inset-block: 0; right: 100%; flex-direction: row-reverse; background: inherit; }   /* its first number stands beside the links */
+.blade :is(li, i) {
+  position: relative; flex: none; width: min(6rem, (100cqi - var(--hook)) / 4); counter-increment: inch;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(270deg, transparent 0 calc(50% - 2px), var(--ink) 0 50%) 0 0 / 100% 0.75rem no-repeat,
+    repeating-linear-gradient(270deg, transparent 0 calc(12.5% - 1px), var(--ink) 0 12.5%) 0 0 / 100% 0.4375rem no-repeat;
+}
+.blade i::before { content: counter(inch); position: absolute; left: 0.4rem; bottom: 0.1rem; font-size: 1.375rem; font-style: normal; line-height: 1.3; }   /* as on the page, the number stands before its mark */
+.blade a { display: grid; place-items: center; height: 100%; padding-top: 0.6rem; font-size: min(1.1875rem, 6cqi); line-height: 1; text-decoration: none; }
+.blade a:hover { font-stretch: 72%; }
+header :is(a, button) { scroll-margin-top: calc(-1 * var(--jump)); }   /* it stays where it is, so the page does not move for it */
+.blade [aria-current] { background: linear-gradient(var(--ink), var(--ink)) 50% 82% / calc(100% - 0.75rem) 1.75rem no-repeat; color: var(--tape); }   /* a label printed on the tape */
+.blade :focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
+.blade::after {                                           /* the hook: two rivets, and a lip that hangs over the edge */
+  content: ""; width: var(--hook); height: 3.25rem; margin-top: -0.125rem; box-shadow: 0 0.25rem 0.375rem rgb(0 0 0 / 0.4);
+  background:
+    radial-gradient(circle, #f3f5f5 0 0.14rem, #85898b 0.18rem 0.22rem, transparent 0.26rem) 0.0625rem 0.5rem / 0.75rem 1.125rem repeat-y,
+    linear-gradient(90deg, #dfe2e3 0 0.8rem, #f3f5f5 0.8rem calc(0.8rem + 1px), #7c8083 calc(0.8rem + 1px));
+}
+/* a switch that works like the lock of a tape measure */
+.lock { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--bone-2); font: 600 0.875rem/1 Archivo, system-ui, sans-serif; cursor: pointer; }
+.lock::after { content: ""; width: 2.75rem; height: 1.375rem; border: 1px solid var(--edge-strong); background: linear-gradient(90deg, var(--ink) 1px, var(--steel) 1px 0.5rem, var(--ink) 0) 0 0 / 0.5625rem 100% no-repeat var(--case-sunk); }
+.lock[aria-checked="true"]::after { background: linear-gradient(90deg, var(--tape) calc(100% - 0.5625rem), var(--ink) 0 calc(100% - 0.5rem), var(--steel) 0); }
+@media (max-width: 52rem) {                               /* the links get a row of their own, and only that stays */
+  :root { --bar: 3rem; }
+  header { top: -3.25rem; display: block; }
+  header:has(.body :focus-visible) { top: 0; }
+  .long { font-stretch: 60%; letter-spacing: 0.02em; }
+  .body { gap: 0.5rem; height: 3.25rem; justify-content: space-between; padding-right: var(--right); border-radius: 0; box-shadow: none; }
+  .lock::after { width: 2.25rem; }
+  nav { margin: 0; padding-bottom: 0.25rem; }
+}
+@media (max-width: 18rem) {                               /* large text on a phone: the name and the switch below each other */
+  header { position: relative; top: 0; }
+  .body { flex-wrap: wrap; height: auto; }
+  .brand { font-size: min(1rem, 7.8vw); }
+}
+footer { padding-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
+footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2vw, 1.75rem); font-weight: 600; font-size: 1rem; }
+footer li a { display: grid; align-items: center; min-height: 2.75rem; text-decoration: none; }
+footer li a:hover { text-decoration: underline; }
 
 /* the tape: one inch of its ruler is one CSS inch, 96px */
-.tape { position: relative; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: inset 0 2.125rem 1.25rem -1.875rem rgb(70 48 0 / 0.55); overflow: clip; }
+.tape { position: relative; z-index: 1; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: 0 0 2rem rgb(0 0 0 / 0.6); overflow: clip; }
+.up { box-shadow: 0 0 2rem rgb(0 0 0 / 0.6), inset 0 -2.125rem 1.25rem -1.875rem rgb(70 48 0 / 0.55); }   /* this one comes out of the footer */
 .inches {
-  position: absolute; inset: 0 auto 0 0; width: var(--rule); overflow: hidden;
+  position: absolute; inset: 0 auto 3.5rem 0; width: var(--rule); overflow: hidden;
   background:
     repeating-linear-gradient(transparent 0 calc(1in - 2px), var(--ink) 0 1in) 0 0 / 62% 100% no-repeat,
     repeating-linear-gradient(transparent 0 calc(0.5in - 2px), var(--ink) 0 0.5in) 0 0 / 42% 100% no-repeat,
@@ -54,9 +99,10 @@ nav a:hover, footer li a:hover { text-decoration: underline; }
 .inches li { display: grid; align-items: end; height: 1in; padding-left: 34%; counter-increment: inch; }   /* the number stands before its mark */
 .inches li::before { content: counter(inch); font: 900 clamp(1.125rem, 2vw, 1.875rem)/1.3 Anybody, sans-serif; font-stretch: 50%; }
 .inches li:nth-child(10n)::before { color: var(--red); }
-main { container-type: inline-size; padding: 0 var(--right) clamp(4rem, 8vw, 7rem) var(--left); }
-.hook {
-  height: 3.5rem;
+.up .inches { inset-block: 3.5rem 0; }
+.print { container-type: inline-size; padding: 0 var(--right) clamp(4rem, 8vw, 7rem) var(--left); }
+.tape:not(.up)::after, .up::before {                      /* the hook */
+  content: ""; display: block; height: 3.5rem;
   background:
     radial-gradient(circle at 50% 42%, #eef0f1 0 0.3rem, #8d9193 0.36rem 0.5rem, transparent 0.54rem) 50% 0 / 9rem 2.5rem repeat-x,
     linear-gradient(#dfe2e3, #b9bdbf 2.5rem, #f3f5f5 2.5rem calc(2.5rem + 2px), #9da1a4 calc(2.5rem + 2px), #7c8083);
@@ -82,9 +128,7 @@ h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(10
   .privacy .snap { display: block; width: max-content; }
   .write { font-size: calc(100cqi / 3); } .write .wide { font-stretch: 90%; }
 }
-.snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; animation: snap 0.26s var(--snap) 0.9s backwards, bump 0.12s ease-out 1.16s; }
-@keyframes snap { from { font-stretch: 150%; letter-spacing: -0.035em; } }
-@keyframes bump { 50% { transform: translateX(-4px); } }
+.snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; }
 h2 { font-size: clamp(2rem, 5.2cqi, 4.5rem); font-stretch: 130%; line-height: 0.98; letter-spacing: -0.03em; }
 
 h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height: 1.05; letter-spacing: -0.02em; }
@@ -101,7 +145,7 @@ h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height:
 
 /* The demo stands on the page itself, from the ruler to the right edge. The picture behind the
    video is its first frame, in the shape that the screen gets (see the sources in app/home.ts). */
-.demo { position: relative; margin-top: clamp(1rem, 2vw, 1.75rem); scroll-margin-top: 1rem; }
+.demo { position: relative; margin-top: clamp(1rem, 2vw, 1.75rem); }
 .demo video::-webkit-media-controls { background: none; }   /* without JavaScript, Chrome puts its own controls on a grey box */
 .demo video { display: block; cursor: pointer; width: calc(100% + var(--right) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall.webp) center / cover; }
 @media (min-width: 62.5em) { .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide.webp); } }
@@ -127,7 +171,7 @@ summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: 
 .note { max-width: 46rem; margin-top: 2.5rem; }
 
 /* an address on the tape: one tick is one character */
-section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
+section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
 .measured { position: relative; margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--right) * -1) 0 0; padding-top: 1.25em; overflow: clip; font: 600 min(2.75rem, 6.1cqi)/1 "Martian Mono", monospace; white-space: pre; }
 .measured code {
   display: inline-block; padding: 0.95em 0 0.25em; font: inherit; border-top: 2px solid var(--ink);
@@ -142,6 +186,36 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
 .tens i:nth-child(10n) { color: var(--red); }
 .count { max-width: 46rem; margin-top: 0.5rem; }
 .count b { margin-right: 0.08em; font-size: 2.5em; font-stretch: 50%; line-height: 1; vertical-align: -0.06em; }
+
+/* the dark inside of the case, between two tapes: the long address crosses it, the short one only looks out of its edge */
+.stage { margin: 0; background: var(--case-sunk); color: var(--bone); overflow: clip; }
+.pin { position: relative; z-index: 0; container-type: inline-size; padding: clamp(4rem, 8vw, 7rem) 0; }
+.pin .measured + .count { margin-top: 2rem; }             /* the hook hangs down there */
+.pin .count > span { text-shadow: 0 0 0.3em var(--case-sunk), 0 0 0.6em var(--case-sunk); }   /* it can stand on the reel */
+.pin h2 { font-size: min(12cqi, max(2.75rem, 6.6cqi), 6rem); }
+.pin > :is(h2, .count) { margin-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
+.stage .measured { --hook: 0.9ch; width: max-content; margin: clamp(1.75rem, 3vw, 2.5rem) 0 0 calc(var(--outside) + var(--left)); padding: 0 1.25ch 0.4em 2ch; background: var(--tape); color: var(--ink); font-size: min(4.8cqi, max(1.5rem, 3.5cqi)); overflow: visible; }
+.stage .measured code { padding-top: 1.7em; border: 0; background-size: 100% 0.4em, 100% 0.65em, 100% 1.4em; }
+.stage .tens { inset: 0.5em auto auto 2ch; }
+.stage .tens i { padding-right: 0.3ch; color: var(--red); }
+.stage .measured::before {                                /* its hook, with the lip at the outer end */
+  content: ""; position: absolute; inset: -0.08em auto -0.35em 0; width: var(--hook);
+  background:
+    radial-gradient(circle, #f3f5f5 0 9%, #85898b 12% 16%, transparent 18%) 100% 0.35em / 75% 1.1em repeat-y,
+    linear-gradient(270deg, #dfe2e3 0 70%, #f3f5f5 70% 74%, #7c8083 74%);
+}
+/* the reel behind it: tape that is wound up, with a fixed shine, and a hub */
+.pin::before, .pin::after { content: ""; position: absolute; z-index: -1; left: 88cqi; top: calc(100% + 4svh); border-radius: 50%; }
+.pin::before {
+  --turn: max(1.5svh, 9px); --wound: #a1820e;
+  width: 112svh; height: 112svh; margin: -56svh;
+  background:
+    radial-gradient(closest-side, #12110f 0 38%, transparent 38.2%),
+    conic-gradient(from -50deg, transparent 0 12%, rgb(244 240 226 / 0.12) 17%, transparent 24% 62%, rgb(244 240 226 / 0.07) 68%, transparent 75%),
+    repeating-radial-gradient(closest-side, #171613 0 calc(var(--turn) * 0.35), var(--wound) calc(var(--turn) * 0.41) var(--turn));
+}
+.pin::after { width: 44svh; height: 44svh; margin: -22svh; background: url(/reel.svg); }
+@media (max-width: 52rem) { .pin::before, .pin::after { left: 76cqi; } .pin::before { --wound: #7d6614; } }   /* darker, because words stand on it */
 
 /* the times, to scale: the full width is 30 days, and "No end" runs off the tape */
 .month {
@@ -213,7 +287,6 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
 .letter input + p { margin-top: 0.5rem; }
 .letter .actions { align-items: center; margin-top: 1.25rem; }
 .letter output { margin: 0; }
-.letter .snap { animation-delay: 0s, 0.26s; }
 .text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5rem); }
 .text h2 { grid-row: 1 / span 9; font-size: clamp(1.5rem, 2.7cqi, 2.25rem); }
 .text p { grid-column: 2; max-width: 38rem; }
@@ -221,16 +294,12 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: -2rem; }
 @media (max-width: 44rem) { .kept > div, .text { grid-template-columns: minmax(0, 1fr); } .text h2 { grid-row: auto; margin-bottom: 1rem; } .text p { grid-column: auto; } }
 
 footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.5rem 3rem; color: var(--bone-2); }
-.end { flex: 1 0 100%; }
-.let-go { display: inline-block; min-width: 5.55em; word-spacing: 0.12em; padding-block: 0.2rem; font-size: clamp(2rem, 5vw, 3.5rem); font-stretch: 150%; line-height: 1.2; color: var(--bone); transition: font-stretch 0.26s var(--snap); }
-.let-go:hover { font-stretch: 50%; }
 
 /* High contrast: what carries a length stays visible. The browser would remove every drawn line. */
 @media (forced-colors: active) {
-  .inches, .seconds, .measured, .month, .times li, .waiting .play {
+  .blade, .lock::after, .inches, .seconds, .measured, .month, .times li, .waiting .play {
     --ink: CanvasText; --tape: Canvas; --red: CanvasText; --steel: CanvasText;
     forced-color-adjust: none; color: CanvasText; background-color: Canvas;
   }
+  .pin::after { display: none; }
 }
-
-@media (prefers-reduced-motion: reduce) { .snap { animation: none; } .let-go { transition: none; } }

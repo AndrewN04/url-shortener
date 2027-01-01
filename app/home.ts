@@ -1,4 +1,4 @@
-import { CHROME_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured } from "../lib/html.ts";
+import { CHROME_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured, tape } from "../lib/html.ts";
 
 const LONG =
   "https://www.example.com/workshop/hand-tools/measuring/how-to-read-a-tape-measure?utm_source=newsletter&utm_campaign=new-year&ref=friend#sixteenths";
@@ -62,16 +62,17 @@ ${DEMO_STEPS.map((step) => `<li>${step}</li>`).join("\n")}
 </figure>
 
 <p class="note"><strong>Did somebody send you a go.a04.dev link?</strong> Only I can make them. If yours has stopped working, ask for a new one. If it leads somewhere bad, <a href="${contactUrl()}">tell me</a>.</p>
-
-<section>
+`,
+    rest: `<section class="stage">
+<div class="pin">
 <h2>How long is it?</h2>
 ${measured(LONG, { hidden: true })}
-<p class="count"><b>${LONG.length}</b> characters. Too long for this page, and for most messages.</p>
+<p class="count"><b>${LONG.length}</b> <span>characters. <span>Too long for this page, and for most messages.</span></span></p>
 ${measured(SHORT)}
-<p class="count"><b>${SHORT.length}</b> characters. The last 12 are random, so nobody can guess the next link.</p>
+<p class="count"><b>${SHORT.length}</b> <span>characters. The last 12 are random, so nobody can guess the next link.</span></p>
+</div>
 </section>
-
-<section>
+${tape(`<section>
 <h2>How long does it last?</h2>
 <div class="month" aria-hidden="true">${"<i></i>".repeat(30)}</div>
 <ul class="times">
@@ -83,8 +84,8 @@ ${measured(SHORT)}
 </ul>
 <p class="count">These are the choices in the extension. Any other time works too, from one minute up.</p>
 <dl class="life">
-<div><dt>Until the end</dt><dd>Whoever opens it goes straight to the address. No page in between, no cookie, no click count.</dd></div>
-<div><dt>After the end</dt><dd>It answers <code>410</code> with a page that says so, and it never leads anywhere else.</dd></div>
+<div><dt>Until the end</dt><dd>Whoever opens the link goes straight to the address. No page in between, no cookie, no click count.</dd></div>
+<div><dt>After the end</dt><dd>The link shows a page that says it has ended (status <code>410</code>). It never leads anywhere else.</dd></div>
 </dl>
 </section>
 
@@ -94,14 +95,14 @@ ${measured(SHORT)}
 <ol class="steps">
 <li>
 <h3>Make a key</h3>
-<p>Whoever has it can make links on your copy. Your browser makes it, and this page sends it nowhere.</p>
+<p>The key is the password of your copy: only somebody who has it can make links there. It does not work on go.a04.dev. This button makes a random one in your browser, and this page neither saves nor sends it. Vercel asks for it in step 2.</p>
 <button class="button filled make-key" type="button">Make a key</button>
 <output class="case key"></output>
 <noscript><p>Without JavaScript, make it in a terminal: <code>echo "sk_$(openssl rand -hex 32)"</code></p></noscript>
 </li>
 <li>
 <h3>Deploy it</h3>
-<p>Vercel copies the code to your GitHub account, makes a database and asks for the key. Choose the free plan for the database. This page stays open.</p>
+<p>Vercel copies the code to your GitHub account, makes a new database for you and asks for the key. Choose the free plan for the database. This page stays open.</p>
 <a class="button" href="${DEPLOY_URL}" target="_blank" rel="noopener">Deploy to Vercel</a>
 </li>
 <li>
@@ -128,8 +129,7 @@ ${measured(SHORT)}
 <li>npm start</li>
 </ol>
 </div>
-</section>
-`,
+</section>`, { up: true })}`,
   });
 }
 

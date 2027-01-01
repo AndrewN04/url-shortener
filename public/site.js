@@ -1,27 +1,30 @@
 // Every page works without this file.
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-// "Let go": the whole page runs back into the case, like the blade of a tape measure.
-const letGo = document.querySelector(".let-go");
-if (letGo) {
-  // A CSS inch is 96 pixels. The page gets longer and shorter: with a turned phone, with zoom, with an opened text.
-  new ResizeObserver(([{ contentRect }]) => {
-    letGo.previousElementSibling.textContent = `You have pulled out ${Math.round(contentRect.height / 96)} inches of tape.`;
-  }).observe(document.querySelector(".tape"));
-
-  letGo.addEventListener("click", (event) => {
-    if (still.matches) return; // the browser jumps to the top
-    event.preventDefault();
-    const from = scrollY;
-    const start = performance.now();
-    requestAnimationFrame(function pull(now) {
-      const done = Math.min(1, (now - start) / 420);
-      scrollTo({ top: from * (1 - done ** 3), behavior: "instant" });
-      if (done < 1) return requestAnimationFrame(pull);
-      document.querySelector("main").animate({ translate: ["0", "0 -4px", "0"] }, { duration: 120, easing: "ease-out" });
-      document.querySelector(".brand").focus({ preventScroll: true });
-    });
+// The switch in the header turns motion on and off, whatever the system says. Its state is saved nowhere, so it counts for this
+// page. Only a browser that can tie motion to scrolling shows it, because without that there is too little to switch.
+const lock = document.querySelector(".lock");
+if (lock && CSS.supports("animation-timeline: scroll()")) {
+  const effects = document.querySelector('link[href="/motion.css"]');
+  const asTheSystem = effects.media;
+  const show = (on, media) => {
+    lock.ariaChecked = on;
+    effects.media = media;
+    lock.dispatchEvent(new Event("change")); // for the demo
+  };
+  show(!still.matches, asTheSystem);
+  lock.hidden = false;
+  lock.addEventListener("click", () => {
+    const on = lock.ariaChecked !== "true";
+    const middle = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const { top } = middle.getBoundingClientRect();
+    show(on, on ? "screen" : "not all");
+    // With motion the dark section is much longer. Whoever is in it sees its start, and everybody else stays where they are.
+    const stage = middle.closest(".stage");
+    if (stage) stage.scrollIntoView();
+    else scrollBy(0, middle.getBoundingClientRect().top - top);
   });
+  still.addEventListener("change", () => show(!still.matches, asTheSystem));
 }
 
 // The demo plays while it is on the screen, unless somebody paused it or asked their system for less motion.
@@ -61,6 +64,11 @@ if (video) {
       update();
     });
   }
+  lock?.addEventListener("change", () => {
+    wanted = lock.ariaChecked === "true";
+    demo.classList.toggle("waiting", !wanted);
+    update();
+  });
   seconds.addEventListener("input", () => {
     video.preload = "auto";
     video.currentTime = seconds.value;

@@ -1,7 +1,8 @@
 /**
- * Every page of the site is plain HTML with one style sheet (public/site.css) and one small
- * script (public/site.js) that no page depends on. Nothing else runs in the browser, so the
- * strict Content-Security-Policy in lib/headers.ts needs one exception, for the contact form.
+ * Every page of the site is plain HTML with a style sheet (public/site.css), a second one for
+ * everything that moves (public/motion.css) and one small script (public/site.js). No page depends
+ * on the last two. Nothing else runs in the browser, so the strict Content-Security-Policy in
+ * lib/headers.ts needs one exception, for the contact form.
  */
 import { keep } from "./cdn.ts";
 
@@ -25,6 +26,14 @@ export const contactUrl = () => (formKey() ? "/contact" : LINKEDIN_URL);
 
 const INCHES = "<li></li>".repeat(100);
 
+/** A piece of tape with a ruler along its left edge. Its hook is at the lower end, or at the upper one. */
+export const tape = (print: string, { up = false } = {}) => `<div class="tape${up ? " up" : ""}">
+<ol class="inches" aria-hidden="true">${INCHES}</ol>
+<div class="print">
+${print}
+</div>
+</div>`;
+
 /** An address printed on the tape: one tick for each character, a number at every tenth. */
 export function measured(address: string, { ticks = address.length, hidden = false } = {}): string {
   const tens = "<i></i>".repeat(Math.floor(ticks / 10));
@@ -35,17 +44,28 @@ export function measured(address: string, { ticks = address.length, hidden = fal
 interface Page {
   title: string;
   description: string;
-  /** Trusted HTML for the main part. Never put text from a request in here. */
+  /** Trusted HTML for the tape that comes out of the header. Never put text from a request in here. */
   main: string;
+  /** What comes after this tape. */
+  rest?: string;
+  /** The address of the page, when the header has a link to it. */
+  path?: string;
   status?: number;
   /** Without them, the network of the host keeps the page. */
   headers?: Record<string, string>;
 }
 
-export function htmlPage({ title, description, main, status = 200, headers = keep() }: Page): Response {
+export function htmlPage({ title, description, main, rest = "", path, status = 200, headers = keep() }: Page): Response {
   const original = isOriginal();
-  const links = `<li><a href="${REPO_URL}">GitHub</a></li>
-${original ? `<li><a href="${CHROME_STORE_URL}">Extension</a></li>\n` : ""}<li><a href="/privacy">Privacy</a></li>${formKey() ? '\n<li><a href="/contact">Contact</a></li>' : ""}`;
+  const name = host() ?? "Short links";
+  const link = (address: string, name: string) =>
+    `<li><a href="${address}"${address === path ? ' aria-current="page"' : ""}>${name}</a></li>`;
+  const links = [
+    link(REPO_URL, "GitHub"),
+    ...(original ? [link(CHROME_STORE_URL, "Extension")] : []),
+    link("/privacy", "Privacy"),
+    ...(formKey() ? [link("/contact", "Contact")] : []),
+  ].join("\n");
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -63,24 +83,29 @@ ${original ? '<meta property="og:image" content="https://go.a04.dev/og.png">\n<m
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/motion.css" media="screen and (prefers-reduced-motion: no-preference)">
 <script src="/site.js" defer></script>
 </head>
 <body>
-<header class="case" id="top">
-<a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32">${host() ?? "Short links"}</a>
-<nav aria-label="Site"><ul>
-${links}
-</ul></nav>
-</header>
-<div class="tape">
-<ol class="inches" aria-hidden="true">${INCHES}</ol>
-<main>
-${main}
-</main>
+<header class="case">
+<div class="body">
+<a class="brand${name.length > 12 ? " long" : ""}" href="/"><img src="/icon.svg" alt="" width="32" height="32">${name}</a>
+<button class="lock" type="button" role="switch" aria-checked="true" hidden>Motion</button>
 </div>
-<div class="hook"></div>
+<nav aria-label="Site">
+<div class="blade">
+<ul>
+${links}
+</ul>
+<div class="more" aria-hidden="true">${"<i></i>".repeat(16)}</div>
+</div>
+</nav>
+</header>
+<main>
+${tape(main)}
+${rest}
+</main>
 <footer class="case">
-${status === 200 ? '<p class="end"><span>This is the end of the tape.</span> <a class="let-go" href="#top">Let go</a></p>' : ""}
 <ul>
 ${links}${original ? '\n<li><a href="https://a04.dev">a04.dev</a></li>' : ""}
 </ul>

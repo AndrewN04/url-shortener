@@ -54,6 +54,109 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
     else expect(html).not.toMatch(/andrew|a04|linkedin/i);
     if (host) expect(html).toContain(`>${host}</a>`);
   });
+
+  it.each(Object.entries(pages))("%s should have every link in its header, and mark the page that is open", async (name, get) => {
+    const [header] = /<header[\s\S]*<\/header>/.exec(await get().text())!;
+    const links = [...header.matchAll(/<li><a href="[^"]+"( aria-current="page")?>([^<]+)</g)];
+    const names = host === "go.a04.dev" ? ["GitHub", "Extension", "Privacy", "Contact"] : ["GitHub", "Privacy"];
+    expect(links.map(([, , text]) => text)).toEqual(names);
+    expect(links.filter(([, current]) => current).map(([, , text]) => text)).toEqual(names.filter((text) => text.toLowerCase() === name));
+  });
+});
+
+describe("motion", () => {
+  const AS_THE_SYSTEM = "screen and (prefers-reduced-motion: no-preference)";
+
+  it("should be in a file that a printer and a visitor who asked for less of it do not get", async () => {
+    expect(await homePage().text()).toContain(`<link rel="stylesheet" href="/motion.css" media="${AS_THE_SYSTEM}">`);
+    expect(readFileSync("public/site.css", "utf8")).not.toMatch(/animation|@keyframes/);
+  });
+
+  /** Runs the script of the home page, with its demo on the screen. */
+  function open({ less = false, scrollMoves = true, inStage = false } = {}) {
+    const element = <T extends object>(properties: T) => Object.assign(new EventTarget(), properties);
+    const lock = new (class extends EventTarget {
+      hidden = true;
+      checked = "true";
+      get ariaChecked(): unknown { return this.checked; }
+      set ariaChecked(on) { this.checked = String(on); } // like an attribute, it is always text
+    })();
+    const effects = { media: AS_THE_SYSTEM };
+    const system = element({ matches: less });
+    const stage = { scrollIntoView: vi.fn() };
+    // what is in the middle of the window: without motion the stage above it is 1,800 pixels shorter
+    const middle = { closest: () => (inStage ? stage : null), getBoundingClientRect: () => ({ top: effects.media === "not all" ? -1500 : 300 }) };
+    const scrollBy = vi.fn();
+    const demo = { classList: { toggle() {}, remove() {}, contains: () => false } };
+    const video = element({ parentElement: demo, paused: true, play: async () => void (video.paused = false), pause: () => void (video.paused = true) });
+    const parts: Record<string, object> = { ".lock": lock, 'link[href="/motion.css"]': effects, ".demo video": video, ".play": element({}), ".seconds": element({}) };
+    runInNewContext(readFileSync("public/site.js", "utf8"), {
+      Event,
+      CSS: { supports: () => scrollMoves },
+      IntersectionObserver: class {
+        observe: () => void;
+        constructor(seen: (entries: object[]) => void) { this.observe = () => seen([{ isIntersecting: true }]); }
+      },
+      matchMedia: (query: string) => (query.includes("reduced-motion") ? system : element({})),
+      innerWidth: 1440,
+      innerHeight: 900,
+      document: { querySelector: (name: string) => parts[name] ?? null, elementFromPoint: () => middle },
+      scrollBy,
+    });
+    return {
+      lock,
+      stage,
+      scrollBy,
+      click: () => lock.dispatchEvent(new Event("click")),
+      changeSystem: (matches: boolean) => Object.assign(system, { matches }).dispatchEvent(new Event("change")),
+      now: () => ({ on: lock.checked, media: effects.media, demo: video.paused ? "waits" : "plays" }),
+    };
+  }
+  const ON = { on: "true", media: "screen", demo: "plays" };
+  const OFF = { on: "false", media: "not all", demo: "waits" };
+
+  it.each([
+    ["moves", false, { ...ON, media: AS_THE_SYSTEM }, [OFF, ON]],
+    ["asks for less motion", true, { ...OFF, media: AS_THE_SYSTEM }, [ON, OFF]],
+  ])("should begin as on a system that %s, and change with each click on the switch", (_, less, first, then) => {
+    const { lock, click, now } = open({ less });
+    expect(lock.hidden).toBe(false);
+    expect(now()).toEqual(first);
+    for (const state of then) {
+      click();
+      expect(now()).toEqual(state);
+    }
+  });
+
+  it("should show the start of the dark section to somebody who is in it, because its length changes", () => {
+    const { click, stage, scrollBy } = open({ inStage: true });
+    for (const times of [1, 2]) {
+      click();
+      expect(stage.scrollIntoView).toHaveBeenCalledTimes(times);
+    }
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("should keep the place of somebody who is below the dark section", () => {
+    const { click, stage, scrollBy } = open();
+    click();
+    click();
+    expect(scrollBy.mock.calls).toEqual([[0, -1800], [0, 1800]]);
+    expect(stage.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("should follow the system again when somebody changes the setting there", () => {
+    const { click, changeSystem, now } = open();
+    click();
+    changeSystem(false);
+    expect(now()).toEqual({ ...ON, media: AS_THE_SYSTEM });
+    changeSystem(true);
+    expect(now()).toEqual({ ...OFF, media: AS_THE_SYSTEM });
+  });
+
+  it("should have no switch in a browser in which scrolling cannot move anything", () => {
+    expect(open({ scrollMoves: false }).lock.hidden).toBe(true);
+  });
 });
 
 describe("the home page of go.a04.dev", () => {

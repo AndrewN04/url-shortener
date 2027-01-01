@@ -24,6 +24,7 @@ ${log}
 function original() {
   const hasForm = Boolean(formKey());
   return htmlPage({
+    path: "/privacy",
     title: "Privacy policy of go.a04.dev",
     description: "What go.a04.dev and its browser extension keep, why, and for how long.",
     main: `
@@ -77,6 +78,7 @@ ${
 /** Facts about the software. Who runs the copy, and where, only its owner can say: see docs/hosting.md. */
 function copy() {
   return htmlPage({
+    path: "/privacy",
     title: "Privacy",
     description: "What this link shortener keeps, and for how long.",
     main: `
