@@ -1,47 +1,54 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=400">
-    <title>URL Shortener Settings</title>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Settings: link shortener</title>
+    <link rel="icon" href="icons/icon32.png">
     <link rel="stylesheet" href="styles.css">
-</head>
+  </head>
+  <body class="settings">
+    <main>
+      <ol id="inches" class="inches" aria-hidden="true"></ol>
+      <h1>Settings</h1>
 
-<body>
-    <div class="container options">
-        <h1>Settings</h1>
+      <form id="form" class="case" novalidate>
+        <label for="server">Server</label>
+        <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="server-problem">
+        <p id="server-problem" class="problem" hidden></p>
 
-        <div class="form-group">
-            <label for="api-key">API Key</label>
-            <div class="input-group">
-                <input type="password" id="api-key" placeholder="sk_...">
-                <button id="toggle-visibility" class="btn btn-toggle" title="Show/hide">Show</button>
-            </div>
+        <label for="apiKey">API key for <span id="host">go.a04.dev</span></label>
+        <div class="key">
+          <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk_…" aria-describedby="apiKey-problem length">
+          <button type="button" id="show" class="button" aria-label="Show the API key">Show</button>
         </div>
-
-        <p class="help-text">
-            Your API key is stored securely in browser sync storage.
-            It will sync across your devices if you're signed into Firefox.
-        </p>
+        <p id="length" class="length"></p>
+        <p id="apiKey-problem" class="problem" hidden></p>
+        <p id="consent" class="consent">Each time you press “Shorten link”, this server gets the address, how long the link should last and this key, to make the link. Like every website, it also sees your IP address. With sync on, the maker of your browser copies this server and this key to your other devices. Nobody else gets anything. Save only if you agree.</p>
 
         <div class="actions">
-            <button id="save-btn" class="btn btn-primary">Save</button>
-            <button id="clear-btn" class="btn btn-secondary">Clear</button>
+          <button type="submit" class="button filled" aria-describedby="consent">Save</button>
+          <button type="button" id="clear" class="button" hidden>Clear key</button>
+          <button type="button" id="undo" class="button" hidden>Undo</button>
         </div>
+        <p id="state" class="state" role="status"></p>
+      </form>
 
-        <div id="status" class="hidden"></div>
-
-        <hr>
-
-        <div class="info">
-            <h3>About</h3>
-            <p>URL Shortener for <a href="https://go.a04.dev" target="_blank">go.a04.dev</a></p>
-            <p class="version">Version 1.0.0</p>
+      <dl class="info">
+        <div>
+          <dt>Where do I get a key?</dt>
+          <dd>go.a04.dev is a personal server and has no keys for other people, but you can <a href="https://go.a04.dev/#own" target="_blank" rel="noopener">run your own copy</a>. That page makes a key in your browser and has a button that deploys the copy. Then enter its address and the key here. Whoever runs a server can also make keys with <code>npm run admin:create-key</code>.</dd>
         </div>
-    </div>
+        <div>
+          <dt>What does the extension save?</dt>
+          <dd>The server and the key, in the synced storage of your browser: with sync on, they are on your other devices too. And your last 50 links, on this device only. A link that has ended leaves the list when you open History or make a new link. In private windows the extension does not run.</dd>
+        </div>
+      </dl>
+    </main>
 
-    <script src="options.js"></script>
-</body>
+    <div class="end-hook"></div>
+    <footer>Version <span id="version"></span></footer>
 
+    <script type="module" src="options.js"></script>
+  </body>
 </html>

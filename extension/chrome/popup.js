@@ -1,418 +1,544 @@
-// API endpoint
-const API_URL = 'https://go.a04.dev/api/v1/shorten';
+import {
+  addToHistory,
+  checkAddress,
+  checkCustomTime,
+  dateText,
+  hostOf,
+  isWebAddress,
+  linkText,
+  NEVER,
+  noAnswer,
+  pulledOut,
+  qrFileName,
+  qrScale,
+  QUIET_ZONE,
+  readAnswer,
+  readSettings,
+  RULER,
+  shareLeft,
+  timeLeft,
+  UNITS,
+  withoutLogin,
+  workingLinks,
+} from "./core.js";
 
-// DOM elements
-const noApiKeyDiv = document.getElementById('no-api-key');
-const mainContent = document.getElementById('main-content');
-const openOptionsBtn = document.getElementById('open-options');
-const optionsLink = document.getElementById('options-link');
-const currentUrlInput = document.getElementById('current-url');
-const shortenBtn = document.getElementById('shorten-btn');
-const btnText = document.getElementById('btn-text');
-const btnLoading = document.getElementById('btn-loading');
-const resultDiv = document.getElementById('result');
-const shortUrlInput = document.getElementById('short-url');
-const copyBtn = document.getElementById('copy-btn');
-const expiresAtP = document.getElementById('expires-at');
-const errorDiv = document.getElementById('error');
-const ttlDays = document.getElementById('ttl-days');
-const ttlHours = document.getElementById('ttl-hours');
-const ttlMinutes = document.getElementById('ttl-minutes');
-const ttlSeconds = document.getElementById('ttl-seconds');
-const qrCanvas = document.getElementById('qr-canvas');
-const downloadQrBtn = document.getElementById('download-qr-btn');
-const historyList = document.getElementById('history-list');
-const tabs = document.querySelectorAll('.tab');
-const shortenTab = document.getElementById('shorten-tab');
-const historyTab = document.getElementById('history-tab');
+const api = globalThis.browser ?? chrome;
+const LANGUAGE = new Intl.DateTimeFormat().resolvedOptions().locale;
+const SLOW_MS = 4000;
+const TIMEOUT_MS = 30_000;
+/** The address in the small window that stands in for the popup. In the popup itself it is null. */
+const given = new URLSearchParams(location.search).get("address");
 
-// Calculate TTL in seconds from inputs
-function calculateTtlSeconds() {
-    const days = parseInt(ttlDays.value) || 0;
-    const hours = parseInt(ttlHours.value) || 0;
-    const minutes = parseInt(ttlMinutes.value) || 0;
-    const seconds = parseInt(ttlSeconds.value) || 0;
+const $ = (id) => document.getElementById(id);
 
-    const total = (days * 86400) + (hours * 3600) + (minutes * 60) + seconds;
-    if (total === 0) {
-        return 1209600; // Default to 14 days if all fields are zero
-    }
-
-    // Enforce min 60 seconds, max 14 days (1209600 seconds)
-    return Math.min(Math.max(total, 60), 1209600);
+/** Creates an element. A text always goes in as text, never as HTML. */
+function create(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
 }
 
-// Tab switching
-function switchTab(tabName) {
-    tabs.forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.tab === tabName);
+function createHidden(tag, properties, ...children) {
+  const element = create(tag, properties, ...children);
+  element.setAttribute("aria-hidden", "true");
+  return element;
+}
+
+/** A date in the language of the browser. A screen reader has to know which language that is. */
+const dateElement = (date, length) =>
+  create("time", { dateTime: date.toISOString(), lang: LANGUAGE, textContent: dateText(date, new Date(), length) });
+
+/** A text that breaks after a dot or a slash when it does not fit. */
+const breakable = (text) => text.split(/(?<=[./])/).flatMap((part) => [part, create("wbr")]);
+
+/** Says a change to a screen reader. Everyone else sees it on the page. */
+let silence;
+function announce(text, { urgent = false } = {}) {
+  const say = (status, alert) => {
+    $("status").textContent = status;
+    $("alert").textContent = alert;
+  };
+  say(urgent ? "" : text, urgent ? text : "");
+  clearTimeout(silence);
+  silence = setTimeout(say, 5000, "", "");
+}
+
+const loadSettings = async () => readSettings(await api.storage.sync.get(["account", "apiKey"]));
+
+// --- Views ---
+
+function showView(name) {
+  for (const view of ["new", "history"]) {
+    $(`${view}-view`).hidden = view !== name;
+    $(`show-${view}`).setAttribute("aria-current", String(view === name));
+  }
+  if (name === "history") void showHistory();
+}
+
+function showSettings({ server, apiKey }) {
+  $("host").replaceChildren(...breakable(hostOf(server)));
+  $("host").title = hostOf(server);
+  $("no-key").hidden = Boolean(apiKey);
+  $("form").hidden = !apiKey;
+}
+
+/** Switches between the question (an address and a time) and the finished link. */
+function showStage(name) {
+  const isDone = name === "done";
+  for (const id of ["address-label", "address", "length", "ask"]) $(id).hidden = isDone;
+  for (const id of ["result-title", "result"]) $(id).hidden = !isDone;
+}
+
+// --- Messages beside the controls ---
+
+const FIELDS = { address: $("address"), expiry: $("amount") };
+
+function showProblem(at, text = "") {
+  const message = $(`${at}-problem`);
+  message.hidden = !text;
+  message.textContent = text;
+  FIELDS[at].setAttribute("aria-invalid", String(Boolean(text)));
+}
+
+let waitUntil = 0;
+
+function showRequestProblem({ text = "", wait = 0, settings = false } = {}) {
+  waitUntil = wait ? Date.now() + wait * 1000 : 0;
+  $("request-text").textContent = text;
+  $("request-problem").hidden = !text;
+  $("request-problem").querySelector("button").hidden = !settings;
+  showWait();
+  $("request-problem").scrollIntoView({ block: "nearest" }); // at 200 % the popup is lower than its page
+}
+
+function showWait() {
+  const seconds = Math.ceil((waitUntil - Date.now()) / 1000);
+  const text = seconds > 0 ? `Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.` : "You can try again now.";
+  $("wait").textContent = waitUntil ? text : "";
+}
+
+function clearProblems() {
+  showProblem("address");
+  showProblem("expiry");
+  showRequestProblem();
+}
+
+// --- The address and its length ---
+
+function showLength() {
+  const count = $("address").value.trim().length;
+  $("length").replaceChildren(
+    create("b", { textContent: count.toLocaleString("en-US") }),
+    count === 1 ? " character" : " characters"
+  );
+}
+
+// --- The time ruler ---
+
+function buildRuler() {
+  const pulled = createHidden("div", { className: "pulled" });
+  const add = ({ value, label, className = "", style = "", isDefault = false }) => {
+    const input = create("input", { type: "radio", name: "expiry", value, defaultChecked: isDefault });
+    $("ruler").append(create("label", { className: `mark ${className}`, style }, input, create("span", { textContent: label })));
+    const printed = create("span", { className: `mark ${className}`, style }, create("span", { textContent: label }));
+    printed.dataset.value = value;
+    pulled.append(printed);
+  };
+  for (const { label, seconds, isDefault, step, width } of RULER) {
+    add({ value: seconds, label, isDefault, className: isDefault ? "default" : "", style: `--step: ${step}px; width: ${width}px` });
+  }
+  add({ value: NEVER, label: "No end", className: "no-end" });
+  pulled.append(create("span", { className: "hook" }));
+  $("ruler").append(pulled);
+  for (const unit of Object.keys(UNITS)) $("unit").append(new Option(unit, unit, unit === "days", unit === "days"));
+}
+
+/** The chosen time as the server wants it: the `ttl`, or the `problem` with a custom time. */
+function chosenTime() {
+  const { value } = $("form").elements.expiry;
+  if (value === "custom") return checkCustomTime($("amount").value, $("unit").value, Date.now());
+  return { ttl: value === NEVER ? NEVER : Number(value) };
+}
+
+function showTime() {
+  const { value } = $("form").elements.expiry;
+  const { ttl, problem } = chosenTime();
+  const isEmpty = $("amount").value === "" && !$("amount").validity.badInput;
+
+  $("custom").hidden = value !== "custom";
+  showProblem("expiry", isEmpty ? "" : problem);
+  if (ttl) $("ruler").style.setProperty("--pulled", pulledOut(ttl));
+  for (const mark of $("ruler").querySelectorAll(".pulled .mark")) mark.classList.toggle("chosen", mark.dataset.value === value);
+  showEnd();
+}
+
+/** Keeps the exact end right while the popup is open. */
+function showEnd() {
+  const { ttl } = chosenTime();
+  const end = new Date(Date.now() + ttl * 1000);
+  const text = create("p");
+  if (ttl === NEVER) text.append("This link has no end. It works until you switch it off on your server.");
+  else if (ttl) text.append("Stops working ", dateElement(end));
+  if (text.textContent !== $("end").textContent) $("end").replaceChildren(...text.childNodes);
+}
+
+// --- The tape with the link ---
+
+/** A text printed on tape: one tick for each character, and the number at every tenth. */
+function print(text) {
+  const numbers = Array.from({ length: Math.floor(text.length / 10) }, (_, i) =>
+    createHidden("i", { textContent: 10 * (i + 1), style: `--at: ${10 * (i + 1)}` })
+  );
+  return create("span", { className: "print", style: `--count: ${text.length}` }, create("span", { textContent: text }), ...numbers);
+}
+
+/** Pulls out a tape with these texts on it, and gives the strip back. */
+function pullTape(...texts) {
+  const strip = create("span", { className: "strip" }, ...texts.map(print), createHidden("span", { className: "hook" }));
+  $("tape").className = "tape";
+  $("tape").hidden = false;
+  $("tape").replaceChildren(strip);
+  return strip;
+}
+
+/** The long address shoots back into the case until only the short link is left. */
+async function snap(address, shortUrl) {
+  const text = linkText(shortUrl);
+  const width = Math.max(8, Math.min(12, Math.floor(340 / text.length))); // of one character
+  const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("tape").style.setProperty("--ch", `${width}px`);
+  if (!isStill) {
+    const move = { transform: ["none", `translateX(${-width * address.length}px)`] };
+    await pullTape(address, text).animate(move, { duration: 260, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" }).finished;
+  }
+  const strip = pullTape(text);
+  strip.dataset.link = shortUrl;
+  strip.parentElement.classList.add("done");
+  if (!isStill) strip.animate({ transform: ["none", "translateX(-4px)", "none"] }, 120);
+}
+
+// --- Making a link ---
+
+let isBusy = false;
+
+function setBusy(value) {
+  isBusy = value;
+  $("submit").textContent = isBusy ? "Shortening… keep this open" : "Shorten link";
+  $("submit").setAttribute("aria-disabled", String(isBusy));
+  $("slow").hidden = true;
+}
+
+async function requestLink({ server, apiKey }, url, ttl) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${server}/api/v1/shorten`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ url, ttl }),
+      redirect: "error", // the key is for this server only
+      signal: stop.signal,
     });
-    shortenTab.classList.toggle('hidden', tabName !== 'shorten');
-    historyTab.classList.toggle('hidden', tabName !== 'history');
-
-    if (tabName === 'history') {
-        renderHistory();
-    }
+    return await readAnswer(response, hostOf(server));
+  } catch {
+    return { problem: noAnswer(hostOf(server), { online: navigator.onLine, timedOut: stop.signal.aborted }) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-// Save link to history
-async function saveToHistory(linkData) {
-    const { linkHistory = [] } = await chrome.storage.local.get('linkHistory');
+async function shorten() {
+  if (isBusy) return;
+  clearProblems();
 
-    // Add new link at the beginning
-    linkHistory.unshift({
-        shortUrl: linkData.shortUrl,
-        originalUrl: linkData.originalUrl,
-        expiresAt: linkData.expiresAt,
-        createdAt: new Date().toISOString()
-    });
+  const address = checkAddress($("address").value);
+  const time = chosenTime();
+  if (address.problem) showProblem("address", address.problem);
+  if (time.problem) showProblem("expiry", time.problem);
+  if (address.problem || time.problem) {
+    FIELDS[address.problem ? "address" : "expiry"].focus();
+    return;
+  }
 
-    // Keep only last 50 links
-    if (linkHistory.length > 50) {
-        linkHistory.pop();
-    }
+  const length = $("address").value.trim().length;
+  const start = address.url.slice(0, 60); // more than this never fits into the popup
+  setBusy(true);
+  pullTape(start).setAttribute("aria-hidden", "true");
+  announce("Shortening the link. Keep this open.");
+  const slow = setTimeout(() => {
+    $("slow").hidden = false;
+    announce($("slow").textContent);
+  }, SLOW_MS);
+  const { link, problem } = await requestLink(await loadSettings(), address.url, time.ttl);
+  clearTimeout(slow);
 
-    await chrome.storage.local.set({ linkHistory });
+  if (problem) {
+    setBusy(false);
+    $("tape").hidden = true;
+    if (problem.at === "request") showRequestProblem(problem);
+    else showProblem(problem.at, problem.text);
+    if (problem.at === "address") $("address").focus();
+    announce(`${problem.text} ${$("wait").textContent}`, { urgent: true });
+    return;
+  }
+
+  const made = { ...link, originalUrl: address.url, createdAt: new Date().toISOString() };
+  const isCopied = copyText(made.shortUrl);
+  void remember(made);
+  await snap(start, made.shortUrl);
+  showResult(made, length, await isCopied);
+  setBusy(false); // last, so that a second press never makes a second link
 }
 
-// Get active (non-expired) links
-async function getActiveLinks() {
-    const { linkHistory = [] } = await chrome.storage.local.get('linkHistory');
-    const now = new Date();
+/** Shows the finished link: how long it is, how long it lasts, and its QR code. */
+function showResult(link, before, isCopied) {
+  const after = linkText(link.shortUrl).length; // as on the tape, without "https://"
+  const title = isCopied ? "Short link copied" : "Short link made";
+  const end = link.expiresAt && new Date(link.expiresAt);
+  const number = (count, other) =>
+    create("b", { className: count > other ? "wide" : "", textContent: count.toLocaleString("en-US") });
 
-    // Filter out expired links
-    const activeLinks = linkHistory.filter(link => new Date(link.expiresAt) > now);
-
-    // If some links expired, update storage
-    if (activeLinks.length !== linkHistory.length) {
-        await chrome.storage.local.set({ linkHistory: activeLinks });
-    }
-
-    return activeLinks;
+  $("result-title").textContent = title;
+  const compared = ["From ", number(before, after), " to ", number(after, before), " characters"];
+  const alone = [number(after, before), " characters. The address was short already."];
+  $("lengths").replaceChildren(...(link.shortUrl.length < before ? compared : alone));
+  const endParts = end ? ["Stops working ", dateElement(end, "short")] : ["Works until you switch it off"];
+  $("life").replaceChildren(timeLeftOf(link, create("span", {}, ...endParts)));
+  $("copy-problem").hidden = isCopied;
+  $("code").replaceChildren(...codeOf(link.originalUrl));
+  $("copy").textContent = isCopied ? "Copy again" : "Copy";
+  $("copy").onclick = () => copyWith($("copy"), link.shortUrl);
+  showStage("done");
+  $("copy").focus();
+  $("result-title").scrollIntoView({ block: "nearest" });
+  const life = end ? `Stops working ${dateText(end, new Date())}` : "It has no end";
+  announce(`${title}: ${linkText(link.shortUrl)}. ${life}. ${isCopied ? "" : $("copy-problem").textContent}`);
 }
 
-// Generate QR code to a canvas element
-function generateQrToCanvas(canvas, url, size = 80) {
-    if (!url) return;
-
-    try {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const qr = qrcode(0, 'M');
-        qr.addData(url);
-        qr.make();
-
-        const moduleCount = qr.getModuleCount();
-        const cellSize = Math.floor(size / moduleCount);
-        const offset = Math.floor((size - cellSize * moduleCount) / 2);
-
-        canvas.width = size;
-        canvas.height = size;
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-
-        ctx.fillStyle = '#000000';
-        for (let row = 0; row < moduleCount; row++) {
-            for (let col = 0; col < moduleCount; col++) {
-                if (qr.isDark(row, col)) {
-                    ctx.fillRect(
-                        offset + col * cellSize,
-                        offset + row * cellSize,
-                        cellSize,
-                        cellSize
-                    );
-                }
-            }
-        }
-    } catch (err) {
-        console.error('QR generation failed:', err);
-    }
+function startAgain() {
+  $("tape").hidden = true;
+  $("form").reset(); // also the time: "No end" counts for one link only
+  showLength();
+  showTime();
+  showStage("asking");
+  $("address").focus();
 }
 
-// Render history list
-async function renderHistory() {
-    const links = await getActiveLinks();
+// --- Copying ---
 
-    if (links.length === 0) {
-        historyList.innerHTML = '<p class="empty-history">No active links. Shorten a URL to get started!</p>';
-        return;
-    }
+const copyText = (text) =>
+  navigator.clipboard.writeText(text).then(
+    () => true,
+    () => false
+  );
 
-    historyList.innerHTML = '';
-
-    for (const link of links) {
-        const item = document.createElement('div');
-        item.className = 'history-item';
-
-        const expiresDate = new Date(link.expiresAt);
-        const timeLeft = getTimeRemaining(expiresDate);
-
-        item.innerHTML = `
-            <div class="history-item-content">
-                <div class="history-urls">
-                    <div class="history-short-url" title="${link.shortUrl}">${link.shortUrl}</div>
-                    <div class="history-original-url" title="${link.originalUrl}">${truncateUrl(link.originalUrl, 40)}</div>
-                    <div class="history-expires">Expires ${timeLeft}</div>
-                </div>
-                <div class="history-qr">
-                    <canvas class="history-qr-canvas" width="80" height="80"></canvas>
-                </div>
-            </div>
-            <div class="history-actions">
-                <button class="btn btn-small btn-secondary copy-short-btn" data-url="${link.shortUrl}">Copy Link</button>
-                <button class="btn btn-small btn-secondary download-qr-btn" data-url="${link.originalUrl}">Download QR</button>
-            </div>
-        `;
-
-        historyList.appendChild(item);
-
-        // Generate QR code for this item
-        const canvas = item.querySelector('.history-qr-canvas');
-        generateQrToCanvas(canvas, link.originalUrl, 80);
-    }
-
-    // Add event listeners for copy buttons
-    historyList.querySelectorAll('.copy-short-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-            const url = e.target.dataset.url;
-            await navigator.clipboard.writeText(url);
-            e.target.textContent = 'Copied!';
-            setTimeout(() => { e.target.textContent = 'Copy Link'; }, 1500);
-        });
-    });
-
-    // Add event listeners for download buttons
-    historyList.querySelectorAll('.download-qr-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const url = e.target.dataset.url;
-            downloadQrForUrl(url);
-        });
-    });
+async function copyWith(button, shortUrl) {
+  const isCopied = await copyText(shortUrl);
+  button.textContent = isCopied ? "Copied" : "Not copied";
+  announce(isCopied ? "Copied" : "The browser did not allow the copy. Select the link and copy it.");
+  clearTimeout(button.timer);
+  button.timer = setTimeout(() => (button.textContent = isCopied && button.id === "copy" ? "Copy again" : "Copy"), 2000);
+  if (button.id === "copy") $("copy-problem").hidden = isCopied;
 }
 
-// Download QR code for any URL
-function downloadQrForUrl(url) {
-    const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = 200;
-    tempCanvas.height = 200;
-    generateQrToCanvas(tempCanvas, url, 200);
-
-    const dataUrl = tempCanvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = 'qr-code.png';
-    link.href = dataUrl;
-    link.click();
-}
-
-// Get human-readable time remaining
-function getTimeRemaining(expiresDate) {
-    const now = new Date();
-    const diff = expiresDate - now;
-
-    if (diff <= 0) return 'expired';
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-    if (days > 0) return `in ${days}d ${hours}h ${minutes}m`;
-    if (hours > 0) return `in ${hours}h ${minutes}m ${seconds}s`;
-    if (minutes > 0) return `in ${minutes}m ${seconds}s`;
-    return `in ${seconds}s`;
-}
-
-// Truncate URL for display
-function truncateUrl(url, maxLength) {
-    if (url.length <= maxLength) return url;
-    return url.substring(0, maxLength - 3) + '...';
-}
-
-// Initialize popup
-async function init() {
-    // Get API key from storage
-    const { apiKey } = await chrome.storage.sync.get('apiKey');
-
-    if (!apiKey) {
-        noApiKeyDiv.classList.remove('hidden');
-        mainContent.classList.add('hidden');
-        return;
-    }
-
-    noApiKeyDiv.classList.add('hidden');
-    mainContent.classList.remove('hidden');
-
-    // Get current tab URL
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab?.url) {
-        currentUrlInput.value = tab.url;
-    }
-    // Allow editing and select all on focus
-    currentUrlInput.readOnly = false;
-    currentUrlInput.addEventListener('focus', function () {
-        this.select();
-    });
-}
-
-// Shorten URL
-async function shortenUrl() {
-    const url = currentUrlInput.value;
-    if (!url) return;
-
-    // Show loading state
-    shortenBtn.disabled = true;
-    btnText.classList.add('hidden');
-    btnLoading.classList.remove('hidden');
-    resultDiv.classList.add('hidden');
-    errorDiv.classList.add('hidden');
-
-    try {
-        const { apiKey } = await chrome.storage.sync.get('apiKey');
-
-        const response = await fetch(API_URL, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ url, ttl: calculateTtlSeconds() })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || 'Failed to shorten URL');
-        }
-
-        // Show result
-        shortUrlInput.value = data.shortUrl;
-        const expiresDate = new Date(data.expiresAt);
-        expiresAtP.textContent = `Expires: ${expiresDate.toLocaleDateString()} at ${expiresDate.toLocaleTimeString()}`;
-        resultDiv.classList.remove('hidden');
-
-        // Generate QR code for the original URL (avoids redirect hits on scan)
-        generateQrCode(url);
-
-        // Save to history
-        await saveToHistory({
-            shortUrl: data.shortUrl,
-            originalUrl: url,
-            expiresAt: data.expiresAt
-        });
-
-        // Auto-copy to clipboard
-        await navigator.clipboard.writeText(data.shortUrl);
-        copyBtn.textContent = 'Copied!';
-        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
-
-    } catch (err) {
-        errorDiv.querySelector('.error').textContent = err.message;
-        errorDiv.classList.remove('hidden');
-    } finally {
-        shortenBtn.disabled = false;
-        btnText.classList.remove('hidden');
-        btnLoading.classList.add('hidden');
-    }
-}
-
-// Copy to clipboard
-async function copyToClipboard() {
-    const shortUrl = shortUrlInput.value;
-    if (!shortUrl) return;
-
-    await navigator.clipboard.writeText(shortUrl);
-    copyBtn.textContent = 'Copied!';
-    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
-}
-
-// Open options page
-function openOptions() {
-    chrome.runtime.openOptionsPage();
-}
-
-// Generate QR code for a URL
-function generateQrCode(url) {
-    if (!url) return;
-
-    try {
-        // Clear previous QR code
-        const ctx = qrCanvas.getContext('2d');
-        ctx.clearRect(0, 0, qrCanvas.width, qrCanvas.height);
-
-        // Generate QR code using qrcode-generator library
-        // Type 0 = auto-detect, error correction level L
-        const qr = qrcode(0, 'M');
-        qr.addData(url);
-        qr.make();
-
-        // Render to canvas
-        const moduleCount = qr.getModuleCount();
-        const cellSize = Math.floor(200 / moduleCount);
-        const offset = Math.floor((200 - cellSize * moduleCount) / 2);
-
-        qrCanvas.width = 200;
-        qrCanvas.height = 200;
-
-        // White background
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 200, 200);
-
-        // Draw modules
-        ctx.fillStyle = '#000000';
-        for (let row = 0; row < moduleCount; row++) {
-            for (let col = 0; col < moduleCount; col++) {
-                if (qr.isDark(row, col)) {
-                    ctx.fillRect(
-                        offset + col * cellSize,
-                        offset + row * cellSize,
-                        cellSize,
-                        cellSize
-                    );
-                }
-            }
-        }
-    } catch (err) {
-        console.error('QR generation failed:', err);
-    }
-}
-
-// Download QR code as PNG
-function downloadQrCode() {
-    const url = currentUrlInput.value;
-    if (!url) return;
-
-    try {
-        const dataUrl = qrCanvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.download = 'qr-code.png';
-        link.href = dataUrl;
-        link.click();
-    } catch (err) {
-        console.error('QR download failed:', err);
-    }
-}
-
-// Event listeners
-shortenBtn.addEventListener('click', shortenUrl);
-copyBtn.addEventListener('click', copyToClipboard);
-openOptionsBtn.addEventListener('click', openOptions);
-optionsLink.addEventListener('click', (e) => {
-    e.preventDefault();
-    openOptions();
-});
-downloadQrBtn.addEventListener('click', downloadQrCode);
-
-// Tab switching listeners
-tabs.forEach(tab => {
-    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+// The page shows links without "https://". Whoever copies one by hand still gets all of it.
+document.addEventListener("copy", (event) => {
+  const { link } = event.target.closest?.("[data-link]")?.dataset ?? {};
+  if (!link) return;
+  event.clipboardData.setData("text/plain", link);
+  event.preventDefault();
 });
 
-// Keyboard shortcut - Enter to shorten
-currentUrlInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') shortenUrl();
+// --- QR codes ---
+
+/** Draws the code of an address. Gives false when no code can hold that much. */
+function drawCode(canvas, url, paper, ink, scaleFor) {
+  // Long addresses get less error correction: that makes the modules larger and easier to scan.
+  const code = qrcode(0, url.length > 300 ? "L" : "M");
+  try {
+    code.addData(url);
+    code.make();
+  } catch {
+    return false;
+  }
+  const modules = code.getModuleCount();
+  const scale = scaleFor(modules);
+  canvas.width = canvas.height = (modules + 2 * QUIET_ZONE) * scale;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = paper;
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = ink;
+  for (let row = 0; row < modules; row++) {
+    for (let column = 0; column < modules; column++) {
+      if (code.isDark(row, column)) {
+        pen.fillRect((column + QUIET_ZONE) * scale, (row + QUIET_ZONE) * scale, scale, scale);
+      }
+    }
+  }
+  return true;
+}
+
+/** The QR code of an address, what it holds, and the download. */
+function codeOf(url) {
+  const ratio = window.devicePixelRatio;
+  const canvas = create("canvas");
+  // A code with many modules gets more room, up to the width of the popup.
+  const isDrawn = drawCode(canvas, url, "#f4f0e2", "#15130c", (modules) =>
+    Math.max(qrScale(modules, 148 * ratio), Math.min(Math.round(3 * ratio), qrScale(modules, 348 * ratio)))
+  );
+  if (!isDrawn) return [create("p", { className: "hint", textContent: "This address is too long for a QR code." })];
+
+  canvas.style.width = `${canvas.width / ratio}px`;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", `QR code for ${new URL(url).hostname}`);
+  const download = create("button", { type: "button", className: "button", textContent: "Download", onclick: () => downloadCode(url) });
+  const words = create("p", { textContent: "Holds the original address, not the short link." });
+  return [canvas, create("div", {}, create("b", { textContent: "QR code" }), words, download)];
+}
+
+function downloadCode(url) {
+  const canvas = create("canvas");
+  drawCode(canvas, url, "#fff", "#000", (modules) => qrScale(modules, 1024));
+  create("a", { href: canvas.toDataURL("image/png"), download: qrFileName(url) }).click();
+}
+
+// --- History ---
+
+/** Changes the saved history and gives it back. One change waits for the other, so that no link gets lost. */
+const changeHistory = (change) =>
+  navigator.locks.request("history", async () => {
+    const linkHistory = change((await api.storage.local.get("linkHistory")).linkHistory ?? []);
+    await api.storage.local.set({ linkHistory });
+    return linkHistory;
+  });
+
+async function remember(link) {
+  await changeHistory((history) => addToHistory(history, link, Date.now()));
+  if (!$("history-view").hidden) void showHistory();
+}
+
+/** How long a link still works: a length of tape, and the same in words. */
+function timeLeftOf(link, ...more) {
+  const bar = createHidden("span", { className: "bar" });
+  const words = create("b");
+  const element = create("p", { className: "life" }, bar, words, " ", ...more);
+  element.update = () => {
+    const now = Date.now();
+    bar.style.setProperty("--share", shareLeft(link, now));
+    words.textContent = timeLeft(link, now);
+  };
+  element.update();
+  return element;
+}
+
+function historyItem(link, i) {
+  const name = linkText(link.shortUrl);
+  const copy = create("button", { type: "button", textContent: "Copy" });
+  copy.setAttribute("aria-label", `Copy ${name}`);
+  copy.onclick = () => copyWith(copy, link.shortUrl);
+
+  const code = create("div", { className: "code", id: `code-${i}`, hidden: true });
+  const show = create("button", { type: "button", textContent: "QR code" });
+  show.setAttribute("aria-label", `QR code for ${name}`);
+  show.setAttribute("aria-controls", code.id);
+  show.setAttribute("aria-expanded", "false");
+  show.onclick = () => {
+    code.hidden = !code.hidden;
+    show.setAttribute("aria-expanded", String(!code.hidden));
+    if (!code.firstChild) code.append(...codeOf(checkAddress(link.originalUrl).url ?? link.originalUrl));
+  };
+
+  const item = create(
+    "li",
+    {},
+    create("div", { className: "link-row" }, create("span", { className: "link" }, ...breakable(name)), copy, show),
+    create("p", { className: "original", textContent: link.originalUrl, title: link.originalUrl }),
+    timeLeftOf(link),
+    code
+  );
+  item.querySelector(".link").dataset.link = link.shortUrl;
+  item.link = link;
+  return item;
+}
+
+async function showHistory() {
+  const links = await changeHistory((history) => workingLinks(history, Date.now()));
+  $("links").replaceChildren(...links.map(historyItem));
+  $("empty").hidden = links.length > 0;
+}
+
+function dropExpired() {
+  for (const item of [...$("links").children]) {
+    if (workingLinks([item.link], Date.now()).length > 0) continue;
+    if (item.contains(document.activeElement)) $("show-history").focus();
+    item.remove();
+    $("empty").hidden = $("links").childElementCount > 0;
+  }
+}
+
+// --- Start ---
+
+document.body.classList.toggle("window", given !== null);
+buildRuler();
+showTime();
+showLength();
+
+$("show-new").onclick = () => {
+  showView("new");
+  if (!$("result").hidden) startAgain();
+};
+$("show-history").onclick = () => showView("history");
+for (const button of document.querySelectorAll(".open-settings")) {
+  button.onclick = async () => {
+    await api.runtime.openOptionsPage();
+    if (given === null) window.close(); // Firefox leaves the popup open on top of the settings
+  };
+}
+
+$("form").onsubmit = (event) => {
+  event.preventDefault();
+  void shorten();
+};
+$("address").oninput = () => {
+  showLength();
+  showProblem("address");
+};
+$("ask").oninput = () => {
+  showTime();
+  announce($("end").textContent || $("expiry-problem").textContent);
+};
+$("again").onclick = startAgain;
+
+setInterval(() => {
+  showEnd();
+  showWait();
+  dropExpired();
+  for (const element of document.querySelectorAll(".life")) element.update();
+}, 1000);
+
+// Someone can save a key while the popup stands open in its own window.
+api.storage.onChanged.addListener(async (_changes, area) => {
+  if (area === "sync") showSettings(await loadSettings());
 });
 
-// Initialize
-init();
+const [settings, clicked, [tab]] = await Promise.all([
+  loadSettings(),
+  api.runtime.sendMessage("clicked-address").catch(() => null),
+  api.tabs.query({ active: true, currentWindow: true }),
+]);
+showSettings(settings);
+
+// From the right-click menu, from the small window that stands in for the popup, or from the tab.
+const address = clicked ?? given ?? tab?.url ?? "";
+if (isWebAddress(address)) $("address").value = withoutLogin(address);
+showLength();
+
+function startTyping() {
+  // Backwards and before the focus: a browser scrolls to the end of the selection when the field gets the focus.
+  // The start of an address says where it goes.
+  $("address").setSelectionRange(0, $("address").value.length, "backward");
+  $("address").focus();
+}
+startTyping();
+// Firefox loads the popup before it shows it, and can lose the focus on the way.
+addEventListener("focus", () => document.activeElement === document.body && startTyping(), { once: true });
