@@ -1,0 +1,83 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        # The oldest version that package.json allows, and the one that Vercel takes for it
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run typecheck
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: It does not start without a password and a key
+        run: |
+          if docker compose config --quiet 2> message; then exit 1; fi
+          grep "docs/hosting.md" message
+      - name: It starts, also when two of them prepare the empty database at once
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+            echo "API_KEY=sk_$(openssl rand -hex 32)"
+            echo "DOMAIN=localhost"
+            echo "COMPOSE_PROFILES=https"
+          } > .env
+          docker compose build
+          docker compose up --detach --wait db
+          docker compose run --rm --no-deps -T app node scripts/setup.ts &
+          docker compose run --rm --no-deps -T app node scripts/setup.ts
+          wait $!
+          docker compose up --detach --wait
+      - name: A link works, can be revoked, and comes back from a backup
+        run: |
+          . ./.env
+          answer() { curl --silent --insecure --output /dev/null --write-out "%{http_code} %{redirect_url}" "$link"; }
+          link=$(curl --silent --insecure --retry 5 --retry-all-errors https://localhost/api/v1/shorten \
+            --header "Authorization: Bearer $API_KEY" --data '{"url":"https://example.com/"}' | jq --raw-output .shortUrl)
+          echo "$link" | grep --extended-regexp "^https://localhost/[a-zA-Z0-9]{12}$"
+          test "$(answer)" = "302 https://example.com/"
+          docker compose exec -T db pg_dump -U postgres --format=custom > links.backup
+          docker compose exec -T app node scripts/revoke-link.ts --code "${link##*/}"
+          test "$(answer)" = "410 "
+          docker compose exec -T db pg_restore -U postgres -d postgres --clean --if-exists --single-transaction < links.backup
+          docker compose restart app
+          docker compose up --detach --wait
+          test "$(answer)" = "302 https://example.com/"
+      - name: It is not root, holds no secret file, and keeps the database to itself
+        run: |
+          test "$(docker compose exec -T app id -un)" = node
+          test -z "$(docker compose exec -T app find . -name ".env*")"
+          if (: < /dev/tcp/127.0.0.1/5432) 2> /dev/null; then exit 1; fi
+      - name: It stops by itself, also while somebody holds a connection open and says nothing
+        run: |
+          exec 3<> /dev/tcp/127.0.0.1/3000
+          docker compose stop app
+          test "$(docker inspect --format "{{.State.ExitCode}}" "$(docker compose ps --all --quiet app)")" = 0
+      - if: failure()
+        run: docker compose logs

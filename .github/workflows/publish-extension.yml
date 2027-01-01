@@ -1,0 +1,65 @@
+# Sends the Chrome extension to the Chrome Web Store when its version goes up on main.
+#
+# It needs three repository variables: CWS_PUBLISHER_ID, CWS_SERVICE_ACCOUNT and
+# CWS_IDENTITY_PROVIDER. Without them, as in a fork, both jobs are skipped. No password or key is
+# stored: Google trusts the main branch of this repository (Workload Identity Federation).
+name: Publish the Chrome extension
+
+on:
+  push:
+    branches: [main]
+    paths: [extension/chrome/manifest.json]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: chrome-web-store
+
+jobs:
+  # Runs the code of npm packages, so it may not sign in to the store.
+  test:
+    if: vars.CWS_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+
+  # Installs nothing and takes no file from the job above. Only code of this repository runs here.
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false # the job above could have put something into it
+      - run: node scripts/pack-extension.mjs
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.CWS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 600s
+          create_credentials_file: false
+      - run: node scripts/publish-extension.mjs
+        env:
+          CWS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}

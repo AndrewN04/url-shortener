@@ -1,0 +1,32 @@
+# Opens a pull request when a package has a new version. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # A new release waits a week, so a broken or hijacked one is usually caught first.
+    # Security updates do not wait.
+    cooldown:
+      default-days: 7
+    # Everything but a new major version shares one pull request.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Follows the Node.js version in package.json.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+# The images in Dockerfile and compose.yaml name only a major version, so each build gets the newest fixes
+# and nothing has to be updated here.
