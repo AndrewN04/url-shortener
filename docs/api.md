@@ -5,6 +5,9 @@
 | [`POST /api/v1/shorten`](#make-a-link) | Yes | Makes a short link |
 | [`GET /<code>`](#open-a-link) | No | Sends the visitor to the long address |
 | [`GET /health`](#check-the-database) | No | Says whether the server reaches its database |
+| [`GET /api/v1/keys`](#list-the-keys) | The main key | Lists your keys |
+| [`POST /api/v1/keys`](#make-a-key) | The main key | Makes a key |
+| [`POST /api/v1/keys/revoke`](#revoke-a-key) | The main key | Ends a key |
 
 In the examples, `https://go.example.com` is the address of your copy.
 
@@ -69,7 +72,7 @@ On Vercel, the host itself [answers 403](./architecture.md#why-it-works-this-way
 
 ### Rate limit
 
-One key can make 10 links in any 60 seconds. Only links that were made count, so a request that fails costs nothing. Requests that arrive at the same moment can pass the limit by a few.
+Each key can make 10 links in any 60 seconds, and keys don't share this limit. Only links that were made count, so a request that fails costs nothing. Requests that arrive at the same moment can pass the limit by a few.
 
 | Header | Comes with | Value |
 | --- | --- | --- |
@@ -99,6 +102,85 @@ A 302 also has the header `X-Robots-Tag: noindex`, which asks search engines to 
 ## Check the database
 
 `GET /health` sends one small query to the database. The answer is 200 with `{"status":"healthy"}`, or 503 with `{"status":"unhealthy"}`. It doesn't check whether the tables exist.
+
+## Manage keys
+
+Only the main key can do this. It's the key in [`API_KEY`](../README.md#configuration), or the one that [replaced it](./hosting.md#change-the-key). Every other key can only make links. The [extension](../extension/README.md#manage-your-keys) has buttons for all of this.
+
+### List the keys
+
+```bash
+curl https://go.example.com/api/v1/keys \
+  -H "Authorization: Bearer sk_your_main_key"
+```
+
+The answer has every key that works, the newest first. It never contains the keys themselves.
+
+```json
+{
+  "keys": [
+    {
+      "id": "5f0c6a52-3d0e-4a57-9a53-0e5f4c1f8b6d",
+      "name": "my laptop",
+      "main": false,
+      "current": false,
+      "createdAt": "2027-01-01T12:00:00.000Z",
+      "lastLinkAt": null
+    }
+  ]
+}
+```
+
+| Field | Value |
+| --- | --- |
+| `id` | What you need to revoke the key |
+| `name` | The name from when it was made, or `null`. A main key has the name `API_KEY`. |
+| `main` | `true` for a main key |
+| `current` | `true` for the key that you sent |
+| `lastLinkAt` | When the key made its newest link, or `null` if it has none |
+
+### Make a key
+
+```bash
+curl https://go.example.com/api/v1/keys \
+  -H "Authorization: Bearer sk_your_main_key" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "my laptop"}'
+```
+
+The name has 1 to 60 characters. To make another main key, send `{"main": true}` and no name. The answer has the status 201, and it's the only one that shows the key:
+
+```json
+{
+  "id": "5f0c6a52-3d0e-4a57-9a53-0e5f4c1f8b6d",
+  "key": "sk_..."
+}
+```
+
+### Revoke a key
+
+```bash
+curl https://go.example.com/api/v1/keys/revoke \
+  -H "Authorization: Bearer sk_your_main_key" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "5f0c6a52-3d0e-4a57-9a53-0e5f4c1f8b6d"}'
+```
+
+The answer is 204 without a body, also for a key that was revoked before. The key stops working right away, and its links stay. A key can't revoke itself. To replace the main key, make a new main key and revoke the old one with it.
+
+### Errors about keys
+
+The errors 401, 413 and 500 are the same as [for a link](#errors).
+
+| Status | `error` | Reason |
+| --- | --- | --- |
+| 400 | `Invalid JSON body` | The body isn't JSON |
+| 400 | `Name must have 1 to 60 characters, and "API_KEY" is taken` | The name is missing, too long, or contains a line break |
+| 400 | `Missing required field: id` | |
+| 400 | `A key cannot revoke itself` | |
+| 403 | `Only the main key can manage keys` | The key works, but only for links |
+| 404 | `No key has this ID` | |
+| 429 | `Rate limit exceeded` | The server makes at most 10 keys in any 60 seconds. Wait as long as `Retry-After` says. |
 
 ## Other requests
 

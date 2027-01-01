@@ -38,7 +38,7 @@ function original() {
     main: `
 <h1><span class="wide">Not</span> for <span class="snap">long.</span></h1>
 <div class="intro">
-<p>This is my own link shortener. It turns a long address into one with ${SHORT.length} characters that works for a week and then stops, unless I choose another time or no end.</p>
+<p>This is my own link shortener. It turns a long address into one with ${SHORT.length} characters. Each link works for a week, or for as long as I choose.</p>
 <p class="actions"><a class="button filled" href="#own">Run your own copy</a> <a class="button" href="${CHROME_STORE_URL}">Get the extension</a></p>
 </div>
 
@@ -67,9 +67,9 @@ ${DEMO_STEPS.map((step) => `<li>${step}</li>`).join("\n")}
 <div class="pin">
 <h2>How long is it?</h2>
 ${measured(LONG, { hidden: true })}
-<p class="count"><b>${LONG.length}</b> <span>characters. <span>Too long for this page, and for most messages.</span></span></p>
+<p class="count"><b>${LONG.length}</b> <span>characters. <span>That almost fills a text message.</span></span></p>
 ${measured(SHORT)}
-<p class="count"><b>${SHORT.length}</b> <span>characters. The last 12 are random, so nobody can guess the next link.</span></p>
+<p class="count"><b>${SHORT.length}</b> <span>characters. The last 12 are random, so nobody can guess them.</span></p>
 </div>
 </section>
 ${tape(`<section>
@@ -82,43 +82,43 @@ ${tape(`<section>
 <li><b>30 days</b></li>
 <li><b>No end</b></li>
 </ul>
-<p class="count">These are the choices in the extension. Any other time works too, from one minute up.</p>
+<p class="count">Choose one of these in the extension, or any other time from one minute up.</p>
 <dl class="life">
-<div><dt>Until the end</dt><dd>Whoever opens the link goes straight to the address. No page in between, no cookie, no click count.</dd></div>
-<div><dt>After the end</dt><dd>The link shows a page that says it has ended (status <code>410</code>). It never leads anywhere else.</dd></div>
+<div><dt>Until the end</dt><dd>The link goes straight to the address. No page in between, no cookies, no click count.</dd></div>
+<div><dt>After the end</dt><dd>The link shows a page that says it has ended. It never leads anywhere else.</dd></div>
 </dl>
 </section>
 
 <section id="own">
 <h2>Run your own copy.</h2>
-<p class="lead">This one is mine, so only I can make links here. The code is public, and with Vercel a copy of your own needs no terminal. For personal, non-commercial use it then costs nothing but your domain.</p>
+<p class="lead">Only I can make links here, but you can have your own copy. With Vercel you don't need a terminal, and personal, non-commercial use is free. You only pay for a domain, if you want one.</p>
 <ol class="steps">
 <li>
 <h3>Make a key</h3>
-<p>The key is the password of your copy: only somebody who has it can make links there. It does not work on go.a04.dev. This button makes a random one in your browser, and this page neither saves nor sends it. Vercel asks for it in step 2.</p>
+<p>The key is the password for your copy. It doesn't work on go.a04.dev. This button makes one in your browser, and this page doesn't save or send it. Keep it safe: you need it in steps 2 and 4.</p>
 <button class="button filled make-key" type="button">Make a key</button>
 <output class="case key"></output>
 <noscript><p>Without JavaScript, make it in a terminal: <code>echo "sk_$(openssl rand -hex 32)"</code></p></noscript>
 </li>
 <li>
 <h3>Deploy it</h3>
-<p>Vercel copies the code to your GitHub account, makes a new database for you and asks for the key. Choose the free plan for the database. This page stays open.</p>
+<p>Vercel copies the code to your GitHub account and makes a database. Choose the free plan for the database, and paste your key when Vercel asks for it.</p>
 <a class="button" href="${DEPLOY_URL}" target="_blank" rel="noopener">Deploy to Vercel</a>
 </li>
 <li>
 <h3>Add your domain</h3>
-<p>In your new project, open Settings, then Domains. Vercel shows the record to add where you bought the domain.</p>
+<p>In your new project, open Settings, then Domains. Vercel shows you what to enter where you bought the domain.</p>
 </li>
 <li>
 <h3>Make a link</h3>
-<p>Save your address and the key in the settings of the extension. Then right-click any page. For Firefox, <a href="${REPO_URL}/tree/main/extension#firefox">load the extension from GitHub</a>.</p>
+<p>Get the extension, and enter your address and your key in its settings. Then right-click any page. For Firefox, <a href="${REPO_URL}/tree/main/extension#firefox">load it from GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
 </li>
 </ol>
 <div class="own">
 <div>
 <h3>Not on Vercel?</h3>
-<p>It also runs on Netlify, on any other host with Node.js or Docker, and on a server of your own.</p>
+<p>It also runs on Netlify, on your own server, and anywhere else with Node.js or Docker.</p>
 <p class="actions"><a class="button" href="${REPO_URL}/blob/main/docs/hosting.md">Read the setup guide</a></p>
 </div>
 <ol class="case commands" aria-label="Commands">
@@ -128,6 +128,11 @@ ${tape(`<section>
 <li>cp .env.example .env.local # fill it in</li>
 <li>npm start</li>
 </ol>
+<div>
+<h3>Need a new key?</h3>
+<p>Open the settings of the extension and click Replace next to your main key. You can also make keys for other people and devices there. If you lost the main key, the guide shows how to get a new one.</p>
+<p class="actions"><a class="button" href="${REPO_URL}/blob/main/docs/hosting.md#change-the-key">Read the key guide</a></p>
+</div>
 </div>
 </section>`, { up: true })}`,
   });

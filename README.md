@@ -5,9 +5,9 @@ A small URL shortener that you run on your own domain. You make links with a bro
 ![Shortening a link with the browser extension](./docs/images/demo.webp)
 
 - A link lasts 7 days by default. You can choose any time from one minute up, or no end at all.
-- Nobody can make links on your domain without your API key.
+- Nobody can make links on your domain without a key from you.
 - There are no user accounts, cookies or analytics.
-- The server is about 1,300 lines of TypeScript with one dependency. It runs on Node.js with any Postgres database.
+- The server is about 1,400 lines of TypeScript with one dependency. It runs on Node.js with any Postgres database.
 
 It has no custom short codes, click counts or web dashboard. If you need those, try [Shlink](https://github.com/getshlink/shlink) or [Kutt](https://github.com/thedevs-network/kutt).
 
@@ -77,7 +77,7 @@ There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host
 
 ## Browser extension
 
-The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox and makes the links on your own copy. The [extension guide](./extension/README.md) shows how to install it.
+The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox and makes the links on your own copy. In its settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
 
 ## Configuration
 
@@ -86,7 +86,7 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | The connection string of your Postgres database. [Which one to copy](./docs/databases.md#which-connection-string-to-copy) |
-| `API_KEY` | For your first key | `sk_` and 64 characters from 0-9 and a-f. With it, `npm start` and each production deploy on Vercel or Netlify set up the tables and let this key make links. A new value ends the old one, so read [Change the key](./docs/hosting.md#change-the-key) first. |
+| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. With it, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new value here ends the main key before it. |
 | `DATABASE_CA_CERT` | For some databases | The CA certificate of the database, [if its service signs its own](./docs/databases.md#certificates) |
 | `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of every key. A key works only with the pepper that it was made with, so if you set, change or remove it, put a new key into `API_KEY` too. |
 | `PORT` | No | The port for `npm start` and `npm run dev`. The default is 3000. |
@@ -94,11 +94,12 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 
 ## Managing keys and links
 
-These commands use the database in `.env.local`, so check which one that is before you run them. A key or a link that you revoke stays revoked.
+The easiest way to manage keys is [the extension](./extension/README.md#manage-your-keys). These commands do it in a terminal, and they also list and revoke links. They use the database in `.env.local`, so check which one that is before you run them. A key or a link that you revoke stays revoked.
 
 | Command | What it does |
 | --- | --- |
-| `npm run admin:create-key -- "my laptop"` | Makes another key and shows it once. The text is a note for you. |
+| `npm run admin:create-key -- "my laptop"` | Makes a key that can make links, and shows it once. The text is its name. |
+| `npm run admin:create-key -- --main` | Makes a main key, which can also manage all keys |
 | `npm run admin:list-keys` | Lists the keys that work, with their IDs |
 | `npm run admin:revoke-key -- <id>` | Revokes a key. If you don't know the ID, use the key itself. Its links keep working. |
 | `npm run admin:list-links` | Lists the 50 newest links that work |

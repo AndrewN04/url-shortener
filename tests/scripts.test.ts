@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashApiKey } from "@/lib/crypto";
 import { migrations } from "@/lib/migrations";
+import server from "@/server";
 import { breakDatabase, insert, queries, resetDatabase, rows } from "./fake-postgres";
 
 const argv = process.argv;
@@ -48,6 +49,13 @@ describe("scripts", () => {
             await run("create-api-key", args, "NOT be shown again");
             const key = /sk_[0-9a-f]{64}/.exec(output)![0];
             expect(rows("api_keys")).toMatchObject([{ note, key_hash: hashApiKey(key), revoked_at: null }]);
+        });
+
+        it("should make a main key with --main, which can manage the keys", async () => {
+            await run("create-api-key", ["--main"], "NOT be shown again");
+            const headers = { Authorization: `Bearer ${/sk_[0-9a-f]{64}/.exec(output)![0]}` };
+            const answer = await server.fetch(new Request("https://go.a04.dev/api/v1/keys", { headers }));
+            expect(await answer.json()).toMatchObject({ keys: [{ main: true, current: true }] });
         });
 
         it("should make no key for an option that does not exist", async () => {
@@ -225,7 +233,7 @@ describe("scripts", () => {
             expect(keys()).toEqual([[hashApiKey(KEY), "API_KEY", true]]);
         });
 
-        it("should let only the key work that stands in the settings now, next to those made by hand", async () => {
+        it("should end the main key before it when the settings get a new one, and no other key", async () => {
             vi.stubEnv("API_KEY", KEY);
             await run("setup", [], "works");
             insert("api_keys", { key_id: "by-hand", key_hash: "hash", note: "laptop" });
@@ -236,10 +244,47 @@ describe("scripts", () => {
                 ["hash", "laptop", true],
                 [hashApiKey(OTHER_KEY), "API_KEY", true],
             ]);
+        });
 
+        it("should leave a newer main key alone when the settings still have the one that it replaced", async () => {
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "works");
+            const post = (path: string, key: string, body: object) => {
+                const headers = { authorization: `Bearer ${key}` };
+                return server.fetch(new Request(`https://go.example.com/api/v1/keys${path}`, { method: "POST", headers, body: JSON.stringify(body) }));
+            };
+            const { key } = (await (await post("", KEY, { main: true })).json()) as { key: string };
+            await post("/revoke", key, { id: rows("api_keys")[0]!["key_id"] });
+
+            await run("setup", [], "stays revoked");
+            expect(keys()).toEqual([
+                [hashApiKey(KEY), "API_KEY", false],
+                [hashApiKey(key), "API_KEY", true],
+            ]);
+        });
+
+        it("should leave the main key alone when the settings have a revoked key that was never one", async () => {
+            vi.stubEnv("API_KEY", OTHER_KEY);
+            await run("setup", [], "works");
+            insert("api_keys", { key_id: "by-hand", key_hash: hashApiKey(KEY), note: "laptop", revoked_at: "2026-12-04T08:00:00.000Z" });
             vi.stubEnv("API_KEY", KEY);
             await run("setup", [], "stays revoked");
-            expect(keys().map(([, , works]) => works)).toEqual([false, true, false]);
+            expect(keys()).toEqual([
+                [hashApiKey(OTHER_KEY), "API_KEY", true],
+                [hashApiKey(KEY), "laptop", false],
+            ]);
+        });
+
+        it("should make the main key of one that was made by hand", async () => {
+            vi.stubEnv("API_KEY", OTHER_KEY);
+            await run("setup", [], "works");
+            insert("api_keys", { key_id: "by-hand", key_hash: hashApiKey(KEY), note: "laptop" });
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "works");
+            expect(keys()).toEqual([
+                [hashApiKey(OTHER_KEY), "API_KEY", false],
+                [hashApiKey(KEY), "API_KEY", true],
+            ]);
         });
 
         it.each([

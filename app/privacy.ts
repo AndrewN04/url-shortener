@@ -16,8 +16,8 @@ const kept = ({ deleted, log }: { deleted: string; log: string }) => `<section>
 <div><dt>Not at all</dt><dd><strong>Who opens a link.</strong> The server looks up the address and sends you there. It does not count or save the visit, and it saves no IP address. Only the log of the host, below, shows it.</dd></div>
 ${log}
 <div><dt>${config.keepAddressDays} days after its end</dt><dd><strong>The full address behind a link.</strong> After these ${config.keepAddressDays} days, it is deleted as soon as the next link is made. A link that still works keeps its address.</dd></div>
-<div><dt>${deleted}</dt><dd><strong>The rest of each link:</strong> its code and number, when it was made, when it ends, when it was switched off and which key made it. With that, the page of a dead link can say when it ended.</dd></div>
-<div><dt>${deleted}</dt><dd><strong>Every API key,</strong> as a fingerprint (a SHA-256 hash) with a note and its dates. The key itself is never saved in the database.</dd></div>
+<div><dt>${deleted}</dt><dd><strong>The rest of each link:</strong> its code and number, when it was made, when it ends, when it was turned off and which key made it. With that, the page of a dead link can say when it ended.</dd></div>
+<div><dt>${deleted}</dt><dd><strong>Every API key,</strong> as a fingerprint (a SHA-256 hash) with its name and its dates. The key itself is never saved in the database.</dd></div>
 </dl>
 </section>`;
 
@@ -44,8 +44,8 @@ ${kept({
 <section class="text">
 <h2>The browser extension</h2>
 <p>It reads the address of a page or a link only when you open the extension there or pick it in the right-click menu. It reads nothing else on the page, and not your history.</p>
-<p>When you press “Shorten link”, it sends that address, the time that you chose and your API key to the server in its settings. That is go.a04.dev, or your own server. Like every website, this server also sees your IP address. The extension sends nothing to anybody else, and it does not run in private windows.</p>
-<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. A link that has ended leaves the list the next time you open the list or make a link. If you have turned on sync, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices. To delete all three, remove the extension. The links themselves stay on the server.</p>
+<p>When you press “Shorten link”, it sends that address, the time that you chose and your API key to the server in its settings. That is go.a04.dev, or your own server. The same server gets your key when you open the settings, and when you save or change a key there. For a new key, it also gets the name that you choose. Like every website, this server also sees your IP address. The extension sends nothing to anybody else, and it does not run in private windows.</p>
+<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. A link that has ended leaves the list the next time you open the list or make a link. With sync on, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices. To delete all three, remove the extension. The links themselves stay on the server.</p>
 <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 </section>
 
@@ -62,7 +62,7 @@ ${
 <section class="text">
 <h2>What you can ask for</h2>
 <p>Ask me what I have about you, or ask me to correct or delete it. A long address can contain a name. If it is yours, ask me to delete the link. I am Andrew Nguyen, the only person behind this site, and you reach me ${hasForm ? 'with the <a href="/contact">contact form</a> or ' : ""}<a href="${LINKEDIN_URL}">on LinkedIn</a>.</p>
-<p>Where the GDPR of the European Union or the United Kingdom applies, my legal basis is legitimate interest: without this data the site cannot send people to the right place, I cannot stop abuse, and I cannot answer you. You can then also object to this use or ask me to limit it, and you can complain to me or to the data protection authority where you live.</p>
+<p>Where the GDPR of the European Union or the United Kingdom applies, my legal basis is legitimate interest: without this data the site cannot send people to the right place, I cannot stop abuse, and I cannot answer you. You can then also object to this use, or ask me to limit it. You can complain to me, or to the data protection authority where you live.</p>
 <p>The site is not made for children under 13.</p>
 </section>
 

@@ -2,22 +2,24 @@
  * Create API Key Script
  * Run with: npm run admin:create-key -- --note "my laptop"
  *       or: npm run admin:create-key -- "my laptop"
+ *       or: npm run admin:create-key -- --main   (a main key, which can manage all keys)
  *
  * The generated key is printed ONCE and cannot be recovered.
  */
 
 import { parseArgs } from "node:util";
+import { MAIN_KEY } from "../lib/auth.ts";
 import { generateApiKey, hashApiKey } from "../lib/crypto.ts";
 import { getDb } from "../lib/db.ts";
 import { fail } from "./fail.ts";
 
 async function createApiKey() {
     const { values, positionals } = parseArgs({
-        options: { note: { type: "string" } },
+        options: { note: { type: "string" }, main: { type: "boolean" } },
         allowPositionals: true,
     });
     // A note without quotes arrives as one argument for each word
-    const note = [values.note, ...positionals].join(" ").trim() || null;
+    const note = values.main ? MAIN_KEY : [values.note, ...positionals].join(" ").trim() || null;
 
     console.log("Creating new API key...\n");
 

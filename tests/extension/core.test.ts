@@ -328,7 +328,7 @@ describe("answers of the server", () => {
   it("names the server and what to check when no answer can be read, as with an error page of its host", () => {
     const problem = noAnswer("links.example.com", { online: true });
     expect(problem).toMatchObject({ at: "request", settings: true });
-    expect(problem.text).toMatch(/^links\.example\.com gave no usable answer: .*connection.*server address/);
+    expect(problem.text).toMatch(/^Can't reach links\.example\.com\. .*connection.*server address/);
     expect(noAnswer("links.example.com", { online: false }).text).toContain("offline");
     expect(noAnswer("links.example.com", { online: true, timedOut: true }).text).toContain("links.example.com");
   });

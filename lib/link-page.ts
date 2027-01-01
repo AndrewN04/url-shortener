@@ -54,7 +54,7 @@ ${ABOUT}`,
       title: "Try again in a minute",
       description: "This short link could not be looked up.",
       main: `<h1 class="later"><span class="wide">Not right</span> <span class="snap">now.</span></h1>
-<div class="intro"><p>The link may be fine, but the database that knows where it goes did not answer. Wait a minute, then try again.</p>
+<div class="intro"><p>The link may be fine, but this site can't look it up right now. Wait a minute, then try again.</p>
 <p class="actions"><a class="button filled" href="">Try again</a></p></div>
 ${ABOUT}`,
     });

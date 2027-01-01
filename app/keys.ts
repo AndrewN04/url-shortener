@@ -1,0 +1,108 @@
+/**
+ * /api/v1/keys - The main key looks after all keys. Every other key can only make links.
+ *
+ *   GET  /api/v1/keys
+ *     { "keys": [{ "id": "...", "name": "my phone", "main": false, "current": false, "createdAt": "...", "lastLinkAt": null }] }
+ *   POST /api/v1/keys          { "name": "my phone" }, or { "main": true } for one that takes the place of the main key
+ *     { "id": "...", "key": "sk_..." }   (the only time that anybody sees the key)
+ *   POST /api/v1/keys/revoke   { "id": "..." }
+ *     (not DELETE: a browser sends one without a Content-Length, and vercel.json refuses that)
+ */
+
+import { describeError, getDb, INTEGER, TEXT, TIMESTAMPTZ, UUID, type Sql } from "../lib/db.ts";
+import { config } from "../lib/config.ts";
+import { generateApiKey, hashApiKey } from "../lib/crypto.ts";
+import { authenticateRequest, errorResponse, MAIN_KEY, readJson, unauthorizedResponse } from "../lib/auth.ts";
+
+interface KeyRecord {
+  key_id: string;
+  note: string | null;
+  created_at: Date;
+  linked_at: Date | null;
+}
+
+/**
+ * Does the work for the main key, and refuses every other request.
+ * A sender can hold the body back until this key was revoked, so each write asks again if the key works.
+ */
+async function asMainKey(request: Request, work: (sql: Sql, keyId: string) => Promise<Response>): Promise<Response> {
+  try {
+    const sql = getDb();
+    const key = await authenticateRequest(request, sql);
+    if (!key.authenticated) return unauthorizedResponse(key.error);
+    if (!key.isMain) return errorResponse("Only the main key can manage keys", 403);
+    return await work(sql, key.keyId);
+  } catch (error) {
+    console.error("Managing the keys failed:", describeError(error));
+    return errorResponse("Internal server error", 500);
+  }
+}
+
+export const listKeys = (request: Request) =>
+  asMainKey(request, async (sql, keyId) => {
+    const found = await sql<KeyRecord[]>`
+      SELECT key_id, note, api_keys.created_at, MAX(links.created_at) AS linked_at
+      FROM api_keys
+      LEFT JOIN links ON created_by_key_id = key_id
+      WHERE api_keys.revoked_at IS NULL
+      GROUP BY key_id
+      ORDER BY api_keys.created_at DESC
+    `;
+    const keys = found.map(({ key_id, note, created_at, linked_at }) => ({
+      id: key_id,
+      name: note,
+      main: note === MAIN_KEY,
+      current: key_id === keyId,
+      createdAt: created_at,
+      lastLinkAt: linked_at,
+    }));
+    return Response.json({ keys });
+  });
+
+export const createKey = (request: Request) =>
+  asMainKey(request, async (sql, keyId) => {
+    const body = await readJson<{ name?: unknown; main?: unknown }>(request);
+    if (body instanceof Response) return body;
+
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const isName = name !== MAIN_KEY && name.length <= config.maxKeyNameLength && /^\P{Cc}+$/u.test(name);
+    if (body?.main !== true && !isName) {
+      return errorResponse(`Name must have 1 to ${config.maxKeyNameLength} characters, and "${MAIN_KEY}" is taken`);
+    }
+
+    const key = generateApiKey();
+    const windowStart = new Date(Date.now() - config.rateLimitWindowMs).toISOString();
+    const [made] = await sql<{ key_id: string }[]>`
+      INSERT INTO api_keys (key_hash, note)
+      SELECT ${sql.typed(hashApiKey(key), TEXT)}, ${sql.typed(body?.main === true ? MAIN_KEY : name, TEXT)}
+      WHERE (
+        SELECT COUNT(*) FROM api_keys WHERE created_at > ${sql.typed(windowStart, TIMESTAMPTZ)}
+      ) < CAST(${sql.typed(config.rateLimitMaxKeys, INTEGER)} AS INTEGER)
+        AND EXISTS (SELECT 1 FROM api_keys WHERE key_id = ${sql.typed(keyId, UUID)} AND revoked_at IS NULL)
+      RETURNING key_id
+    `;
+    if (!made) {
+      const headers = { "Retry-After": `${config.rateLimitWindowMs / 1000}` };
+      return Response.json({ error: "Rate limit exceeded" }, { status: 429, headers });
+    }
+    return Response.json({ id: made.key_id, key }, { status: 201 });
+  });
+
+export const revokeKey = (request: Request) =>
+  asMainKey(request, async (sql, keyId) => {
+    const body = await readJson<{ id?: unknown }>(request);
+    if (body instanceof Response) return body;
+
+    const id = body?.id;
+    if (!id || typeof id !== "string") return errorResponse("Missing required field: id");
+    if (id === keyId) return errorResponse("A key cannot revoke itself"); // then no key could manage the others
+
+    // A browser sends a request again by itself when the connection breaks, so the second one is fine too
+    const revoked = await sql`
+      UPDATE api_keys SET revoked_at = COALESCE(revoked_at, NOW())
+      WHERE CAST(key_id AS TEXT) = ${sql.typed(id, TEXT)}
+        AND EXISTS (SELECT 1 FROM api_keys WHERE key_id = ${sql.typed(keyId, UUID)} AND revoked_at IS NULL)
+      RETURNING key_id
+    `;
+    return revoked.length > 0 ? new Response(null, { status: 204 }) : errorResponse("No key has this ID", 404);
+  });

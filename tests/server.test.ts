@@ -45,6 +45,10 @@ describe("an address", () => {
         ["GET /hT7mK2pQx9Rb%E2%80%9D", 404, "<b>13</b> characters after the slash"],
         ["POST /api/v1/shorten", 401, "Missing Authorization header"],
         ["POST /api/v1/shorten/", 401, "Missing Authorization header"],
+        ["GET /api/v1/keys", 401, "Missing Authorization header"],
+        ["POST /api/v1/keys", 401, "Missing Authorization header"],
+        ["POST /api/v1/keys/revoke", 401, "Missing Authorization header"],
+        ["GET /api/v1/nothing", 404, "No such link"],
     ])("should lead to the right place with %s", async (line, status, text) => {
         const response = await send(line);
         expect(response.status).toBe(status);
@@ -69,6 +73,9 @@ describe("an address", () => {
         ["HEAD /api/v1/shorten", 405, "POST, OPTIONS"],
         ["PUT /api/v1/shorten", 405, "POST, OPTIONS"],
         ["OPTIONS /api/v1/shorten", 204, "POST, OPTIONS"],
+        ["DELETE /api/v1/keys", 405, "GET, HEAD, POST, OPTIONS"],
+        ["OPTIONS /api/v1/keys", 204, "GET, HEAD, POST, OPTIONS"],
+        ["GET /api/v1/keys/revoke", 405, "POST, OPTIONS"],
     ])("should say which methods it has with %s", async (line, status, allow) => {
         const response = await send(line);
         expect([response.status, response.headers.get("allow"), await response.text()]).toEqual([status, allow, ""]);
@@ -123,7 +130,7 @@ describe("the headers", () => {
     });
 
     it("should let the extension read the answers of the API, and of nothing else", async () => {
-        for (const line of ["OPTIONS /api/v1/shorten", "POST /api/v1/shorten", "GET /api/v1/shorten"]) {
+        for (const line of ["OPTIONS /api/v1/shorten", "POST /api/v1/shorten", "GET /api/v1/shorten", "OPTIONS /api/v1/keys", "GET /api/v1/keys"]) {
             expect(Object.fromEntries((await send(line)).headers)).toMatchObject({
                 "access-control-allow-origin": "*",
                 "access-control-allow-headers": "Authorization, Content-Type",

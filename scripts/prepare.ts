@@ -2,6 +2,7 @@
  * Brings the tables of the database up to date, and saves the API key that the settings of a host hold.
  */
 
+import { MAIN_KEY } from "../lib/auth.ts";
 import { connect } from "../lib/db.ts";
 import { hashApiKey } from "../lib/crypto.ts";
 import { migrations } from "../lib/migrations.ts";
@@ -41,20 +42,22 @@ export async function prepare(apiKey?: string) {
 
     if (!apiKey) return;
 
-    // Of all keys that came from these settings, only the one that stands there now works
+    // A new key here ends every main key before it. One that was the main key already changes nothing:
+    // the extension can have put another one in its place since then
     const hash = hashApiKey(apiKey);
     await db.begin(async (transaction) => {
         await transaction.unsafe(START);
-        await transaction`
-            UPDATE api_keys SET revoked_at = NOW()
-            WHERE note = 'API_KEY' AND key_hash <> ${hash} AND revoked_at IS NULL
-        `;
-        const [key] = await transaction`SELECT revoked_at FROM api_keys WHERE key_hash = ${hash}`;
-        if (!key) await transaction`INSERT INTO api_keys (key_hash, note) VALUES (${hash}, 'API_KEY')`;
-        console.log(
-            key?.revoked_at
-                ? "The key in API_KEY was revoked, and stays revoked. Put a new one there."
-                : "✓ The key in API_KEY works"
-        );
+        const [key] = await transaction`SELECT note, revoked_at FROM api_keys WHERE key_hash = ${hash}`;
+        if (key?.revoked_at) {
+            console.log("The key in API_KEY was replaced or revoked, and stays revoked. Every other key works as before.");
+            return;
+        }
+        if (key?.note !== MAIN_KEY) {
+            await transaction`UPDATE api_keys SET revoked_at = NOW() WHERE note = ${MAIN_KEY} AND revoked_at IS NULL`;
+            await (key
+                ? transaction`UPDATE api_keys SET note = ${MAIN_KEY} WHERE key_hash = ${hash}`
+                : transaction`INSERT INTO api_keys (key_hash, note) VALUES (${hash}, ${MAIN_KEY})`);
+        }
+        console.log("✓ The key in API_KEY works");
     });
 }

@@ -64,7 +64,7 @@ describe("the two folders", () => {
 
   it("asks for consent beside the button that saves the key", () => {
     const html = readFileSync("extension/chrome/options.html", "utf8");
-    expect(html).toMatch(/<p id="consent"[^>]*>.*the address.*this key.*your IP address.*Save only if you agree/);
+    expect(html).toMatch(/<p id="consent"[^>]*>.*the address.*your key.*when you open this page.*your IP address.*Save only if you agree/);
     expect(html).toContain('<button type="submit" class="button filled" aria-describedby="consent">Save</button>');
   });
 

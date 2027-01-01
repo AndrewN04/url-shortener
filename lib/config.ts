@@ -28,8 +28,10 @@ export const config = {
   // Rate limiting
   rateLimitWindowMs: 60 * 1000, // 1 minute
   rateLimitMaxLinks: 10, // per window and API key
+  rateLimitMaxKeys: 10, // new ones per window
 
   // Request limits
+  maxKeyNameLength: 60,
   maxUrlLength: 8000, // as it is sent. Every browser and server should support that much (RFC 9110, 4.1)
   maxBodyBytes: 10 * 1024,
 } as const;
