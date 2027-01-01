@@ -12,7 +12,8 @@ One person makes the links, and anyone can open them. The main risk is that some
 
 - The database keeps only a SHA-256 hash of each API key. A key is 256 random bits, so nobody can find it from the hash. With `API_KEY_PEPPER` in the settings, the hash also depends on that secret.
 - The codes of the links are [random](./docs/architecture.md#why-it-works-this-way), so nobody finds your links by counting through them.
-- Somebody who steals a key can make only [10 links in a minute](./docs/api.md#rate-limit), until you revoke it.
+- One key can make only [10 links in a minute](./docs/api.md#rate-limit).
+- Only the main key can make and end keys. Every other key can only make links, so give one of those to a script or to another person.
 - The connection to the database is encrypted, and the app checks the certificate, except [inside a private network](./docs/databases.md#certificates) or when `DATABASE_URL` turns that off.
 - The pages set no cookies and run no script from another site. `lib/headers.ts` lists the security headers.
 
@@ -21,7 +22,7 @@ One person makes the links, and anyone can open them. The main risk is that some
 - Anyone who has a short link can open it. There are no passwords for links.
 - The app doesn't check where a link leads, and a link can also lead into a private network. The server never opens the address itself.
 - Addresses are saved as plain text. Don't shorten one that contains a password or a token.
-- Every key can do the same. There are no keys with fewer rights.
+- Somebody who steals the main key can also make keys and end yours. [A new key at your host](./docs/hosting.md#if-you-lost-the-main-key) ends theirs.
 - The app keeps no list of visitors, but the log of your host may have one.
 - A stranger can [use up a free plan](./docs/hosting.md#stay-within-the-free-plan) with very many requests.
 
@@ -29,14 +30,15 @@ One person makes the links, and anyone can open them. The main risk is that some
 
 ### An API key
 
-1. End it. If it's the key in `API_KEY`, [put a new one there](./docs/hosting.md#change-the-key). For any other key, run [`npm run admin:revoke-key`](./README.md#managing-keys-and-links) with the key itself.
-2. Look for links that you didn't make, because the links of a revoked key keep working. In the SQL editor of your database service:
+1. End it in the settings of the extension. Click **Replace** next to the main key, or **Revoke** next to any other key. If you don't know which key it is, run [`npm run admin:revoke-key`](./README.md#managing-keys-and-links) with the key itself. If your main key doesn't work any more, [give your host a new one](./docs/hosting.md#if-you-lost-the-main-key).
+2. If it was the main key, look through the list of keys there. Revoke each one that you don't know, because whoever had the main key could make more.
+3. Look for links that you didn't make, because the links of a revoked key keep working. In the SQL editor of your database service:
 
    ```sql
    SELECT code, url, created_at FROM links ORDER BY created_at DESC LIMIT 100;
    ```
 
-3. [Stop](./docs/hosting.md#stop-a-link) each of them.
+4. [Stop](./docs/hosting.md#stop-a-link) each of them.
 
 ### The address of the database
 

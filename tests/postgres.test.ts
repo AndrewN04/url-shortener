@@ -47,6 +47,14 @@ async function run(name: string, args: string[] = [], settings = {}) {
     return stdout;
 }
 
+/** Sends a request about keys, as the extension does. */
+async function manage(line: string, key: string, body?: object) {
+    const [method, path] = line.split(" ");
+    const request = new Request(`https://go.example.com/api/v1/keys${path ?? ""}`, { method, headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body) });
+    const response = await site.fetch(request);
+    return { status: response.status, body: response.status === 204 ? null : await response.json() as { id: string; key: string; keys: { name: string; lastLinkAt: string | null }[] } };
+}
+
 const visit = (path: string) => site.fetch(new Request(`https://go.example.com${path}`));
 
 async function shorten(url: string, ttl: number | "never") {
@@ -167,5 +175,22 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect(await run("revoke-api-key", [key])).toContain("revoked successfully"); // a text that is no UUID
         await expect(run("revoke-api-key", [id])).rejects.toThrow("already revoked");
         expect(await run("list-api-keys")).not.toContain(id);
+    });
+
+    it("should list, make and revoke keys for the main key, and keep its successor when the next deploy has the old one", async () => {
+        const { body: phone } = await manage("POST", KEY, { name: "my phone" });
+        const { body: next } = await manage("POST", KEY, { main: true });
+        const { body: list } = await manage("GET", KEY);
+        expect(list!.keys.map(({ name }) => name)).toEqual(["API_KEY", "my phone", "API_KEY"]);
+        expect(Date.now() - Date.parse(list!.keys.at(-1)!.lastLinkAt!)).toBeLessThan(60_000); // made by the tests above
+        expect((await manage("GET", phone!.key)).status).toBe(403);
+        expect((await manage("POST /revoke", KEY, { id: phone!.id })).status).toBe(204);
+        expect((await manage("POST /revoke", KEY, { id: "no UUID" })).status).toBe(404);
+
+        const { rows } = await database.query<{ key_id: string }>("SELECT key_id FROM api_keys WHERE note = 'API_KEY' ORDER BY created_at");
+        expect((await manage("POST /revoke", next!.key, { id: rows[0]!.key_id })).status).toBe(204);
+        expect(await run("setup", [], { API_KEY: KEY })).toContain("stays revoked");
+        expect((await manage("GET", KEY)).status).toBe(401);
+        expect((await manage("GET", next!.key)).status).toBe(200);
     });
 });

@@ -22,7 +22,7 @@ The [API reference](./api.md) has the exact answers.
 | Path | What's in it |
 | --- | --- |
 | `server.ts` | Every address of the site. Start reading here. |
-| `app/` | One file for each of them: `shorten.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
+| `app/` | What they do: `shorten.ts`, `keys.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
 | `lib/` | What they share: limits, database, migrations, keys and codes, headers, the frame of the pages |
 | `public/` | Two style sheets (`motion.css` has everything that moves), one small script, the fonts, the icons and the demo |
 | `scripts/` | The start of the server, the setup of the database and the admin commands |
@@ -37,6 +37,8 @@ The limits, such as the length of a code or the number of links in a minute, are
 A redirect is a 302, because a browser can remember a permanent redirect and follow it even after the link has ended.
 
 Each code has 12 random characters out of 55 letters and digits. That makes about 7.7 × 10²⁰ possible codes, so nobody finds a link by trying. `0`, `O`, `o`, `1`, `I`, `i` and `l` are left out because they are easy to mix up.
+
+There are two kinds of keys. The main key can manage all keys, and every other key can only make links, so a key that you give away can't end yours. In the database, a main key is a key with the note `API_KEY`. `scripts/prepare.ts` saves the one from the settings of the host, and ends the main keys before it only if this one is new to the database. So an old value there can't end a key that you made in the extension.
 
 The rate limit has no table of its own. The query that looks up the key also counts its links of the last minute, and the query that saves the new link counts them again. All three queries read the whole `links` table. Above about 50,000 links, add an index on `created_at`, which helps the first two.
 

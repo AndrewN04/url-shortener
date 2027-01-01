@@ -24,7 +24,7 @@ The free database at Neon can be awake for 400 hours a month at its smallest siz
 
 You need a GitHub account.
 
-1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. Whoever has it can make links on your copy.
+1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. It's your main key: whoever has it can make links on your copy and manage all its keys.
 2. Click **Deploy to Vercel** on the same page and sign in with GitHub.
 3. Answer Vercel's questions. For the database, take Neon's free plan and the region Washington, D.C., because Vercel runs your copy there. Paste the key as `API_KEY`.
 4. Wait until the deploy is done. Vercel puts a copy of the code into your GitHub account, creates the tables in the database and starts the site.
@@ -39,7 +39,7 @@ Vercel may use your project to train AI models until you choose **Opt-Out** unde
 
 You need a GitHub account.
 
-1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. Whoever has it can make links on your copy.
+1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. It's your main key: whoever has it can make links on your copy and manage all its keys.
 2. Sign up at [neon.com](https://neon.com) and create a project in the region US East (Ohio), because Netlify runs your copy there. Click **Connect** and copy the connection string. It starts with `postgresql://`.
 3. Click this button and connect your GitHub account. Paste the connection string as `DATABASE_URL` and the key as `API_KEY`.
 
@@ -87,7 +87,7 @@ You need a domain and a Linux server with 1 GB of memory.
 
    If Docker answers `permission denied`, put `sudo` in front of this command and every other `docker` command on this page.
 
-6. Show your key and save it in your password manager. Whoever has it can make links on your copy.
+6. Show your key and save it in your password manager. It's your main key: whoever has it can make links on your copy and manage all its keys.
 
    ```bash
    grep API_KEY .env
@@ -122,7 +122,7 @@ docker compose exec -T db pg_restore -U postgres -d postgres --clean --if-exists
 docker compose restart app
 ```
 
-After that, the key in `.env` is the one that works.
+After that, the keys from the time of the backup work again, even if you have revoked some of them since. If the key in `.env` is not one of them, it becomes the main key.
 
 ### Use a web server that you already have
 
@@ -189,7 +189,15 @@ Vercel's network can still send people to the old address for up to a day. To en
 
 ### Change the key
 
-Do this if you have lost the key, if somebody else has it, or if you just want a new one. The app can't show you a key again, because it keeps only a hash of it. If the extension still has the key, you see it in its settings when you click **Show**.
+Open the settings of the extension and click **Replace** next to the main key. You get a new one, the old one stops working right away, and your links stay. Save the new key in your password manager and on every device that used the old one. Devices with the same browser account and sync on get it by themselves.
+
+The app can't show you a key again, because it keeps only a hash of it. If the extension still has the key, click **Show** in its settings to see it.
+
+`API_KEY` at your host still has the old key after that. You can leave it there: it does nothing any more, and the next deploy doesn't bring it back.
+
+#### If you lost the main key
+
+Do this also when somebody else has replaced it. You give your host a new main key, and that ends every main key before it.
 
 1. Make a new key at [go.a04.dev/#own](https://go.a04.dev/#own).
 2. Put it into `API_KEY` in the settings of your host, in place of the old one:
@@ -200,15 +208,21 @@ Do this if you have lost the key, if somebody else has it, or if you just want a
    - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**.
    - On Netlify, open **Deploys** and click **Trigger deploy**.
    - On your own server, run `docker compose up --detach`.
-4. Save the new key in the settings of the extension.
+4. Save the new key in the settings of the extension. If somebody else had the old one, look through the list of keys there and revoke each one that you don't know.
 
-The old key stops working, and your links stay. Use each key only once. If you put an old key back, no key works until you set a new one. If you only delete `API_KEY`, the old key keeps working.
+Your links and all your other keys stay. Use a new key each time, because one that was replaced never works again. If you only delete `API_KEY`, the main key keeps working.
 
 ### Use more than one key
 
-One key is enough for one person. With a key for each device or person, you can end one of them while the others keep working. Make and end these keys with the [admin commands](../README.md#managing-keys-and-links). On Vercel or Netlify, you need the code on your own computer for that, with the [connection string](./databases.md#which-connection-string-to-copy) of your database in `.env.local`.
+You can use one key on all your devices. If each device or person has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
 
-Changing `API_KEY` doesn't affect these keys.
+1. In the settings of the extension, enter a name, for example `my laptop`, and click **Make a key**.
+2. Click **Copy server and key**. You can't see the key again later.
+3. On the other computer, open the settings of the extension, paste into any field and click **Save**. One paste fills both fields.
+
+For a script, click **Copy key** in step 2. To end a key, click **Revoke** next to its name. Its links stay.
+
+You can do the same without the extension, with the [API](./api.md#manage-keys) or the [admin commands](../README.md#managing-keys-and-links).
 
 ### Stay within the free plan
 
@@ -291,8 +305,9 @@ Delete the DNS record of your domain first. If it stays, somebody else could put
 | `{"status":"unhealthy"}`, or "Not right now." on every link | The site doesn't reach its database. The log of the host says why, and [this table](./databases.md#when-it-doesnt-connect) says what to do. Correct `DATABASE_URL` in the settings and deploy again. |
 | The deploy stops | The log of the host says why. If it names `API_KEY`, correct the key in the settings. If it's about the database, look at [this table](./databases.md#when-it-doesnt-connect). Then deploy again. |
 | `Write it into the file .env` | Do step 4 for [your own server](#your-own-server) again |
-| `Invalid API key` | The extension has a different key than the host. Save the same key in both, and deploy again if you changed it at the host. |
-| `API key has been revoked` | This key was replaced before. [Make a new one](#change-the-key). |
+| `Invalid API key` | Your copy doesn't know this key. Check the server address and the key in the settings of the extension. If you changed `API_KEY` at the host, deploy again. |
+| `API key has been revoked` | This key was replaced or revoked. Save the new one in the extension. If you don't have it, [give your host a new one](#if-you-lost-the-main-key). |
+| `Only the main key can manage keys` | This key can only make links. To manage keys, save the main key in the extension. |
 | Netlify asks visitors to log in | Click **Make public** in the project |
 | Your domain shows a 404 page of Vercel | The domain belongs to another project at Vercel. Remove it there and add it to this one. |
 | The browser warns about the certificate | The DNS record is wrong, or so new that it needs a few more minutes. On your own server, port 80 or 443 can be closed, and `docker compose logs https` shows the reason. |

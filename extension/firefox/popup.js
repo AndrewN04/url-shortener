@@ -7,7 +7,6 @@ import {
   isWebAddress,
   linkText,
   NEVER,
-  noAnswer,
   pulledOut,
   qrFileName,
   qrScale,
@@ -21,28 +20,11 @@ import {
   withoutLogin,
   workingLinks,
 } from "./core.js";
+import { $, api, ask, copyText, create, createHidden, LANGUAGE, pullTape } from "./page.js";
 
-const api = globalThis.browser ?? chrome;
-const LANGUAGE = new Intl.DateTimeFormat().resolvedOptions().locale;
 const SLOW_MS = 4000;
-const TIMEOUT_MS = 30_000;
 /** The address in the small window that stands in for the popup. In the popup itself it is null. */
 const given = new URLSearchParams(location.search).get("address");
-
-const $ = (id) => document.getElementById(id);
-
-/** Creates an element. A text always goes in as text, never as HTML. */
-function create(tag, properties = {}, ...children) {
-  const element = Object.assign(document.createElement(tag), properties);
-  element.append(...children);
-  return element;
-}
-
-function createHidden(tag, properties, ...children) {
-  const element = create(tag, properties, ...children);
-  element.setAttribute("aria-hidden", "true");
-  return element;
-}
 
 /** A date in the language of the browser. A screen reader has to know which language that is. */
 const dateElement = (date, length) =>
@@ -177,29 +159,12 @@ function showEnd() {
   const { ttl } = chosenTime();
   const end = new Date(Date.now() + ttl * 1000);
   const text = create("p");
-  if (ttl === NEVER) text.append("This link has no end. It works until you switch it off on your server.");
+  if (ttl === NEVER) text.append("Works until you turn it off on your server");
   else if (ttl) text.append("Stops working ", dateElement(end));
   if (text.textContent !== $("end").textContent) $("end").replaceChildren(...text.childNodes);
 }
 
 // --- The tape with the link ---
-
-/** A text printed on tape: one tick for each character, and the number at every tenth. */
-function print(text) {
-  const numbers = Array.from({ length: Math.floor(text.length / 10) }, (_, i) =>
-    createHidden("i", { textContent: 10 * (i + 1), style: `--at: ${10 * (i + 1)}` })
-  );
-  return create("span", { className: "print", style: `--count: ${text.length}` }, create("span", { textContent: text }), ...numbers);
-}
-
-/** Pulls out a tape with these texts on it, and gives the strip back. */
-function pullTape(...texts) {
-  const strip = create("span", { className: "strip" }, ...texts.map(print), createHidden("span", { className: "hook" }));
-  $("tape").className = "tape";
-  $("tape").hidden = false;
-  $("tape").replaceChildren(strip);
-  return strip;
-}
 
 /** The long address shoots back into the case until only the short link is left. */
 async function snap(address, shortUrl) {
@@ -228,25 +193,6 @@ function setBusy(value) {
   $("slow").hidden = true;
 }
 
-async function requestLink({ server, apiKey }, url, ttl) {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
-  try {
-    const response = await fetch(`${server}/api/v1/shorten`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ url, ttl }),
-      redirect: "error", // the key is for this server only
-      signal: stop.signal,
-    });
-    return await readAnswer(response, hostOf(server));
-  } catch {
-    return { problem: noAnswer(hostOf(server), { online: navigator.onLine, timedOut: stop.signal.aborted }) };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function shorten() {
   if (isBusy) return;
   clearProblems();
@@ -269,7 +215,7 @@ async function shorten() {
     $("slow").hidden = false;
     announce($("slow").textContent);
   }, SLOW_MS);
-  const { link, problem } = await requestLink(await loadSettings(), address.url, time.ttl);
+  const { link, problem } = await ask(await loadSettings(), "shorten", { url: address.url, ttl: time.ttl }, readAnswer);
   clearTimeout(slow);
 
   if (problem) {
@@ -302,7 +248,7 @@ function showResult(link, before, isCopied) {
   const compared = ["From ", number(before, after), " to ", number(after, before), " characters"];
   const alone = [number(after, before), " characters. The address was short already."];
   $("lengths").replaceChildren(...(link.shortUrl.length < before ? compared : alone));
-  const endParts = end ? ["Stops working ", dateElement(end, "short")] : ["Works until you switch it off"];
+  const endParts = end ? ["Stops working ", dateElement(end, "short")] : ["Works until you turn it off"];
   $("life").replaceChildren(timeLeftOf(link, create("span", {}, ...endParts)));
   $("copy-problem").hidden = isCopied;
   $("code").replaceChildren(...codeOf(link.originalUrl));
@@ -326,16 +272,10 @@ function startAgain() {
 
 // --- Copying ---
 
-const copyText = (text) =>
-  navigator.clipboard.writeText(text).then(
-    () => true,
-    () => false
-  );
-
 async function copyWith(button, shortUrl) {
   const isCopied = await copyText(shortUrl);
   button.textContent = isCopied ? "Copied" : "Not copied";
-  announce(isCopied ? "Copied" : "The browser did not allow the copy. Select the link and copy it.");
+  announce(isCopied ? "Copied" : "Your browser blocked the copy. Select the link and copy it.");
   clearTimeout(button.timer);
   button.timer = setTimeout(() => (button.textContent = isCopied && button.id === "copy" ? "Copy again" : "Copy"), 2000);
   if (button.id === "copy") $("copy-problem").hidden = isCopied;

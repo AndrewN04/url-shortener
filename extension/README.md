@@ -29,16 +29,28 @@ Firefox removes it again when you close the browser. Only an extension that is [
 
 ## Connect it to your server
 
-You need the address of [your own copy](../docs/hosting.md) and its API key.
+You need the address of [your own copy](../docs/hosting.md) and a key for it.
 
 1. Click the icon of the extension, then **Open settings**.
 2. Enter the address as **Server**, for example `https://go.example.com`. It has to start with `https://`. On your own machine, `http://localhost:3000` works too.
 3. Paste the key as **API key**.
 4. Click **Save**. Below the button, the page says that the key is saved and shows its last four characters.
 
-If you lose the key or want a new one, [change it](../docs/hosting.md#change-the-key).
-
 The bottom of this page shows the version of the extension.
+
+## Manage your keys
+
+If you save the main key, which is the one from the setup, the same page also lists all your keys.
+
+- **Make a key** makes one for another device or person. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
+- **Revoke** ends a key. Its links stay.
+- **Replace** gives you a new main key and ends the old one.
+
+If the list shows a second main key that you don't know, revoke it. One can be left over when your connection breaks during **Replace**, or somebody made it with a stolen key.
+
+With the same browser account and sync on, your other computers get the server and the key by themselves.
+
+If you lost the main key, [get a new one](../docs/hosting.md#if-you-lost-the-main-key).
 
 ## Use it
 

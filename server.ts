@@ -5,11 +5,19 @@
 import { contactPage } from "./app/contact.ts";
 import { health } from "./app/health.ts";
 import { homePage } from "./app/home.ts";
+import { createKey, listKeys, revokeKey } from "./app/keys.ts";
 import { followLink } from "./app/link.ts";
 import { privacyPage } from "./app/privacy.ts";
 import { shorten } from "./app/shorten.ts";
 import { API_HEADERS, SECURITY_HEADERS } from "./lib/headers.ts";
 import { linkProblemPage } from "./lib/link-page.ts";
+
+/** The methods of each address of the API */
+const API: Record<string, string> = {
+  "/api/v1/shorten": "POST, OPTIONS",
+  "/api/v1/keys": "GET, HEAD, POST, OPTIONS",
+  "/api/v1/keys/revoke": "POST, OPTIONS",
+};
 
 function answer(request: Request, path: string): Response | Promise<Response> {
   const method = request.method === "HEAD" ? "GET" : request.method; // the host leaves the body out
@@ -25,16 +33,22 @@ function answer(request: Request, path: string): Response | Promise<Response> {
       return health();
     case "POST /api/v1/shorten":
       return shorten(request);
+    case "GET /api/v1/keys":
+      return listKeys(request);
+    case "POST /api/v1/keys":
+      return createKey(request);
+    case "POST /api/v1/keys/revoke":
+      return revokeKey(request);
   }
 
-  const isApi = path === "/api/v1/shorten";
-  if (method === "GET" && !isApi) {
+  const methods = API[path];
+  if (method === "GET" && !methods) {
     const code = path.slice(1);
     return code.includes("/") ? linkProblemPage("missing") : followLink(decode(code));
   }
   return new Response(null, {
     status: method === "OPTIONS" ? 204 : 405,
-    headers: { Allow: isApi ? "POST, OPTIONS" : "GET, HEAD, OPTIONS" },
+    headers: { Allow: methods ?? "GET, HEAD, OPTIONS" },
   });
 }
 

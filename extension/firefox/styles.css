@@ -762,13 +762,18 @@ li .life b {
 }
 
 .case {
+  --pad: clamp(20px, 3vw, 40px);
   grid-area: form;
-  padding: clamp(20px, 3vw, 40px);
+  padding: var(--pad);
   border-radius: 28px;
   background: var(--case);
   box-shadow: 0 20px 32px -16px rgb(70 48 0 / 0.55);
   color: var(--bone);
   font-size: 15px;
+}
+
+.case form {
+  padding: 0;
 }
 
 .case label {
@@ -786,12 +791,17 @@ li .life b {
 }
 
 .case .actions {
+  flex-wrap: wrap;
   margin: 24px 0;
 }
 
 .case input:not([type="radio"]),
 .case .button {
   height: 48px;
+}
+
+.case .button {
+  white-space: nowrap; /* buttons that do not fit go below each other */
 }
 
 .key {
@@ -807,6 +817,82 @@ li .life b {
 .case input {
   font-family: var(--mono);
   font-size: 15px;
+}
+
+/* --- Settings: the keys of the server --- */
+
+#keys {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere; /* the name of a key can be one long word */
+}
+
+#keys h2 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+#new-key label {
+  margin-top: 20px;
+}
+
+#made {
+  margin-top: 24px;
+}
+
+#made .actions {
+  margin: 0;
+}
+
+/* A new key is as new as a new link, so it comes on tape too: 67 characters, 67 ticks. */
+.settings .tape {
+  --ch: 7px;
+  position: relative;
+  inset: auto;
+  margin: 14px calc(-1 * var(--pad)) 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.settings .strip {
+  padding-left: var(--pad);
+}
+
+#copied:not(:empty),
+#keys-state:not(:empty) {
+  margin-top: 16px;
+}
+
+#key-list {
+  margin-top: 20px;
+}
+
+#key-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+
+#key-list .link-row {
+  gap: 12px;
+}
+
+#key-list .link-row div {
+  flex: 1;
+  min-width: 0;
+}
+
+#key-list .link-row p {
+  color: var(--bone-2);
+}
+
+.sure {
+  padding: 10px 0 8px;
+}
+
+.sure .actions {
+  margin: 12px 0 0;
 }
 
 .info {
@@ -856,6 +942,13 @@ footer {
   padding: 24px calc(var(--rule) + 20px);
   color: var(--bone-2);
   font-size: 15px;
+}
+
+/* Here a key fits on larger tape. */
+@media (min-width: 1340px) {
+  .settings .tape {
+    --ch: 8px;
+  }
 }
 
 @media (max-width: 860px) {

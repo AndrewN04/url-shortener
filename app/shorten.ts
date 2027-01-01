@@ -17,6 +17,7 @@ import { validateUrl } from "../lib/url-validation.ts";
 import {
   authenticateRequest,
   errorResponse,
+  readJson,
   unauthorizedResponse,
 } from "../lib/auth.ts";
 
@@ -42,17 +43,8 @@ async function createLink(request: Request): Promise<Response> {
   if (key instanceof Response) return key;
 
   // --- Parse Request Body ---
-  const text = await readBody(request);
-  if (text === null) {
-    return errorResponse("Request body too large", 413);
-  }
-
-  let body: ShortenRequest | null;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return errorResponse("Invalid JSON body");
-  }
+  const body = await readJson<ShortenRequest>(request);
+  if (body instanceof Response) return body;
 
   const { url, ttl = config.defaultTtlSeconds } = body ?? {};
 
@@ -101,7 +93,7 @@ async function createLink(request: Request): Promise<Response> {
       );
     }
 
-    // The code is taken, or requests at the same moment have used up the limit
+    // The code is taken, the key was revoked meanwhile, or requests at the same moment have used up the limit
     key = await checkKey(request, sql);
     if (key instanceof Response) return key;
   }
@@ -137,25 +129,10 @@ async function checkKey(
   return { keyId: auth.keyId, remaining: config.rateLimitMaxLinks - auth.recentLinks.length - 1 };
 }
 
-/** Returns the body as text, or null when it is too large */
-async function readBody(request: Request): Promise<string | null> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-
-  // Reads to the end even when it is too large: stopping early can close the connection before the answer
-  for await (const chunk of request.body ?? []) {
-    size += chunk.length;
-    if (size <= config.maxBodyBytes) chunks.push(chunk);
-  }
-
-  return size <= config.maxBodyBytes
-    ? new TextDecoder().decode(Buffer.concat(chunks))
-    : null;
-}
-
 /**
  * Stores the link, and tells if it did. It does not when the code is taken or the key has reached its limit.
  * It counts the links again: requests that come at once all count before the first of them stores its link.
+ * It also asks again if the key works: a sender can hold the body back until somebody has revoked the key.
  */
 async function storeLink(
   sql: Sql,
@@ -179,6 +156,7 @@ async function storeLink(
       SELECT COUNT(*) FROM links
       WHERE created_by_key_id = ${sql.typed(keyId, UUID)} AND created_at > ${sql.typed(windowStart, TIMESTAMPTZ)}
     ) < CAST(${sql.typed(config.rateLimitMaxLinks, INTEGER)} AS INTEGER)
+      AND EXISTS (SELECT 1 FROM api_keys WHERE key_id = ${sql.typed(keyId, UUID)} AND revoked_at IS NULL)
     ON CONFLICT (code) DO NOTHING
     RETURNING code
   `;

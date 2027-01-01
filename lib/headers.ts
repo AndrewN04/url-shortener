@@ -43,4 +43,5 @@ export const API_HEADERS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Remaining, X-RateLimit-Reset",
   "Access-Control-Max-Age": "86400",
+  "Cache-Control": "no-store", // an answer can hold a key
 };
