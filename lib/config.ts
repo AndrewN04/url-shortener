@@ -19,6 +19,7 @@ export const config = {
   // Lifetime of a link, without a maximum
   minTtlSeconds: 60,
   defaultTtlSeconds: 7 * DAY,
+  keepAddressDays: 30, // after the end of a link, see deleteOldAddresses in app/shorten.ts
 
   // Code generation
   codeLength: 12,

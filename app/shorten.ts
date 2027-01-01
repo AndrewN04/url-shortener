@@ -86,6 +86,7 @@ async function createLink(request: Request): Promise<Response> {
   for (let i = 0; i < config.maxCodeRetries; i++) {
     const code = generateShortCode();
     if (await storeLink(sql, code, target.normalizedUrl, expiresAt, key.keyId)) {
+      await deleteOldAddresses(sql);
       const shortUrl = new URL(`/${code}`, request.url);
       shortUrl.host = request.headers.get("host") ?? "";
       // A proxy in front of the server takes care of https, and only this header says so
@@ -182,4 +183,22 @@ async function storeLink(
     RETURNING code
   `;
   return stored.length > 0;
+}
+
+/**
+ * Deletes the address of each link that ended more than 30 days ago. The rest of its row stays, so that its page can
+ * still say when it ended. Nothing runs in the background, so each new link does this on every host.
+ */
+async function deleteOldAddresses(sql: Sql): Promise<void> {
+  const limit = new Date(Date.now() - config.keepAddressDays * 24 * 60 * 60 * 1000).toISOString();
+  try {
+    await sql`
+      UPDATE links SET url = ''
+      WHERE url <> ''
+        AND (expires_at < ${sql.typed(limit, TIMESTAMPTZ)} OR revoked_at < ${sql.typed(limit, TIMESTAMPTZ)})
+    `;
+  } catch (error) {
+    // The new link is stored, so it gets its answer, and the next one tries this again
+    console.error("Deleting old addresses failed:", describeError(error));
+  }
 }

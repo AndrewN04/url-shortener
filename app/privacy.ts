@@ -2,6 +2,7 @@
  * The privacy policy of go.a04.dev and of the browser extension. The Chrome Web Store links to it.
  * When the code stores, sends or deletes something else than before, change this page with it.
  */
+import { config } from "../lib/config.ts";
 import { CONTACT_URL, REPO_URL, htmlPage, isOriginal } from "../lib/html.ts";
 
 export function privacyPage(): Response {
@@ -14,7 +15,8 @@ const kept = ({ deleted, log }: { deleted: string; log: string }) => `<section>
 <dl class="kept">
 <div><dt>Not at all</dt><dd><strong>Who opens a link.</strong> The server looks up the address and sends you there. It does not count or save the visit, and it saves no IP address. Only the log of the host, below, shows it.</dd></div>
 ${log}
-<div><dt>${deleted}</dt><dd><strong>Every link:</strong> its code and number, the full address behind it, when it was made, when it ends, when it was switched off and which key made it. After its end a link no longer works, but this record stays, so that the page can say when the link ended.</dd></div>
+<div><dt>${config.keepAddressDays} days after its end</dt><dd><strong>The full address behind a link.</strong> After these ${config.keepAddressDays} days, it is deleted as soon as the next link is made. A link that still works keeps its address.</dd></div>
+<div><dt>${deleted}</dt><dd><strong>The rest of each link:</strong> its code and number, when it was made, when it ends, when it was switched off and which key made it. With that, the page of a dead link can say when it ended.</dd></div>
 <div><dt>${deleted}</dt><dd><strong>Every API key,</strong> as a fingerprint (a SHA-256 hash) with a note and its dates. The key itself is never saved in the database.</dd></div>
 </dl>
 </section>`;

@@ -11,7 +11,7 @@ flowchart LR
   A[Admin commands] --> D
 ```
 
-When you make a link, the server looks up your API key and the links that this key made in the last minute. Then it checks the lifetime and the address, picks a random code and saves one row. That takes two queries.
+When you make a link, the server looks up your API key and the links that this key made in the last minute. Then it checks the lifetime and the address, picks a random code and saves one row. A third query deletes the addresses of links that [ended more than 30 days ago](#database).
 
 When somebody opens a link, the server looks up the code with one query. It redirects to the address, or shows a page that says why it can't. A code that doesn't have exactly 12 letters and digits gets the 404 page without a query, so bots that try addresses like `/admin` don't wake the database.
 
@@ -38,7 +38,7 @@ A redirect is a 302, because a browser can remember a permanent redirect and fol
 
 Each code has 12 random characters out of 55 letters and digits. That makes about 7.7 × 10²⁰ possible codes, so nobody finds a link by trying. `0`, `O`, `o`, `1`, `I`, `i` and `l` are left out because they are easy to mix up.
 
-The rate limit has no table of its own. The query that looks up the key also counts its links of the last minute, and the query that saves the new link counts them again. Both read the whole `links` table. Above about 50,000 links, add an index on `created_at`.
+The rate limit has no table of its own. The query that looks up the key also counts its links of the last minute, and the query that saves the new link counts them again. All three queries read the whole `links` table. Above about 50,000 links, add an index on `created_at`, which helps the first two.
 
 A process opens at most five connections to the database. It closes them after five seconds without a query, so the database can fall asleep. Some hosts freeze a process between two requests, and its connections can die in that time. So the app opens new ones when the last request was more than five seconds ago. If the database doesn't answer within five seconds, the visitor gets an error.
 
@@ -58,7 +58,7 @@ The full schema is in `lib/migrations.ts`.
 
 `seq_id` is the short number that the admin commands show. `expires_at` is `NULL` for a link without an end.
 
-Nothing is deleted for you. A link that has ended or was revoked stops working, but its row stays. To delete these rows, run this in the SQL editor of your database service:
+A link that has ended or was revoked stops working, but its row stays, so the page can still say when it ended. After 30 days the app deletes the address in that row, as soon as somebody makes the next link. To delete whole rows, run this in the SQL editor of your database service:
 
 ```sql
 DELETE FROM links WHERE expires_at < NOW() OR revoked_at IS NOT NULL;

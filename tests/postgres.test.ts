@@ -114,20 +114,32 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect((await visit("/AAAAbbbb2222")).status).toBe(404);
     });
 
-    it("should wait once for a click and twice for a new link", async () => {
+    it("should wait once for a click and three times for a new link", async () => {
         expect((await visit("/health")).status).toBe(200); // opens the connection
         waits = 0;
         await visit(`/${codes[0]}`);
         expect(waits).toBe(1);
         waits = 0;
         await shorten("https://example.com/third", "never");
-        expect(waits).toBe(2);
+        expect(waits).toBe(3);
+    });
+
+    it("should delete the address of a link 30 days after its end, and still say when that was", async () => {
+        const add = (code: string, days: number) => database.exec(`
+            INSERT INTO links (code, url, created_at, expires_at, created_by_key_id)
+            SELECT '${code}', 'https://example.com/old', '2026-01-01', NOW() - INTERVAL '${days} days', key_id FROM api_keys`);
+        await add("EndedLongAgo", 31);
+        await add("EndedWeekAgo", 7);
+        await shorten("https://example.com/fourth", "never");
+        const { rows } = await database.query("SELECT url FROM links WHERE code LIKE 'Ended%' ORDER BY code");
+        expect(rows).toEqual([{ url: "" }, { url: "https://example.com/old" }]);
+        expect((await visit("/EndedLongAgo")).status).toBe(410);
     });
 
     it("should hold the limit when all requests come at once", async () => {
         const answers = await Promise.all(Array.from({ length: 50 }, () => shorten("https://example.com/", "never")));
-        expect(answers.filter(({ status }) => status === 201)).toHaveLength(7); // after the 3 links above
-        expect(answers.filter(({ status }) => status === 429)).toHaveLength(43);
+        expect(answers.filter(({ status }) => status === 201)).toHaveLength(6); // after the 4 links above
+        expect(answers.filter(({ status }) => status === 429)).toHaveLength(44);
     });
 
     it("should list and end links", async () => {

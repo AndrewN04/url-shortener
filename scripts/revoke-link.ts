@@ -47,7 +47,7 @@ async function revokeLink() {
             console.log(`[${link.seq_id}] ${link.code} was already revoked at ${link.revoked_at}`);
         } else {
             await sql`UPDATE links SET revoked_at = NOW() WHERE id = ${link.id}`;
-            console.log(`✓ [${link.seq_id}] Revoked: ${link.code} → ${link.url}`);
+            console.log(`✓ [${link.seq_id}] Revoked: ${link.code} → ${link.url || "its address is already deleted"}`);
         }
     }
 

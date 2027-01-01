@@ -272,6 +272,40 @@ describe("POST /api/v1/shorten", () => {
         });
     });
 
+    describe("a link that ended 30 days ago", () => {
+        const OLD = "2026-12-02T12:00:30.499Z"; // a millisecond longer ago
+        const NOT_YET = "2026-12-02T12:00:30.500Z";
+        const LATER = "2027-06-01T00:00:00.000Z";
+
+        it.each([
+            ["goes when it expired", { expires_at: OLD }, ""],
+            ["goes when it was revoked", { expires_at: LATER, revoked_at: OLD }, ""],
+            ["goes when it was revoked and had no end", { revoked_at: OLD }, ""],
+            ["goes when it was revoked a while after its end", { expires_at: OLD, revoked_at: NOT_YET }, ""],
+            ["stays for 30 days after its end", { expires_at: NOT_YET }, url],
+            ["stays for 30 days after it was revoked", { expires_at: LATER, revoked_at: NOT_YET }, url],
+            ["stays while the link works", { expires_at: LATER }, url],
+            ["stays when the link has no end", {}, url],
+        ])("should lose its address with the next new link, which %s", async (_, times, left) => {
+            const row = { code: "OLDcode23456", created_by_key_id: "key-2", ...times };
+            insert("links", { ...row, url });
+            expect((await send("{}")).status).toBe(400);
+            expect(rows("links")).toMatchObject([{ url }]);
+
+            expect((await send({ url })).status).toBe(201);
+            expect(rows("links")).toMatchObject([{ ...row, url: left }, { url }]);
+        });
+
+        it("should not stop a new link when its address cannot be deleted", async () => {
+            const log = vi.spyOn(console, "error").mockImplementation(() => {});
+            insert("links", { code: "OLDcode23456", url, created_by_key_id: "key-2", expires_at: OLD });
+            breakDatabase(/UPDATE links/);
+            expect((await send({ url })).status).toBe(201);
+            expect(log).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("CONNECTION_CLOSED"));
+            expect(rows("links")).toHaveLength(2);
+        });
+    });
+
     it.each([/api_keys/, /INTO links/])("should answer 500 when the query for %s fails", async (query) => {
         const log = vi.spyOn(console, "error").mockImplementation(() => {});
         breakDatabase(query);
