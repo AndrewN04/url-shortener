@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": { "typeAware": true },
+  "env": { "node": true, "browser": true, "webextensions": true },
+  "globals": { "qrcode": "readonly" },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-undef": "error",
+    "no-redeclare": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/restrict-template-expressions": ["error", { "allow": ["URLSearchParams"] }],
+    "typescript/no-misused-promises": "error",
+    // Wrong here: a loop that deletes from a list has to read a copy of it (lib/db.ts, popup.js)
+    "unicorn/no-useless-spread": "off"
+  },
+  "ignorePatterns": ["**/qrcode.min.js"]
+}

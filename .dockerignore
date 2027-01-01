@@ -1,0 +1,11 @@
+# Nothing goes into the image but these, so a file with a secret stays out even when it is new
+*
+!app
+!lib
+!public
+!scripts
+!package.json
+!package-lock.json
+!server.ts
+!LICENSE
+**/*.test.ts

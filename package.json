@@ -1,43 +1,37 @@
 {
-  "name": "shortener",
+  "name": "url-shortener",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "dev": "node --watch --env-file-if-exists=.env.local scripts/serve.ts",
+    "prestart": "node --env-file-if-exists=.env.local scripts/setup.ts",
+    "start": "node --env-file-if-exists=.env.local scripts/serve.ts",
+    "lint": "oxlint",
+    "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:migrate": "tsx scripts/migrate.ts",
-    "db:migrate:prod": "NODE_ENV=production tsx scripts/migrate.ts",
-    "admin:create-key": "tsx scripts/create-api-key.ts",
-    "admin:revoke-key": "tsx scripts/revoke-api-key.ts",
-    "admin:list-keys": "tsx scripts/list-api-keys.ts",
-    "admin:revoke-link": "tsx scripts/revoke-link.ts",
-    "admin:list-links": "tsx scripts/list-links.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
+    "admin:create-key": "node --env-file-if-exists=.env.local scripts/create-api-key.ts",
+    "admin:revoke-key": "node --env-file-if-exists=.env.local scripts/revoke-api-key.ts",
+    "admin:list-keys": "node --env-file-if-exists=.env.local scripts/list-api-keys.ts",
+    "admin:revoke-link": "node --env-file-if-exists=.env.local scripts/revoke-link.ts",
+    "admin:list-links": "node --env-file-if-exists=.env.local scripts/list-links.ts",
+    "pack:extension": "node scripts/pack-extension.mjs"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2",
-    "next": "16.1.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "postgres": "^4.4.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^24",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "dotenv": "^17.2.3",
-    "eslint": "^9",
-    "eslint-config-next": "16.1.1",
-    "tailwindcss": "^4",
-    "tsx": "^4.21.0",
-    "typescript": "^5",
-    "vitest": "^4.0.17"
+    "oxlint": "^1",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7",
+    "vitest": "^5"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.12.0"
   }
 }

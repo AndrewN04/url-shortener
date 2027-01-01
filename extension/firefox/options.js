@@ -1,70 +1,126 @@
-// DOM elements
-const apiKeyInput = document.getElementById('api-key');
-const toggleVisibilityBtn = document.getElementById('toggle-visibility');
-const saveBtn = document.getElementById('save-btn');
-const clearBtn = document.getElementById('clear-btn');
-const statusDiv = document.getElementById('status');
+import { checkServer, checkSettings, hostOf, readSettings } from "./core.js";
 
-// Load saved API key
-async function loadSettings() {
-    const result = await browser.storage.sync.get('apiKey');
-    if (result.apiKey) {
-        apiKeyInput.value = result.apiKey;
-    }
+const api = globalThis.browser ?? chrome;
+const KEY_LENGTH = 67; // "sk_" and 64 characters
+
+const $ = (id) => document.getElementById(id);
+
+let saved = readSettings({});
+let cleared = null;
+
+function fill() {
+  $("server").value = saved.server;
+  $("apiKey").value = saved.apiKey;
+  $("host").textContent = hostOf(saved.server);
+  showLength();
 }
 
-// Save API key
-async function saveSettings() {
-    const apiKey = apiKeyInput.value.trim();
-
-    // Validate format
-    if (apiKey && !apiKey.startsWith('sk_')) {
-        showStatus('API key should start with "sk_"', 'error');
-        return;
-    }
-
-    await browser.storage.sync.set({ apiKey });
-    showStatus('Settings saved!', 'success');
+function showLength() {
+  const count = document.createElement("b");
+  count.textContent = $("apiKey").value.trim().length;
+  $("length").replaceChildren(count, ` of ${KEY_LENGTH} characters`);
 }
 
-// Clear API key
-async function clearSettings() {
-    await browser.storage.sync.remove('apiKey');
-    apiKeyInput.value = '';
-    showStatus('API key cleared', 'success');
+/** Says what is saved, after the news about it. */
+function showState(news = "") {
+  const { server, apiKey } = saved;
+  const key = apiKey
+    ? `A key for ${hostOf(server)} is saved. It ends in ${apiKey.slice(-4)}.`
+    : `No key for ${hostOf(server)} is saved.`;
+  $("state").textContent = `${news} ${key}`.trim();
+  $("clear").hidden = !apiKey;
+  $("undo").hidden = !cleared;
 }
 
-// Toggle password visibility
-function toggleVisibility() {
-    if (apiKeyInput.type === 'password') {
-        apiKeyInput.type = 'text';
-        toggleVisibilityBtn.textContent = 'Hide';
-    } else {
-        apiKeyInput.type = 'password';
-        toggleVisibilityBtn.textContent = 'Show';
-    }
+function showProblem(field, text = "") {
+  $(`${field}-problem`).textContent = text;
+  $(`${field}-problem`).hidden = !text;
+  $(field).setAttribute("aria-invalid", String(Boolean(text)));
 }
 
-// Show status message
-function showStatus(message, type) {
-    statusDiv.textContent = message;
-    statusDiv.className = `status ${type}`;
-    statusDiv.classList.remove('hidden');
-
-    setTimeout(() => {
-        statusDiv.classList.add('hidden');
-    }, 3000);
+/** Saves the server and its key together: a key belongs to one server. */
+async function save(settings, news) {
+  const before = saved;
+  saved = settings; // before the browser reports the change, so that the listener below knows it
+  try {
+    await api.storage.sync.set({ account: settings }); // one item: sync merges each item by itself
+    await api.storage.sync.remove("apiKey"); // where version 1 kept it
+  } catch (error) {
+    saved = before;
+    $("state").textContent = `The browser could not save this: ${error.message}`;
+    return;
+  }
+  fill();
+  showState(news);
 }
 
-// Event listeners
-saveBtn.addEventListener('click', saveSettings);
-clearBtn.addEventListener('click', clearSettings);
-toggleVisibilityBtn.addEventListener('click', toggleVisibility);
+$("form").onsubmit = async (event) => {
+  event.preventDefault();
+  const typed = { server: $("server").value, apiKey: $("apiKey").value };
+  const { settings, field, problem } = checkSettings(typed, saved);
+  for (const name of ["server", "apiKey"]) showProblem(name, name === field ? problem : "");
+  if (problem) {
+    showState();
+    $(field).focus();
+    return;
+  }
+  cleared = null;
+  await save(settings, "Saved.");
+};
 
-// Save on Enter
-apiKeyInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') saveSettings();
+// Another server needs its own key, so the saved one leaves the field. It comes back with its server.
+$("server").onchange = () => {
+  const { server } = checkServer($("server").value);
+  if (!server) return;
+  const key = $("apiKey");
+  if (server !== saved.server && key.value === saved.apiKey) key.value = "";
+  if (server === saved.server && !key.value) key.value = saved.apiKey;
+  $("host").textContent = hostOf(server);
+  showLength();
+};
+
+$("server").oninput = () => showProblem("server");
+$("apiKey").oninput = () => {
+  showProblem("apiKey");
+  showLength();
+};
+
+$("show").onclick = () => {
+  const isHidden = $("apiKey").type === "password";
+  $("apiKey").type = isHidden ? "text" : "password";
+  $("show").textContent = isHidden ? "Hide" : "Show";
+  $("show").setAttribute("aria-label", `${isHidden ? "Hide" : "Show"} the API key`);
+};
+
+// Nobody can read a key again after it was made, so a wrong click must not lose it.
+$("clear").onclick = async () => {
+  const typed = $("server").value;
+  cleared = saved;
+  await save({ server: saved.server, apiKey: "" }, "The key is cleared.");
+  $("server").value = typed; // the next key can be for another server
+  $("server").onchange();
+  $("undo").focus();
+};
+$("undo").onclick = async () => {
+  const settings = cleared;
+  cleared = null;
+  await save(settings, "The key is back.");
+  $("clear").focus();
+};
+
+$("inches").append(...Array.from({ length: 40 }, () => document.createElement("li")));
+$("version").textContent = api.runtime.getManifest().version;
+const load = async () => readSettings(await api.storage.sync.get(["account", "apiKey"]));
+saved = await load();
+fill();
+showState();
+
+// Another tab or another device can save other settings while this page is open.
+api.storage.onChanged.addListener(async (_changes, area) => {
+  const now = area === "sync" ? await load() : saved;
+  if (now.server === saved.server && now.apiKey === saved.apiKey) return;
+  saved = now;
+  cleared = null;
+  fill();
+  showState();
 });
-
-// Initialize
-loadSettings();

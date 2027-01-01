@@ -1,35 +1,15 @@
 /**
- * List all shortened links
+ * List the 50 newest active links
  * Run with: npm run admin:list-links
  */
 
-import { config as dotenvConfig } from "dotenv";
-import { neon } from "@neondatabase/serverless";
-
-// Load .env.local for local development (Next.js convention)
-dotenvConfig({ path: ".env.local" });
-// Fallback to .env if .env.local doesn't exist
-dotenvConfig({ path: ".env" });
-
-interface LinkRecord {
-    seq_id: number;
-    code: string;
-    url: string;
-    expires_at: string | null;
-    revoked_at: string | null;
-    created_at: string;
-}
+import { getDb } from "../lib/db.ts";
+import { fail } from "./fail.ts";
 
 async function listLinks() {
-    const databaseUrl = process.env["DATABASE_URL"];
-    if (!databaseUrl) {
-        throw new Error("DATABASE_URL environment variable is required");
-    }
-
-    const sql = neon(databaseUrl);
-
+    const sql = getDb();
     const result = await sql`
-        SELECT seq_id, code, url, expires_at, revoked_at, created_at
+        SELECT seq_id, code, url, expires_at, created_at
         FROM links
         WHERE revoked_at IS NULL
           AND (expires_at IS NULL OR expires_at > NOW())
@@ -42,20 +22,15 @@ async function listLinks() {
         return;
     }
 
-    console.log(`Found ${result.length} active link(s):\n`);
+    console.log(`Found ${result.length} active link(s), 50 at most:\n`);
 
-    for (const row of result as LinkRecord[]) {
+    for (const row of result) {
         console.log(`[${row.seq_id}] ${row.code}`);
         console.log(`   URL: ${row.url}`);
         console.log(`   Created: ${row.created_at}`);
-        if (row.expires_at) {
-            console.log(`   Expires: ${row.expires_at}`);
-        }
+        console.log(`   Ends: ${row.expires_at ?? "never"}`);
         console.log();
     }
 }
 
-listLinks().catch((err) => {
-    console.error("Failed to list links:", err);
-    process.exit(1);
-});
+listLinks().catch(fail);

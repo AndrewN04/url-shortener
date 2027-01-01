@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>go.a04.dev</title>
+  <path fill="#161514" d="M48 8H64A24 24 0 0 1 88 32V64H96V88H48A40 40 0 0 1 48 8Z"/>
+  <path fill="#ffd21a" d="M48 0H64A32 32 0 0 1 96 32V72H80V32A16 16 0 0 0 64 16H48A32 32 0 0 0 48 80H124V112H48A48 48 0 0 1 0 64V48A48 48 0 0 1 48 0Z"/>
+  <path fill="#c9ccce" d="M48 24H56V56H48Z"/>
+  <path fill="#c9ccce" d="M48 48H72V56H48Z"/>
+  <path fill="#15130c" d="M48 88H56V112H48ZM72 96H80V112H72ZM96 88H104V112H96Z"/>
+  <path fill="#c9ccce" d="M120 80H128V128H120Z"/>
+  <path fill="#15130c" d="M124 80H128V128H124Z"/>
+</svg>

@@ -1,59 +1,73 @@
 # Security
 
-## Authentication
+## Report a problem
 
-- Link creation: `Authorization: Bearer <token>`
-- Tokens hashed with SHA-256 + server pepper
-- Constant-time comparison (`crypto.timingSafeEqual`)
+Please don't open a public issue for a security problem. Open the tab **Security and quality** of this repository and click [**Report a vulnerability**](https://github.com/AndrewN04/url-shortener/security/advisories/new). Only I can read what you write there. You need a GitHub account for it.
 
-## URL Validation
+Fixes go into the newest version on `main`. If you run a copy, [GitHub can tell you about them](./docs/hosting.md#hear-about-security-problems).
 
-**Allowed:** `http://`, `https://` only
+## What the app protects
 
-**Blocked IPs (SSRF protection):**
+One person makes the links, and anyone can open them. The main risk is that somebody else makes links on your domain and points them at something harmful.
 
-- `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
-- `169.254.0.0/16`, `100.64.0.0/10`
-- IPv6: `::1`, `fc00::/7`, `fe80::/10`
+- The database keeps only a SHA-256 hash of each API key. A key is 256 random bits, so nobody can find it from the hash. With `API_KEY_PEPPER` in the settings, the hash also depends on that secret.
+- The codes of the links are [random](./docs/architecture.md#why-it-works-this-way), so nobody finds your links by counting through them.
+- Somebody who steals a key can make only [10 links in a minute](./docs/api.md#rate-limit), until you revoke it.
+- The connection to the database is encrypted, and the app checks the certificate, except [inside a private network](./docs/databases.md#certificates) or when `DATABASE_URL` turns that off.
+- The pages set no cookies and run no script from another site. `lib/headers.ts` lists the security headers.
 
-DNS is resolved at creation; blocked if any IP is private.
+## What it doesn't protect
 
-## Rate Limiting
+- Anyone who has a short link can open it. There are no passwords for links.
+- The app doesn't check where a link leads, and a link can also lead into a private network. The server never opens the address itself.
+- Addresses are saved as plain text. Don't shorten one that contains a password or a token.
+- Every key can do the same. There are no keys with fewer rights.
+- The app keeps no list of visitors, but the log of your host may have one.
+- A stranger can [use up a free plan](./docs/hosting.md#stay-within-the-free-plan) with very many requests.
 
-- 10 links/min per token
-- 30 requests/min per IP
+## If something leaks
 
-## Token Management
+### An API key
 
-Format: `sk_<64-hex-chars>` (full key hashed with HMAC-SHA256)
+1. End it. If it's the key in `API_KEY`, [put a new one there](./docs/hosting.md#change-the-key). For any other key, run [`npm run admin:revoke-key`](./README.md#managing-keys-and-links) with the key itself.
+2. Look for links that you didn't make, because the links of a revoked key keep working. In the SQL editor of your database service:
 
-```bash
-# Create
-npm run admin:create-key "my key"
+   ```sql
+   SELECT code, url, created_at FROM links ORDER BY created_at DESC LIMIT 100;
+   ```
 
-# List
-npm run admin:list-keys
+3. [Stop](./docs/hosting.md#stop-a-link) each of them.
 
-# Revoke
-npm run admin:revoke-key <key_id>
-```
+### The address of the database
 
-## Link Expiration
+Whoever has `DATABASE_URL` can read every link, change where it leads, and add a key or a login of their own.
 
-- Min: 60s, Max: 14 days, Default: none
-- Expired → 410 Gone
-- Revoked → 404 Not Found
+1. Change the password at your database service. Your links stop until you have done step 2.
+2. Put the new connection string into `DATABASE_URL` everywhere you use it, and deploy again.
+3. A new password ends only this one login. In the SQL editor of the service, list all logins:
 
-## Headers
+   ```sql
+   SELECT rolname FROM pg_roles WHERE rolcanlogin;
+   ```
 
-```
-Strict-Transport-Security: max-age=31536000; includeSubDomains
-X-Content-Type-Options: nosniff
-X-Frame-Options: DENY
-Cache-Control: no-store
-```
+   Your own is the user name in `DATABASE_URL`, or `postgres` at Supabase. Some belong to the service, such as `neon_service` at Neon.
 
-## Logging
+4. End each login that you don't know. If Postgres refuses that, ask the service whether the login belongs to it.
 
-**Logged:** timestamp, method, path, status, IP, duration  
-**NOT logged:** tokens, auth headers, full URLs, bodies
+   ```sql
+   ALTER ROLE "the name from the list" NOLOGIN;
+   ```
+
+5. Restart the database, because a connection that is already open stays open. At Neon, open **Computes** and choose **Restart compute** from the menu.
+6. Look through all your links with the query above, without `LIMIT 100`. A link that somebody changed keeps its old date.
+7. Look through your keys:
+
+   ```sql
+   SELECT key_id, note, created_at FROM api_keys WHERE revoked_at IS NULL;
+   ```
+
+8. End each key that you don't know:
+
+   ```sql
+   UPDATE api_keys SET revoked_at = NOW() WHERE key_id = 'the key_id from the list';
+   ```

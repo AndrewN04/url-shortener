@@ -2,26 +2,24 @@
  * Authentication helpers for API routes
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { NeonQueryFunction } from "@neondatabase/serverless";
-import { hashApiKey } from "./crypto";
+import { config } from "./config.ts";
+import { hashApiKey } from "./crypto.ts";
+import { TEXT, TIMESTAMPTZ, type Sql } from "./db.ts";
 
-export interface AuthResult {
-    authenticated: boolean;
-    keyId?: string;
-    error?: string;
-}
+type AuthResult =
+    | { authenticated: true; keyId: string; recentLinks: Date[] }
+    | { authenticated: false; error: string };
 
-export interface ApiKeyRecord {
+interface ApiKeyRecord {
     key_id: string;
-    key_hash: string;
-    revoked_at: string | null;
+    revoked_at: Date | null;
+    linked_at: Date | null;
 }
 
 /**
  * Extract Bearer token from Authorization header
  */
-export function extractBearerToken(request: NextRequest): string | null {
+function extractBearerToken(request: Request): string | null {
     const authHeader = request.headers.get("authorization");
     if (!authHeader) return null;
 
@@ -35,11 +33,11 @@ export function extractBearerToken(request: NextRequest): string | null {
 
 /**
  * Authenticate a request using Bearer token
- * Returns the key_id if valid, or an error
+ * Returns the key_id if valid, and when the key made the links of the last minute, newest first. Or an error
  */
 export async function authenticateRequest(
-    request: NextRequest,
-    sql: NeonQueryFunction<false, false>
+    request: Request,
+    sql: Sql
 ): Promise<AuthResult> {
     const token = extractBearerToken(request);
 
@@ -58,24 +56,27 @@ export async function authenticateRequest(
         };
     }
 
-    // Hash the token and look it up
+    // Hash the token and look it up, with one row for each recent link, and one row when there is none
+    // shortcut: this and the INSERT in app/shorten.ts read the whole table of links, add an index on
+    // links(created_at) above 50,000 links
     const tokenHash = hashApiKey(token);
+    const windowStart = new Date(Date.now() - config.rateLimitWindowMs).toISOString();
 
-    const result = await sql`
-        SELECT key_id, key_hash, revoked_at
+    const result = await sql<ApiKeyRecord[]>`
+        SELECT key_id, api_keys.revoked_at, links.created_at AS linked_at
         FROM api_keys
-        WHERE key_hash = ${tokenHash}
-        LIMIT 1
+        LEFT JOIN links ON created_by_key_id = key_id AND links.created_at > ${sql.typed(windowStart, TIMESTAMPTZ)}
+        WHERE key_hash = ${sql.typed(tokenHash, TEXT)}
+        ORDER BY links.created_at DESC
     `;
 
-    if (result.length === 0) {
+    const key = result[0];
+    if (!key) {
         return {
             authenticated: false,
             error: "Invalid API key",
         };
     }
-
-    const key = result[0] as ApiKeyRecord;
 
     // Check if revoked
     if (key.revoked_at) {
@@ -88,6 +89,7 @@ export async function authenticateRequest(
     return {
         authenticated: true,
         keyId: key.key_id,
+        recentLinks: result.flatMap((row) => row.linked_at ?? []),
     };
 }
 
@@ -97,15 +99,15 @@ export async function authenticateRequest(
 export function errorResponse(
     message: string,
     status: number = 400
-): NextResponse {
-    return NextResponse.json({ error: message }, { status });
+): Response {
+    return Response.json({ error: message }, { status });
 }
 
 /**
  * Create a 401 Unauthorized response
  */
-export function unauthorizedResponse(message: string = "Unauthorized"): NextResponse {
-    return NextResponse.json(
+export function unauthorizedResponse(message: string): Response {
+    return Response.json(
         { error: message },
         {
             status: 401,

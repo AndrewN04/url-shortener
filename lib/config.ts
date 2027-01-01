@@ -2,11 +2,11 @@
  * Environment configuration with validation
  */
 
-function getEnvVar(name: string, required: true): string;
-function getEnvVar(name: string, required: false): string | undefined;
-function getEnvVar(name: string, required: boolean): string | undefined {
+const DAY = 24 * 60 * 60; // seconds
+
+function getEnvVar(name: string): string {
   const value = process.env[name];
-  if (required && !value) {
+  if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
   return value;
@@ -14,18 +14,12 @@ function getEnvVar(name: string, required: boolean): string | undefined {
 
 export const config = {
   // Database
-  databaseUrl: () => getEnvVar("DATABASE_URL", true),
+  databaseUrl: () => getEnvVar("DATABASE_URL"),
 
-  // Security
-  apiKeyPepper: () => getEnvVar("API_KEY_PEPPER", true),
-
-  // Limits
-  maxTtlSeconds: () => {
-    const value = process.env["MAX_TTL_SECONDS"];
-    return value ? parseInt(value, 10) : 14 * 24 * 60 * 60; // 14 days default
-  },
-
-  minTtlSeconds: 60, // 1 minute minimum
+  // Lifetime of a link, without a maximum
+  minTtlSeconds: 60,
+  defaultTtlSeconds: 7 * DAY,
+  keepAddressDays: 30, // after the end of a link, see deleteOldAddresses in app/shorten.ts
 
   // Code generation
   codeLength: 12,
@@ -33,12 +27,9 @@ export const config = {
 
   // Rate limiting
   rateLimitWindowMs: 60 * 1000, // 1 minute
-  rateLimitMaxRequests: 10, // per window per IP/token
+  rateLimitMaxLinks: 10, // per window and API key
 
   // Request limits
-  maxUrlLength: 2048,
-  maxJsonBodySize: "10kb",
-
-  // Environment
-  isDev: () => process.env.NODE_ENV !== "production",
+  maxUrlLength: 8000, // as it is sent. Every browser and server should support that much (RFC 9110, 4.1)
+  maxBodyBytes: 10 * 1024,
 } as const;

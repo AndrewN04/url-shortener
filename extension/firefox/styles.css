@@ -1,436 +1,898 @@
-/* Base styles */
-* {
+/* The popup is the case of a tape measure. Yellow is always tape: the short link and every length of time. */
+
+@font-face {
+  font-family: Anybody;
+  src: url("fonts/anybody.woff2") format("woff2");
+  font-weight: 900;
+  font-stretch: 50% 150%;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 400 800;
+}
+
+@font-face {
+  font-family: "Martian Mono";
+  src: url("fonts/martian-mono.woff2") format("woff2");
+  font-weight: 400 700;
+}
+
+:root {
+  color-scheme: dark;
+
+  --tape: #ffd21a;
+  --tape-edge: #c99f00;
+  --ink: #15130c;
+  --red: #b81c06;
+  --case: #161514;
+  --case-raised: #262421;
+  --case-sunk: #0c0b0a;
+  --bone: #f4f0e2;
+  --bone-2: #bdb7a6;
+  --bone-3: #918b7d;
+  --edge: #3a3733;
+  --edge-strong: #77716a;
+  --steel: #c9ccce;
+  --coral: #ff8a70;
+
+  --mono: "Martian Mono", ui-monospace, monospace;
+}
+
+*,
+::before,
+::after {
   box-sizing: border-box;
   margin: 0;
-  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--case);
+  scrollbar-color: var(--edge-strong) var(--case);
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #1a1a1a;
-  background: #ffffff;
+  color: var(--bone);
+  font: 450 13px/19px Archivo, system-ui, sans-serif; /* whole pixels: the browser cuts a popup to them */
 }
 
-.container {
+::selection {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+.unseen {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Controls --- */
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+button:hover,
+button[aria-expanded="true"] {
+  background: var(--case-raised);
+}
+
+.button {
+  padding: 0 16px;
+  border: 1px solid var(--edge-strong);
+  font-weight: 700;
+}
+
+.filled {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.filled:hover {
+  background: #fff;
+}
+
+.filled[aria-disabled="true"] {
+  border-color: var(--bone-2);
+  background: var(--bone-2);
+  cursor: progress;
+}
+
+input:not([type="radio"]),
+select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+  background: var(--case-sunk);
+}
+
+input::placeholder {
+  color: var(--bone-3);
+  font-family: Archivo, system-ui, sans-serif;
+  opacity: 1;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--coral);
+}
+
+label,
+legend,
+h2 {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.problem {
+  margin-top: 8px;
+  color: var(--coral);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.problem .button {
+  margin-top: 8px;
+  color: var(--bone);
+}
+
+.hint {
+  margin-top: 8px;
+  color: var(--bone-2);
+}
+
+/* --- Popup --- */
+
+.popup {
   width: 380px;
+}
+
+/* The small window that stands in for the popup. */
+.window {
+  width: auto;
+  max-width: 500px; /* as wide as background.js opens the window */
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.name span {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+nav {
+  display: flex;
+  gap: 2px;
+}
+
+nav button {
+  min-width: 78px; /* as wide as in bold, so that nothing moves */
+  color: var(--bone-2);
+  font-weight: 550;
+}
+
+nav button[aria-current="true"] {
+  background: var(--case-raised);
+  color: var(--bone);
+  font-weight: 800;
+}
+
+.settings-button {
+  width: 42px;
+  padding: 0;
+  color: var(--bone-2);
+}
+
+.settings-button svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+form {
   padding: 16px;
 }
 
-.container.options {
-  width: 400px;
+/* --- The address, which becomes the tape --- */
+
+.lane {
+  position: relative;
+  min-height: 74px;
+  margin-top: 6px;
 }
 
-/* Typography */
-h1 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #111;
-}
-
-h3 {
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: #666;
-  margin-bottom: 4px;
-}
-
-/* Form elements */
-input[type="text"],
-input[type="password"] {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+#address {
+  font-family: var(--mono);
   font-size: 13px;
-  transition: border-color 0.2s;
 }
 
-input[type="text"]:focus,
-input[type="password"]:focus {
-  outline: none;
-  border-color: #0066ff;
+/* A measured number, and then the word. */
+.length b,
+.lengths b {
+  font: 900 24px/1 Anybody, Archivo, sans-serif;
+  font-stretch: 70%; /* narrower digits close up on a screen with few pixels */
+  font-variant-numeric: tabular-nums;
 }
 
-input[readonly] {
-  background: #f5f5f5;
-  cursor: default;
+.length {
+  margin-top: 8px;
+  color: var(--bone-2);
 }
 
-/* Buttons */
-.btn {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
+.length b {
+  color: var(--bone);
+  font-stretch: 100%; /* a narrower zero closes up at this size */
+}
+
+.tape {
+  --ch: 12px;
+  position: absolute;
+  inset: 0 -16px auto;
+  height: 74px;
+  overflow: hidden;
+  background: var(--case);
+}
+
+/* The link of a server with a very long name can be longer than the popup. */
+.tape.done {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.strip {
+  position: relative;
+  display: inline-flex;
+  height: 64px;
+  padding-left: 16px;
+  background: var(--tape);
+  box-shadow: inset 0 -2px var(--tape-edge);
+  color: var(--ink);
+}
+
+/* One tick is one character. Every fifth is longer, every tenth has its number. */
+.print {
+  position: relative;
+  flex: none;
+  width: calc(var(--count) * var(--ch));
+  padding-top: 24px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--ink) 0) 0 0 / var(--ch) 7px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--ink) 0) 0 0 / calc(5 * var(--ch)) 12px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--ink) 0) 0 0 / calc(10 * var(--ch)) 18px repeat-x;
+  font: 600 calc(var(--ch) / 0.7) / 30px var(--mono);
+  white-space: pre;
+}
+
+.print span {
+  user-select: all;
+}
+
+.print span::selection {
+  background: var(--ink);
+  color: var(--tape);
+}
+
+.print i {
+  position: absolute;
+  top: 7px;
+  left: calc(var(--at) * var(--ch) - 3px);
+  color: var(--red);
+  font: 900 12px/1 Anybody, Archivo, sans-serif;
+  font-stretch: 50%;
+  transform: translateX(-100%);
+  user-select: none;
+}
+
+/* The steel hook closes the end of every tape. */
+.hook {
+  --rivet: 14px;
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: calc(100% + 8px);
+  margin-left: 4px;
+  background:
+    radial-gradient(circle at 5px var(--rivet), var(--ink) 1.5px, transparent 2px),
+    radial-gradient(circle at 5px calc(2.3 * var(--rivet)), var(--ink) 1.5px, transparent 2px),
+    linear-gradient(90deg, #aeb2b4, var(--steel) 30%, #e3e5e6 62%, #8d9193 76%, #7b7f81);
+}
+
+/* --- How long it lasts --- */
+
+fieldset {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+}
+
+.ruler {
+  --tick: var(--edge-strong);
+  position: relative;
+  display: flex;
+  height: 52px;
+  margin: 8px -16px 0;
+  overflow-x: clip; /* without an end, the tape leaves the popup, and its hook with it */
+  background: var(--case-sunk);
+  color: var(--bone-2);
+}
+
+.mark {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 7px 7px 0;
+  line-height: 18px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--tick) 0) 0 0 / var(--step) 7px repeat-x,
+    linear-gradient(var(--tick), var(--tick)) 100% 0 / 2px 18px no-repeat;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+/* Time without an end has no length, so this part has no ticks. */
+.mark.no-end {
+  flex: 1;
+  justify-content: flex-start;
+  padding-left: 20px;
+  background: none;
+}
+
+.mark input,
+.custom-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
-  transition: all 0.2s;
 }
 
-.btn-primary {
-  background: #0066ff;
-  color: white;
-  width: 100%;
-}
-
-.btn-primary:hover {
-  background: #0052cc;
-}
-
-.btn-primary:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: #f0f0f0;
-  color: #333;
-}
-
-.btn-secondary:hover {
-  background: #e0e0e0;
-}
-
-.btn-copy {
-  padding: 8px 12px;
-  background: #f0f0f0;
-  border-radius: 0 6px 6px 0;
-  font-size: 12px;
-  min-width: 60px;
-}
-
-.btn-copy:hover {
-  background: #e0e0e0;
-}
-
-/* Layout */
-.url-display {
-  margin-bottom: 12px;
-}
-
-/* TTL Section */
-.ttl-section {
-  margin-bottom: 12px;
-}
-
-.ttl-inputs {
+/* The same marks again, in ink on the tape: visible up to the end of the hook. */
+.pulled {
+  --tick: var(--ink);
+  position: absolute;
+  inset: 0;
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  background:
+    linear-gradient(var(--tape-edge), var(--tape-edge)) 0 100% / var(--pulled) 2px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) 0 0 / var(--pulled) 100% no-repeat;
+  color: var(--ink);
+  clip-path: inset(0 calc(100% - var(--pulled) - 12px) -8px 0);
+  transition-duration: 180ms;
+  transition-property: clip-path, background-size;
+  pointer-events: none;
 }
 
-.ttl-field {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
+.pulled .default {
+  background:
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--tick) 0) 0 0 / var(--step) 7px repeat-x,
+    linear-gradient(var(--red), var(--red)) 100% 0 / 2px 18px no-repeat;
 }
 
-.ttl-field input[type="number"] {
-  width: 100%;
-  padding: 8px 4px;
-  text-align: center;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-  -moz-appearance: textfield;
-  appearance: textfield;
+.pulled .chosen {
+  font-weight: 800;
 }
 
-.ttl-field input[type="number"]::-webkit-outer-spin-button,
-.ttl-field input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
+.ruler .hook {
+  --rivet: 8px;
+  position: absolute;
+  top: 0;
+  left: var(--pulled);
+  width: 12px;
   margin: 0;
+  transition: left 180ms;
 }
 
-.ttl-field span {
-  font-size: 10px;
-  color: #888;
-  margin-top: 2px;
+/* A custom time can put the hook under a label. The label stays readable. */
+.pulled .mark span {
+  z-index: 1;
 }
 
-.ttl-hint {
-  font-size: 11px;
-  color: #888;
-  text-align: right;
-  margin-top: 4px;
+.mark input:focus-visible + span::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 22px 5px 6px 4px;
+  outline: 3px solid var(--ink);
 }
 
-.form-group {
-  margin-bottom: 16px;
-}
-
-.input-group {
+.end-row {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-weight: 550;
 }
 
-.input-group input {
+.end-row p {
   flex: 1;
-  border-radius: 6px 0 0 6px;
-  border-right: none;
 }
 
-.btn-toggle {
-  padding: 10px 0;
-  background: #f0f0f0;
-  border: 1px solid #ddd;
-  border-left: none;
-  border-radius: 0 6px 6px 0;
-  font-size: 12px;
-  width: 50px;
-  text-align: center;
+.end-row time {
+  display: block;
 }
 
-.btn-toggle:hover {
-  background: #e0e0e0;
+.custom-choice {
+  position: relative;
+  display: grid;
+  width: 78px;
+  height: 42px;
 }
 
-.result-box {
-  display: flex;
+.custom-choice span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+  font-weight: 550;
+}
+
+.custom-choice input:checked + span {
+  border-color: var(--bone);
+  background: var(--case-raised);
+  font-weight: 800;
+}
+
+.custom-choice input:focus-visible + span {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+.custom {
+  display: grid;
+  grid-template: auto auto / 88px 120px 1fr;
+  grid-auto-flow: column;
+  gap: 4px 8px;
+  margin-top: 14px;
+}
+
+#range {
+  grid-row: 2;
+  align-self: center;
+  color: var(--bone-2);
+}
+
+#submit {
+  width: 100%;
   margin-top: 16px;
 }
 
-.result-box input {
-  flex: 1;
-  border-radius: 6px 0 0 6px;
-  border-right: none;
+/* --- The finished link --- */
+
+.lengths {
+  color: var(--bone-2);
+  font-size: 13px;
+}
+
+.lengths b {
+  color: var(--bone);
+  font-size: 30px;
+}
+
+.lengths .wide {
+  font-stretch: 150%;
+  letter-spacing: -0.035em;
+}
+
+.life {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--bone-2);
+}
+
+.life b {
+  color: var(--bone);
+  font-weight: 650;
+}
+
+/* Time left is a length of tape on the line of the whole time. */
+.bar {
+  flex: 1 0 100%;
+  height: 6px;
+  background:
+    linear-gradient(var(--tape), var(--tape)) 0 0 / calc(var(--share) * 100%) 100% no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 0 100% / 100% 2px no-repeat;
+}
+
+#life {
+  margin-top: 12px;
+}
+
+#life .bar {
+  margin-bottom: 6px;
 }
 
 .actions {
   display: flex;
   gap: 8px;
+  margin-top: 14px;
 }
 
-.actions .btn {
+.actions .button {
   flex: 1;
 }
 
-/* Messages */
-.warning {
-  color: #b45309;
-  background: #fef3c7;
-  padding: 12px;
-  border-radius: 6px;
-  margin-bottom: 12px;
-  text-align: center;
-}
-
-.error {
-  color: #dc2626;
-  background: #fef2f2;
-  padding: 12px;
-  border-radius: 6px;
-  margin-top: 12px;
-}
-
-.status {
-  padding: 12px;
-  border-radius: 6px;
-  margin-top: 16px;
-  text-align: center;
-}
-
-.status.success {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.status.error {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.meta {
-  font-size: 12px;
-  color: #666;
-  margin-top: 8px;
-  text-align: center;
-}
-
-.help-text {
-  font-size: 12px;
-  color: #888;
-  margin-bottom: 16px;
-}
-
-/* Footer */
-footer {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #eee;
-  text-align: center;
-}
-
-footer a {
-  color: #666;
-  text-decoration: none;
-  font-size: 12px;
-}
-
-footer a:hover {
-  color: #0066ff;
-}
-
-hr {
-  border: none;
-  border-top: 1px solid #eee;
-  margin: 20px 0;
-}
-
-/* QR Code Section */
-.qr-section {
-  margin-top: 16px;
-  text-align: center;
-}
-
-#qr-canvas {
-  display: block;
-  margin: 0 auto 12px auto;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: white;
-}
-
-.btn-small {
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
-.info {
-  text-align: center;
-  color: #666;
-}
-
-.info a {
-  color: #0066ff;
-}
-
-.version {
-  font-size: 12px;
-  color: #999;
-  margin-top: 4px;
-}
-
-/* Utility */
-.hidden {
-  display: none !important;
-}
-
-/* Tabs */
-.tabs {
+.code {
   display: flex;
-  gap: 0;
-  margin-bottom: 16px;
-  border-bottom: 1px solid #ddd;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
 }
 
-.tab {
-  flex: 1;
-  padding: 10px 16px;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: all 0.2s;
+.code canvas {
+  border-radius: 10px;
 }
 
-.tab:hover {
-  color: #333;
+.code div {
+  flex: 1 1 140px;
 }
 
-.tab.active {
-  color: #0066ff;
-  border-bottom-color: #0066ff;
+.code b {
+  font-weight: 700;
 }
 
-.tab-content {
-  min-height: 200px;
-  max-height: 450px;
-  overflow-y: auto;
+.code p {
+  margin: 2px 0 10px;
+  color: var(--bone-2);
 }
 
-.empty-history {
-  text-align: center;
-  color: #888;
-  padding: 40px 20px;
+/* --- History --- */
+
+ul {
+  padding: 0;
+  list-style: none;
 }
 
-.history-item {
-  padding: 12px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  background: #fafafa;
+li {
+  padding: 8px 16px 14px;
 }
 
-.history-item-content {
+li + li {
+  border-top: 1px solid var(--edge);
+}
+
+.link-row {
   display: flex;
-  gap: 12px;
-  margin-bottom: 10px;
+  align-items: center;
+  margin-right: -10px; /* the words of the buttons end at the edge of the text */
 }
 
-.history-urls {
+.link {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  font: 600 13px/18px var(--mono);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
-.history-short-url {
-  font-size: 13px;
-  font-weight: 600;
-  color: #0066ff;
-  white-space: nowrap;
+.original {
   overflow: hidden;
+  color: var(--bone-2);
   text-overflow: ellipsis;
-  margin-bottom: 4px;
-}
-
-.history-original-url {
-  font-size: 11px;
-  color: #666;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 4px;
 }
 
-.history-expires {
-  font-size: 11px;
-  color: #888;
+li .life {
+  display: grid;
+  grid-template-columns: 1fr 150px; /* one length for every line, so that the bars compare */
+  align-items: center;
+  margin-top: 8px;
 }
 
-.history-qr {
-  flex-shrink: 0;
+li .life b {
+  text-align: right;
 }
 
-.history-qr-canvas {
+.note {
+  padding: 24px 16px;
+}
+
+.note h2 {
+  font-size: 18px;
+  line-height: 23px;
+}
+
+.note p {
+  margin-top: 6px;
+  color: var(--bone-2);
+}
+
+.note p b {
+  color: var(--bone);
+  font-weight: 650;
+}
+
+.note button {
+  margin-top: 16px;
+}
+
+/* No link, no tape: only the hook still looks out of the case. */
+#empty {
+  position: relative;
+  padding-left: 32px;
+}
+
+#empty .hook {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  height: 72px;
+  margin: 0;
+}
+
+.note .line {
+  margin: 2px 0 18px;
+  font: 900 88px/74px Anybody, Archivo, sans-serif;
+  font-stretch: 50%;
+  letter-spacing: 0.01em;
+}
+
+.line span {
   display: block;
-  border: 1px solid #eee;
-  border-radius: 4px;
-  background: white;
+  margin-left: -8px;
+  font-stretch: 150%;
+  letter-spacing: -0.035em;
 }
 
-.history-actions {
+/* --- Settings: a page in a tab, so it is the tape, and the form is the case that lies on it --- */
+
+.settings {
+  --rule: clamp(36px, 5vw, 72px);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.settings main {
+  position: relative;
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 7fr) minmax(0, 8fr);
+  grid-template-areas: "title form" "info form";
+  gap: 40px clamp(32px, 5vw, 80px);
+  align-items: start;
+  min-height: calc(100vh - 128px);
+  padding: clamp(32px, 6vw, 88px) clamp(20px, 5vw, 80px) 64px calc(var(--rule) + 20px);
+  background: var(--tape);
+}
+
+.settings main > * {
+  max-width: 640px;
+}
+
+.settings h1 {
+  grid-area: title;
+  font: 900 clamp(48px, 7.2vw, 104px)/0.9 Anybody, Archivo, sans-serif;
+  font-stretch: 100%;
+  letter-spacing: -0.025em;
+}
+
+/* One inch of this ruler is one CSS inch. */
+.inches {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rule);
+  overflow: hidden;
+  padding: 0;
+  background:
+    repeating-linear-gradient(transparent 0 calc(1in - 2px), var(--ink) 0 1in) 0 0 / 62% 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(0.5in - 2px), var(--ink) 0 0.5in) 0 0 / 42% 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(0.125in - 1px), var(--ink) 0 0.125in) 0 0 / 24% 100% no-repeat;
+  list-style: none;
+}
+
+/* The number stands before its mark. */
+.inches li {
+  display: grid;
+  align-items: end;
+  height: 1in;
+  padding: 0 0 0 34%;
+  border: 0;
+  counter-increment: inch;
+}
+
+.inches li::before {
+  content: counter(inch);
+  font: 900 clamp(18px, 2vw, 30px)/1.3 Anybody, sans-serif;
+  font-stretch: 50%;
+}
+
+.inches li:nth-child(10n)::before {
+  color: var(--red);
+}
+
+.case {
+  grid-area: form;
+  padding: clamp(20px, 3vw, 40px);
+  border-radius: 28px;
+  background: var(--case);
+  box-shadow: 0 20px 32px -16px rgb(70 48 0 / 0.55);
+  color: var(--bone);
+  font-size: 15px;
+}
+
+.case label {
+  display: block;
+  margin: 24px 0 8px;
+  font-size: 15px;
+}
+
+.case label:first-child {
+  margin-top: 0;
+}
+
+.case .consent {
+  margin-top: 24px;
+}
+
+.case .actions {
+  margin: 24px 0;
+}
+
+.case input:not([type="radio"]),
+.case .button {
+  height: 48px;
+}
+
+.key {
   display: flex;
   gap: 8px;
 }
 
-.history-actions .btn {
+.key input {
   flex: 1;
-  font-size: 11px;
-  padding: 6px 8px;
+  min-width: 0;
+}
+
+.case input {
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.info {
+  display: grid;
+  grid-area: info;
+  gap: 24px;
+  font-weight: 500;
+}
+
+.info dt {
+  font-weight: 800;
+}
+
+.info dd {
+  margin: 0;
+}
+
+.info code {
+  font: 600 0.875em var(--mono);
+  white-space: nowrap;
+}
+
+.info a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.settings main :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.settings .case :focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+.end-hook {
+  height: 56px;
+  background:
+    radial-gradient(circle at 50% 42%, #eef0f1 0 5px, #8d9193 6px 8px, transparent 9px) 50% 0 / 144px 40px repeat-x,
+    linear-gradient(#dfe2e3, #b9bdbf 40px, #f3f5f5 40px 42px, #9da1a4 42px, #7c8083);
+}
+
+footer {
+  padding: 24px calc(var(--rule) + 20px);
+  color: var(--bone-2);
+  font-size: 15px;
+}
+
+@media (max-width: 860px) {
+  .settings main {
+    grid-template: auto / minmax(0, 1fr);
+    grid-template-areas: "title" "form" "info";
+    align-content: start;
+  }
+}
+
+/* The small window without sideways scrolling, down to 320px. */
+@media (max-width: 352px) {
+  .window .no-end {
+    padding: 0 2px 7px 4px;
+  }
+
+  .window .line {
+    font-size: 76px;
+    line-height: 64px;
+  }
+}
+
+/* High contrast: the tape and the bars keep their colours, because these carry the lengths. */
+@media (forced-colors: active) {
+  .tape,
+  .ruler,
+  .bar,
+  .hook {
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

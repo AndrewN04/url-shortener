@@ -1,0 +1,12 @@
+# For the "Deploy to Netlify" button. The steps: docs/hosting.md
+[build]
+  publish = "public"
+
+# Only the real site prepares the database. A preview of a change uses the same one and leaves it alone.
+[context.production]
+  command = "node scripts/setup.ts"
+
+# Netlify asks for these values and shows the text next to them
+[template.environment]
+  DATABASE_URL = "The address of your Postgres database, for example from neon.com. It starts with postgresql://"
+  API_KEY = "Your key. Make one at https://go.a04.dev/#own and keep a copy for the browser extension."

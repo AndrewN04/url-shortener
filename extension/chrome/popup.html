@@ -1,93 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=320">
-    <title>URL Shortener</title>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="color-scheme" content="dark">
+    <title>Link shortener</title>
     <link rel="stylesheet" href="styles.css">
-</head>
+  </head>
+  <body class="popup">
+    <header class="top">
+      <h1 class="name"><img src="icons/icon24.png" srcset="icons/icon48.png 2x" alt="" width="24" height="24"><span id="host">go.a04.dev</span></h1>
+      <nav aria-label="Views">
+        <button type="button" id="show-new" aria-current="true">New link</button>
+        <button type="button" id="show-history" aria-current="false">History</button>
+      </nav>
+      <button type="button" class="settings-button open-settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h9M17 6h1M2 14h1M9 14h9M11 3h6v6h-6zM3 11h6v6H3z"/></svg>
+      </button>
+    </header>
 
-<body>
-    <div class="container">
-        <div class="tabs">
-            <button class="tab active" data-tab="shorten">Shorten</button>
-            <button class="tab" data-tab="history">History</button>
+    <main>
+      <section id="new-view" aria-label="New link">
+        <div id="no-key" class="note" hidden>
+          <h2 class="line">Not for <span>long.</span></h2>
+          <p>Make a short link from any page. It stops working after the time that you choose.</p>
+          <p><b>First, save your server and its API key.</b></p>
+          <button type="button" class="button filled open-settings">Open settings</button>
         </div>
 
-        <div id="no-api-key" class="hidden">
-            <p class="warning">No API key configured</p>
-            <button id="open-options" class="btn btn-secondary">Configure API Key</button>
-        </div>
+        <form id="form" novalidate hidden>
+          <label id="address-label" for="address">Address</label>
+          <h2 id="result-title" hidden>Short link copied</h2>
 
-        <!-- Shorten Tab -->
-        <div id="shorten-tab" class="tab-content">
-            <div id="main-content" class="hidden">
-                <div class="url-display">
-                    <label>Current URL:</label>
-                    <input type="text" id="current-url" placeholder="Enter URL to shorten">
-                </div>
+          <div class="lane">
+            <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+              placeholder="Paste an address: https://…" aria-describedby="address-problem length">
+            <p id="length" class="length"></p>
+            <div id="tape" class="tape" hidden></div>
+          </div>
+          <p id="address-problem" class="problem" hidden></p>
 
-                <div class="ttl-section">
-                    <label>Expires in:</label>
-                    <div class="ttl-inputs">
-                        <div class="ttl-field">
-                            <input type="number" id="ttl-days" min="0" max="14">
-                            <span>days</span>
-                        </div>
-                        <div class="ttl-field">
-                            <input type="number" id="ttl-hours" min="0" max="23">
-                            <span>hrs</span>
-                        </div>
-                        <div class="ttl-field">
-                            <input type="number" id="ttl-minutes" min="0" max="59">
-                            <span>min</span>
-                        </div>
-                        <div class="ttl-field">
-                            <input type="number" id="ttl-seconds" min="0" max="59">
-                            <span>sec</span>
-                        </div>
-                    </div>
-                    <p class="ttl-hint">Default/Max: 14 days</p>
-                </div>
+          <div id="ask">
+            <fieldset>
+              <legend>How long should it last?</legend>
+              <div id="ruler" class="ruler"></div>
+              <div class="end-row">
+                <p id="end"></p>
+                <label class="custom-choice"><input type="radio" name="expiry" value="custom"><span>Custom</span></label>
+              </div>
+              <div id="custom" class="custom" hidden>
+                <label for="amount">Number</label>
+                <input id="amount" type="number" value="14" min="1" step="1" inputmode="numeric" autocomplete="off" aria-describedby="range expiry-problem">
+                <label for="unit">Unit</label>
+                <select id="unit"></select>
+                <p id="range">1 minute or longer</p>
+              </div>
+            </fieldset>
+            <p id="expiry-problem" class="problem" hidden></p>
 
-                <button id="shorten-btn" class="btn btn-primary">
-                    <span id="btn-text">Shorten</span>
-                    <span id="btn-loading" class="hidden">...</span>
-                </button>
-
-                <div id="result" class="hidden">
-                    <div class="result-box">
-                        <input type="text" id="short-url" readonly>
-                        <button id="copy-btn" class="btn btn-copy" title="Copy to clipboard">Copy</button>
-                    </div>
-                    <p id="expires-at" class="meta"></p>
-                    <div class="qr-section">
-                        <canvas id="qr-canvas" width="200" height="200"></canvas>
-                        <button id="download-qr-btn" class="btn btn-secondary btn-small">Download QR</button>
-                    </div>
-                </div>
-
-                <div id="error" class="hidden">
-                    <p class="error"></p>
-                </div>
+            <button type="submit" id="submit" class="button filled">Shorten link</button>
+            <p id="slow" class="hint" hidden>The server is still working. This can take a few seconds.</p>
+            <div id="request-problem" class="problem" hidden>
+              <p><span id="request-text"></span> <span id="wait"></span></p>
+              <button type="button" class="button open-settings">Open settings</button>
             </div>
-        </div>
+          </div>
 
-        <!-- History Tab -->
-        <div id="history-tab" class="tab-content hidden">
-            <div id="history-list" class="history-list">
-                <p class="empty-history">No links yet. Shorten a URL to get started!</p>
+          <div id="result" hidden>
+            <p id="lengths" class="lengths"></p>
+            <div id="life"></div>
+            <div class="actions">
+              <button type="button" id="copy" class="button filled">Copy</button>
+              <button type="button" id="again" class="button">Shorten another</button>
             </div>
-        </div>
+            <p id="copy-problem" class="problem" hidden>The browser did not allow the copy. Press Copy, or select the link and copy it.</p>
+            <div id="code" class="code"></div>
+          </div>
+        </form>
+      </section>
 
-        <footer>
-            <a href="#" id="options-link">Settings</a>
-        </footer>
-    </div>
+      <section id="history-view" aria-label="History" hidden>
+        <ul id="links"></ul>
+        <div id="empty" class="note" hidden>
+          <span class="hook" aria-hidden="true"></span>
+          <h2>No links yet</h2>
+          <p>Make one under New link. This list keeps your last 50 links until they end.</p>
+        </div>
+      </section>
+    </main>
+
+    <p id="status" class="unseen" role="status"></p>
+    <p id="alert" class="unseen" role="alert"></p>
 
     <script src="qrcode.min.js"></script>
-    <script src="popup.js"></script>
-</body>
-
+    <script type="module" src="popup.js"></script>
+  </body>
 </html>
