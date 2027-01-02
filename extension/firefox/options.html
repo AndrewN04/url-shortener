@@ -16,7 +16,7 @@
         <section id="start" class="part" aria-labelledby="start-title" hidden>
           <h2 id="start-title" tabindex="-1">First, create your server.</h2>
           <p>It makes your short links and is free for personal use. Vercel opens in a new tab, and the steps stay here.</p>
-          <p id="start-consent" class="consent">To make links, your server gets the addresses that you shorten, your key and your IP address. Vercel runs the server, and Neon keeps the links. Click only if you agree.</p>
+          <p id="start-consent" class="consent">To make links, your server gets the addresses that you shorten, your key and your IP address. It also gets the end of each link and the names of your keys. Vercel runs the server, and Neon keeps the links. With sync on, the maker of your browser copies your server and key to your other devices. Click only if you agree.</p>
           <div class="actions">
             <button type="button" id="create" class="button filled" aria-describedby="start-consent">Create my server</button>
             <button type="button" id="have-server" class="button">I have a server already</button>
@@ -115,7 +115,7 @@
             <p id="keep-text">Is this a new address of the same server?</p>
             <button type="button" id="keep-key" class="button" aria-describedby="keep-text">Keep my key</button>
           </div>
-          <p id="consent" class="consent">To make links, this server gets the addresses that you shorten, your key and your IP address. Go on only if you agree.</p>
+          <p id="consent" class="consent">To make links, this server gets the addresses that you shorten, your key and your IP address. It also gets the end of each link and the names of your keys. With sync on, the maker of your browser copies your server and key to your other devices. Go on only if you agree.</p>
 
           <div id="form-actions" class="actions">
             <button type="submit" id="save" class="button filled" aria-describedby="consent">Save</button>
@@ -134,7 +134,7 @@
           <h2 id="keys-title" tabindex="-1">Keys for <span id="keys-host">go.a04.dev</span></h2>
 
           <div id="manage" hidden>
-            <p class="hint">Make one for each device or person. Only the main key can manage keys.</p>
+            <p class="hint">Make one for each device, and name it after the device. Only the main key can manage keys.</p>
             <form id="new-key" novalidate>
               <label for="name">Name for a new key</label>
               <div class="key">
