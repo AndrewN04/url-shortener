@@ -1,5 +1,5 @@
 /**
- * /api/v1/keys - The main key looks after all keys. Every other key can only make links.
+ * /api/v1/keys - The main key looks after all keys. Every other key can only make links and end its own.
  *
  *   GET  /api/v1/keys
  *     { "keys": [{ "id": "...", "name": "my phone", "main": false, "current": false, "createdAt": "...", "lastLinkAt": null }] }
@@ -63,14 +63,20 @@ export const listKeys = (request: Request) =>
 
 /**
  * While a new server is not there yet, a stranger can take its address. So the setup of the extension asks for this before
- * it sends its key: only a server that has the check code of the key can answer.
+ * it sends its key: only a server that has the check code of the key can answer. Keys that work come first, then those that
+ * ended last, and not all of them: whoever steals a main key can make many, and anybody can ask for this.
  */
 export async function proveKey(request: Request): Promise<Response> {
   const nonce = new URL(request.url).searchParams.get("nonce") ?? "";
   if (!/^[0-9a-f]{64}$/.test(nonce)) return errorResponse("nonce must have 64 characters from 0-9 and a-f");
   try {
     const sql = getDb();
-    const keys = await sql<{ key_hash: string }[]>`SELECT key_hash FROM api_keys WHERE note = ${sql.typed(MAIN_KEY, TEXT)}`;
+    const keys = await sql<{ key_hash: string }[]>`
+      SELECT key_hash FROM api_keys
+      WHERE note = ${sql.typed(MAIN_KEY, TEXT)}
+      ORDER BY revoked_at DESC NULLS FIRST, created_at DESC
+      LIMIT CAST(${sql.typed(config.maxProofs, INTEGER)} AS INTEGER)
+    `;
     const host = request.headers.get("host") ?? "";
     return Response.json({ proofs: keys.map(({ key_hash }) => proofOf(key_hash, nonce, host)) });
   } catch (error) {
@@ -86,15 +92,22 @@ export const createKey = (request: Request) =>
 
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const isName = name !== MAIN_KEY && name.length <= config.maxKeyNameLength && /^\P{Cc}+$/u.test(name);
-    if (body?.main !== true && !isName) {
+    const isMain = body?.main === true;
+    if (!isMain && !isName) {
       return errorResponse(`Name must have 1 to ${config.maxKeyNameLength} characters, and "${MAIN_KEY}" is taken`);
+    }
+
+    // Main keys count by themselves, so a full list never keeps anybody from replacing a stolen one
+    const working = await sql<{ note: string | null }[]>`SELECT note FROM api_keys WHERE revoked_at IS NULL`;
+    if (working.filter(({ note }) => (note === MAIN_KEY) === isMain).length >= config.maxKeys) {
+      return errorResponse(`The server already has ${config.maxKeys} ${isMain ? "main keys" : "keys"}, so revoke one first`, 409);
     }
 
     const key = generateApiKey();
     const windowStart = new Date(Date.now() - config.rateLimitWindowMs).toISOString();
     const [made] = await sql<{ key_id: string }[]>`
       INSERT INTO api_keys (key_hash, note)
-      SELECT ${sql.typed(hashApiKey(key), TEXT)}, ${sql.typed(body?.main === true ? MAIN_KEY : name, TEXT)}
+      SELECT ${sql.typed(hashApiKey(key), TEXT)}, ${sql.typed(isMain ? MAIN_KEY : name, TEXT)}
       WHERE (
         SELECT COUNT(*) FROM api_keys WHERE created_at > ${sql.typed(windowStart, TIMESTAMPTZ)}
       ) < CAST(${sql.typed(config.rateLimitMaxKeys, INTEGER)} AS INTEGER)

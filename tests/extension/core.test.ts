@@ -16,6 +16,7 @@ import {
   qrFileName,
   qrScale,
   readAnswer,
+  readEndAnswer,
   readSettings,
   RULER,
   shareLeft,
@@ -353,6 +354,27 @@ describe("answers of the server", () => {
     expect(problem.text).toMatch(/^Can't reach links\.example\.com\. .*connection.*server address/);
     expect(noAnswer("links.example.com", { online: false }).text).toContain("offline");
     expect(noAnswer("links.example.com", { online: true, timedOut: true }).text).toContain("links.example.com");
+  });
+});
+
+describe("the answer when somebody ends a link", () => {
+  const end = (body: object | null, status: number) => readEndAnswer(body ? Response.json(body, { status }) : new Response(null, { status }), "go.example.com");
+
+  it("has no problem when the link has ended", async () => {
+    expect(await end(null, 204)).toEqual({});
+  });
+
+  it.each([
+    ["the key did not make it", { error: "This key made no link with this code" }, 403, /Another key made this link.*main key/],
+    ["the server does not know it", { error: "No link has this code" }, 404, /^go\.example\.com .*No link has this code/],
+    ["the key does not work", { error: "API key has been revoked" }, 401, /API key has been revoked.*settings/],
+    ["the server has a problem", { error: "Internal server error" }, 500, /^go\.example\.com has a problem.*Try again/],
+    // Versions up to 2.1.1 answer 405 without a body, and version 1 a page with 404
+    ["the server is older than this", null, 405, /^go\.example\.com can't end links yet\. Update/],
+    ["the server is much older", null, 404, /^go\.example\.com can't end links yet\. Update/],
+    ["something else answers", { shortUrl: "https://go.example.com/x" }, 200, /^go\.example\.com can't end links yet/],
+  ])("says what to do when %s", async (_, body, status, text) => {
+    expect((await end(body, status)).problem?.text).toMatch(text);
   });
 });
 

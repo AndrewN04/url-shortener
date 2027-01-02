@@ -29,6 +29,9 @@ export function proofOf(keyHash: string, nonce: string, host: string): string {
     return createHmac("sha256", keyHash).update(`${nonce} ${host}`).digest("hex");
 }
 
+/** If a link can have this code. Older links have codes with look-alikes too. */
+export const isShortCode = (code: string) => code.length === config.codeLength && /^[a-zA-Z0-9]+$/.test(code);
+
 /** A new code for a link */
 export function generateShortCode(): string {
     return Array.from({ length: config.codeLength }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");

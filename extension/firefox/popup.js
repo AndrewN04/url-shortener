@@ -13,6 +13,7 @@ import {
   qrScale,
   QUIET_ZONE,
   readAnswer,
+  readEndAnswer,
   readSettings,
   RULER,
   shareLeft,
@@ -22,7 +23,7 @@ import {
   withoutLogin,
   workingLinks,
 } from "./core.js";
-import { $, api, ask, copyText, create, createHidden, finishSetup, LANGUAGE, pullTape } from "./page.js";
+import { $, api, ask, askFirst, copyText, create, createHidden, finishSetup, LANGUAGE, pullTape } from "./page.js";
 
 const SLOW_MS = 4000;
 /** The address in the small window that stands in for the popup. In the popup itself it is null. */
@@ -294,7 +295,7 @@ function showResult(link, before, isCopied) {
   const compared = ["From ", number(before, after), " to ", number(after, before), " characters"];
   const alone = [number(after, before), " characters. The address was short already."];
   $("lengths").replaceChildren(...(link.shortUrl.length < before ? compared : alone));
-  const endParts = end ? ["Stops working ", dateElement(end, "short")] : ["Works until you turn it off"];
+  const endParts = end ? ["Stops working ", dateElement(end, "short")] : ["Works until you end it"];
   $("life").replaceChildren(timeLeftOf(link, create("span", {}, ...endParts)));
   $("copy-problem").hidden = isCopied;
   $("code").replaceChildren(...codeOf(link.originalUrl));
@@ -434,17 +435,54 @@ function historyItem(link, i) {
     if (!code.firstChild) code.append(...codeOf(checkAddress(link.originalUrl).url ?? link.originalUrl));
   };
 
+  const end = create("button", { type: "button", textContent: "End" });
+  end.setAttribute("aria-label", `End ${name}`);
+  const text = "This link stops working right away. You can't bring it back.";
+  const sure = askFirst(end, { id: `sure-${i}`, text, word: "End link", change: (go) => endLink(item, go) });
+  sure.append(create("p", { className: "problem", hidden: true }));
+
   const item = create(
     "li",
     {},
     create("div", { className: "link-row" }, create("span", { className: "link" }, ...breakable(name)), copy, show),
     create("p", { className: "original", textContent: link.originalUrl, title: link.originalUrl }),
-    timeLeftOf(link),
+    timeLeftOf(link, end),
+    sure,
     code
   );
   item.querySelector(".link").dataset.link = link.shortUrl;
   item.link = link;
   return item;
+}
+
+/** Ends a link on the server. It leaves the list only when the server has confirmed that. */
+async function endLink(item, go) {
+  const { shortUrl } = item.link;
+  const problem = item.querySelector(".problem");
+  const word = go.textContent;
+  if (go.ariaDisabled) return;
+  go.ariaDisabled = "true"; // and not `disabled`, which would take the focus away
+  go.textContent = "Ending…";
+  problem.hidden = true;
+  const answer = await ask(await loadSettings(), "links/revoke", { code: shortUrl.split("/").pop() }, readEndAnswer);
+  go.ariaDisabled = null;
+  go.textContent = word;
+  if (answer.problem) {
+    problem.textContent = answer.problem.text;
+    problem.hidden = false;
+    announce(problem.textContent, { urgent: true });
+    return;
+  }
+  await changeHistory((history) => history.filter((link) => link.shortUrl !== shortUrl));
+  drop(item);
+  announce(`${linkText(shortUrl)} has ended`);
+}
+
+/** Takes a link that has ended out of the list. */
+function drop(item) {
+  if (item.contains(document.activeElement)) $("show-history").focus();
+  item.remove();
+  $("empty").hidden = $("links").childElementCount > 0;
 }
 
 async function showHistory() {
@@ -455,10 +493,7 @@ async function showHistory() {
 
 function dropExpired() {
   for (const item of [...$("links").children]) {
-    if (workingLinks([item.link], Date.now()).length > 0) continue;
-    if (item.contains(document.activeElement)) $("show-history").focus();
-    item.remove();
-    $("empty").hidden = $("links").childElementCount > 0;
+    if (workingLinks([item.link], Date.now()).length === 0) drop(item);
   }
 }
 

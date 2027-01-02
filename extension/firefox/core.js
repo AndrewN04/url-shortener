@@ -317,6 +317,19 @@ export async function readAnswer(response, host) {
   return { problem: { at: "request", text, settings: true } };
 }
 
+/** Reads the answer to a request that ends a link. Gives a `problem` with its `text` when the link may still work. */
+export async function readEndAnswer(response, host) {
+  const { status } = response;
+  if (status === 204) return {};
+  const error = errorOf(await jsonOf(response));
+  let text = `${host} can't end links yet. Update your server first.`;
+  if (error) text = `${host} didn't accept this: ${error}.`;
+  if (error && status === 401) text += " Save a working key in the settings.";
+  if (error && status === 403) text = "Another key made this link. End it with that key, or with the main key.";
+  if (status >= 500) text = brokenText(host, status);
+  return { problem: { text } };
+}
+
 /**
  * Reads the answer to a request about the keys. Gives its `data` only when that is what the page `wanted`:
  * "keys" is the list, "key" is a new one with its `id`, "nothing" comes after a key was revoked, and "proofs" before a key goes out.

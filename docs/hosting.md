@@ -11,7 +11,7 @@ So far only Vercel is proven, because my own site runs there. I tested Netlify a
 | Choose it when | The links are for you alone | The links are for a business | You want everything on one machine of yours |
 | Price | Free | Free | About $6 a month for the server |
 | You sign up with | GitHub and Vercel | GitHub, Neon and Netlify | A company that rents out servers |
-| You need a terminal | For updates only | For updates only | Yes |
+| You need a terminal | No | No | Yes |
 | The database | Comes with it | You make it at Neon | Comes with it |
 | Use for a business | [Not on the free plan](https://vercel.com/legal/terms) | [Allowed](https://www.netlify.com/blog/introducing-netlify-free-plan/) | Allowed |
 | When the free amount is used up | Your links stop. You get no bill. | Your links stop. You get no bill. | Doesn't apply |
@@ -201,7 +201,9 @@ A link can also lead into your home or company network, for example to `http://1
 
 ### Stop a link
 
-You need the code of the link, which is its last 12 characters. These examples use `hT7mK2pQx9Rb`.
+Click the icon of the extension and open **History**. Click **End** beside the time, then **End link**. The link stops right away, and you can't bring it back. For this, the extension and your copy have to be version 2.2 or newer. If your copy is older, update it first, [on Vercel or Netlify](#update-on-vercel-or-netlify) or [on your own server](#update-your-server).
+
+The extension lists only the last 50 links that you made in that browser. For any other link, you need its code, which is the last 12 characters. These examples use `hT7mK2pQx9Rb`.
 
 On your own server, run:
 
@@ -217,7 +219,9 @@ On Vercel or Netlify, open the **SQL Editor** in the Neon console and run this. 
 UPDATE links SET revoked_at = NOW() WHERE code = 'hT7mK2pQx9Rb';
 ```
 
-Vercel's network can still send people to the old address for up to a day. To end that now, open **CDN → Caches** in the project and click **Purge** under **Purge cache**. Choose **Delete** and **Cache Tag**, enter the same 12 characters and click **Purge**. The other choice, **Invalidate**, would send one more visitor to the old address.
+After this command, Vercel's network can still send people to the old address for up to a day. To end that now, open **CDN → Caches** in the project and click **Purge** under **Purge cache**. Choose **Delete** and **Cache Tag**, enter the same 12 characters and click **Purge**. The other choice, **Invalidate**, would send one more visitor to the old address.
+
+When you end a link in the extension, your server clears the network by itself. I haven't tried that on Vercel yet, so open the link once after you ended it.
 
 ### Change the key
 
@@ -250,7 +254,7 @@ Your links and all your other keys stay. Use a new key each time, because one th
 
 ### Use more than one key
 
-You can use one key on all your devices. If each device has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
+You can use one key on all your devices. If each device has a key of its own, you can end one of them while the others keep working. These keys can only make links and end their own. Each has its own limit of 10 links in a minute.
 
 1. In the settings of the extension, enter a name, for example `my laptop`, and click **Make a key**.
 2. Click **Copy server and key**. You can't see the key again later.
@@ -301,7 +305,19 @@ Nothing updates your copy by itself. Every security fix gets a release, and GitH
 
 ### Update on Vercel or Netlify
 
-GitHub doesn't connect your copy with this repository, so you need [Git](https://git-scm.com) and a terminal. These commands replace every file of your copy with the newest version, also the files that you changed. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`. If the folder `short-links` is still there from an earlier update, delete it first.
+1. Open your copy on GitHub and click **Actions**, then **Update** in the list on the left.
+2. Click **Run workflow**, and **Run workflow** again in the window that opens. After about a minute, a green tick appears.
+
+This replaces every file of your copy with the newest version, also the files that you changed. The old ones stay in the history on GitHub. The files in `.github/workflows` don't change, because GitHub doesn't allow that here. Your copy works without them.
+
+If there is no **Update** in the list, your copy is from before version 2.2. Add it once:
+
+1. In your copy on GitHub, click **Add file → Create new file**.
+2. Enter `.github/workflows/update.yml` as the name.
+3. Open [this file](https://github.com/AndrewN04/url-shortener/blob/main/.github/workflows/update.yml), copy all of it and paste it into the new one.
+4. Click **Commit changes**, and **Commit changes** again. Then do the two steps above.
+
+I tested the commands in that file on my PC, but nobody has used the button on GitHub yet. If it fails, [Git](https://git-scm.com) and a terminal do the same. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`. If the folder `short-links` is still there from an earlier update, delete it first.
 
 ```bash
 git clone https://github.com/your-name/short-links.git
@@ -314,11 +330,11 @@ git commit --allow-empty --message "Update"
 git push --force
 ```
 
-The last commit has to carry your name. If the newest one is from somebody else, the free plan of Vercel doesn't deploy a private copy, and Netlify can refuse it too.
+The last commit has to carry your name, and the button takes care of that too. If the newest one is from somebody else, the free plan of Vercel doesn't deploy a private copy, and Netlify can refuse it too.
 
 Your host then starts the new version and updates the database. Your links stay, but the app deletes the address of each one 30 days after its end.
 
-To keep your own changes, or to update without a terminal, don't start with the extension or the button. [Fork this repository](https://github.com/AndrewN04/url-shortener/fork), make a database at Neon and import the fork at [Vercel](https://vercel.com/new) or [Netlify](https://app.netlify.com/start) with `DATABASE_URL` and `API_KEY`. To update, open your fork on GitHub and click **Sync fork → Update branch**.
+To keep your own changes, don't start with the extension or the button. [Fork this repository](https://github.com/AndrewN04/url-shortener/fork), make a database at Neon and import the fork at [Vercel](https://vercel.com/new) or [Netlify](https://app.netlify.com/start) with `DATABASE_URL` and `API_KEY`. To update, open your fork on GitHub and click **Sync fork → Update branch**.
 
 Both hosts also make a preview of each branch that you push. A preview normally uses the same database as your site, so the links that you make there are real. It leaves the tables and the key alone.
 
@@ -354,7 +370,7 @@ Delete the DNS record of your domain first. If it stays, somebody else could put
 | `Write it into the file .env` | Do step 4 for [your own server](#your-own-server) again |
 | `Invalid API key` | Your copy doesn't know this key. Check the server address and the key in the settings of the extension. If you changed `API_KEY` at the host, deploy again. |
 | `API key has been revoked` | This key was replaced or revoked. Save the new one in the extension. If you don't have it, [give your host a new one](#if-you-lost-the-main-key). |
-| `Only the main key can manage keys` | This key can only make links. To manage keys, save the main key in the extension. |
+| `Only the main key can manage keys` | This key can only make links and end its own. To manage keys, save the main key in the extension. |
 | Netlify asks visitors to log in | Click **Make public** in the project |
 | Your domain shows a 404 page of Vercel | The domain belongs to another project at Vercel. Remove it there and add it to this one. |
 | The browser warns about the certificate | The DNS record is wrong, or so new that it needs a few more minutes. On your own server, port 80 or 443 can be closed, and `docker compose logs https` shows the reason. |

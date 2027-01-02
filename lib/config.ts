@@ -29,6 +29,8 @@ export const config = {
   rateLimitWindowMs: 60 * 1000, // 1 minute
   rateLimitMaxLinks: 10, // per window and API key
   rateLimitMaxKeys: 10, // new ones per window
+  maxKeys: 100, // that work, and as many main keys
+  maxProofs: 20, // in one answer, see proveKey in app/keys.ts
 
   // Request limits
   maxKeyNameLength: 60,

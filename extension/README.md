@@ -19,7 +19,7 @@ Chrome has to be version 99 or newer. An extension that you load this way doesn'
 
 ### Firefox
 
-Get it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/). You need Firefox 140 or newer on a computer.
+Get it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/). You need Firefox 142 or newer on a computer.
 
 You can also load it from this repository, for example to try a change of your own:
 
@@ -47,7 +47,7 @@ If your server gets a new address later, for example your own domain, enter it a
 
 With the main key, which is the one from the setup, the same page also lists all your keys.
 
-- **Make a key** makes one for another device. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
+- **Make a key** makes one for another device. It can only make links and end its own. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
 - **Revoke** ends a key. Its links stay.
 - **Replace** gives you a new main key and ends the old one.
 
@@ -67,7 +67,16 @@ Keep the popup open while the button says "Shortening… keep this open". If you
 
 The QR code holds the original address and not the short link, so it still works after the link has ended. **Download** saves it as a PNG.
 
-**History** shows the last 50 links that you made in this browser, until they end. A link that you revoke on the server stays in the list until its end.
+**History** shows the last 50 links that you made in this browser, until they end.
+
+### End a link
+
+Version 2.2 or newer can end a link before its time:
+
+1. Open **History** and click **End** beside the time of the link.
+2. Click **End link**. The link stops right away, and you can't bring it back.
+
+Your server has to be version 2.2 or newer too. If it's older, [update it](../docs/hosting.md#update-on-vercel-or-netlify) first. The main key can end every link, and every other key only the ones that it made. For a link that isn't in the list, the guide shows [other ways](../docs/hosting.md#stop-a-link). A link that you end in one of those ways stays in the list until its time is over.
 
 If the address of a page contains a user name and a password, as in `https://name:password@example.com`, the extension leaves them out.
 

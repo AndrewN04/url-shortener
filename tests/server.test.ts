@@ -48,6 +48,7 @@ describe("an address", () => {
         ["GET /api/v1/keys", 401, "Missing Authorization header"],
         ["POST /api/v1/keys", 401, "Missing Authorization header"],
         ["POST /api/v1/keys/revoke", 401, "Missing Authorization header"],
+        ["POST /api/v1/links/revoke", 401, "Missing Authorization header"],
         ["GET /api/v1/nothing", 404, "No such link"],
     ])("should lead to the right place with %s", async (line, status, text) => {
         const response = await send(line);
@@ -76,6 +77,7 @@ describe("an address", () => {
         ["DELETE /api/v1/keys", 405, "GET, HEAD, POST, OPTIONS"],
         ["OPTIONS /api/v1/keys", 204, "GET, HEAD, POST, OPTIONS"],
         ["GET /api/v1/keys/revoke", 405, "POST, OPTIONS"],
+        ["OPTIONS /api/v1/links/revoke", 204, "POST, OPTIONS"],
     ])("should say which methods it has with %s", async (line, status, allow) => {
         const response = await send(line);
         expect([response.status, response.headers.get("allow"), await response.text()]).toEqual([status, allow, ""]);

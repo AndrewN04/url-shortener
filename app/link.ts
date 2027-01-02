@@ -9,7 +9,7 @@
  */
 
 import { keep } from "../lib/cdn.ts";
-import { config } from "../lib/config.ts";
+import { isShortCode } from "../lib/crypto.ts";
 import { describeError, getDb, TEXT } from "../lib/db.ts";
 import { linkProblemPage } from "../lib/link-page.ts";
 
@@ -21,7 +21,7 @@ interface LinkRecord {
 
 export async function followLink(code: string): Promise<Response> {
     // No link has such a code, so a bot that tries /admin does not wake the database
-    if (code.length !== config.codeLength || !/^[a-zA-Z0-9]+$/.test(code)) {
+    if (!isShortCode(code)) {
         return linkProblemPage("missing", { code });
     }
 

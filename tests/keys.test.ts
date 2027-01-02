@@ -111,7 +111,7 @@ describe("the keys", () => {
 
         it("should be proved for this question and this address only, and nobody has to send a key for that", async () => {
             const { status, body, headers } = await prove();
-            expect([status, body]).toEqual([200, { proofs: [expect.stringMatching(/^[0-9a-f]{64}$/), PROOF] }]); // of the two main keys
+            expect([status, body]).toEqual([200, { proofs: [PROOF, expect.stringMatching(/^[0-9a-f]{64}$/)] }]); // of the two main keys, the newest first
             expect(headers.get("cache-control")).toBe("no-store");
             expect((await prove("0e".repeat(32))).body.proofs).not.toContain(PROOF);
             expect((await prove(NONCE, "links-stranger.vercel.app")).body.proofs).not.toContain(PROOF);
@@ -125,6 +125,24 @@ describe("the keys", () => {
 
         it("should be proved after their end too, so that the extension can hear of it", async () => {
             expect((await revoke("from a check code")).status).toBe(204);
+            expect((await prove()).body.proofs).toContain(PROOF);
+        });
+
+        // After a theft of the main key, the answer to anybody's question must not grow with every key of the thief
+        it("should be proved for 20 at most, and those that work come first", async () => {
+            for (let i = 0; i < 30; i++) {
+                insert("api_keys", { key_id: `ended ${i}`, key_hash: `${i}`, note: "API_KEY", created_at: "2026-12-31T08:00:00.000Z", revoked_at: "2026-12-31T09:00:00.000Z" });
+            }
+            const { proofs } = (await prove()).body;
+            expect(proofs).toHaveLength(20);
+            expect(proofs).toContain(PROOF);
+        });
+
+        it("should be proved for the one that ended last, because its browser may not know that yet", async () => {
+            for (let i = 0; i < 30; i++) {
+                insert("api_keys", { key_id: `ended ${i}`, key_hash: `${i}`, note: "API_KEY", revoked_at: "2026-12-31T09:00:00.000Z" });
+            }
+            await revoke("from a check code");
             expect((await prove()).body.proofs).toContain(PROOF);
         });
 
@@ -176,6 +194,33 @@ describe("the keys", () => {
 
             vi.advanceTimersByTime(60_001);
             expect((await make({ name: "one more" })).status).toBe(201);
+        });
+    });
+
+    describe("when there are many", () => {
+        const fill = (kind: string, note: string | null, count: number) => {
+            for (let i = 0; i < count; i++) insert("api_keys", { key_id: `${kind} ${i}`, key_hash: `${kind} ${i}`, note, created_at: "2026-12-01T08:00:00.000Z" });
+        };
+        const full = (kind: string) => refusal(409, `The server already has 100 ${kind}, so revoke one first`);
+
+        it("should be 100 at most that work, with or without a name", async () => {
+            fill("named", "laptop", 50);
+            fill("nameless", null, 48);
+            expect((await make({ name: "number 100" })).status).toBe(201); // with the phone
+            expect(await make({ name: "one more" })).toMatchObject(full("keys"));
+            await revoke("phone");
+            expect((await make({ name: "in its place" })).status).toBe(201);
+        });
+
+        it("should still let the main key be replaced, because a stolen one has to end", async () => {
+            fill("named", "laptop", 99);
+            expect((await make({ main: true })).status).toBe(201);
+        });
+
+        it("should be 100 main keys at most too", async () => {
+            fill("main", "API_KEY", 99);
+            expect(await make({ main: true })).toMatchObject(full("main keys"));
+            expect((await make({ name: "my laptop" })).status).toBe(201);
         });
     });
 

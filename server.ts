@@ -5,6 +5,7 @@
 import { contactPage } from "./app/contact.ts";
 import { health } from "./app/health.ts";
 import { homePage } from "./app/home.ts";
+import { endLink } from "./app/end-link.ts";
 import { createKey, listKeys, proveKey, revokeKey } from "./app/keys.ts";
 import { followLink } from "./app/link.ts";
 import { privacyPage } from "./app/privacy.ts";
@@ -15,6 +16,7 @@ import { linkProblemPage } from "./lib/link-page.ts";
 /** The methods of each address that takes more than a GET */
 const API: Record<string, string> = {
   "/api/v1/shorten": "POST, OPTIONS",
+  "/api/v1/links/revoke": "POST, OPTIONS",
   "/api/v1/keys": "GET, HEAD, POST, OPTIONS",
   "/api/v1/keys/revoke": "POST, OPTIONS",
 };
@@ -33,6 +35,8 @@ function answer(request: Request, path: string): Response | Promise<Response> {
       return health();
     case "POST /api/v1/shorten":
       return shorten(request);
+    case "POST /api/v1/links/revoke":
+      return endLink(request);
     case "GET /api/v1/keys":
       return listKeys(request);
     case "POST /api/v1/keys":

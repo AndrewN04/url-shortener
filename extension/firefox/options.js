@@ -16,7 +16,7 @@ import {
   sharedText,
   waitingText,
 } from "./core.js";
-import { $, api, askAboutKeys, askForProof, copyText, create, finishSetup, LANGUAGE, pullTape, saveAccount, saveSetup } from "./page.js";
+import { $, api, askAboutKeys, askFirst, askForProof, copyText, create, finishSetup, LANGUAGE, pullTape, saveAccount, saveSetup } from "./page.js";
 
 const KEY_LENGTH = 67; // "sk_" and 64 characters
 const TOO_EARLY = "Your keys are changing. Try again in a moment.";
@@ -434,23 +434,10 @@ function keyItem({ id, name, main, current, createdAt, lastLinkAt }, i) {
     ? "You get a new main key. The old one stops working right away, and your links stay."
     : "This key stops working right away. Its links stay.";
 
-  const sure = create("div", { id: `sure-${i}`, className: "sure", hidden: true });
   const button = create("button", { type: "button", textContent: word });
-  const toggle = () => {
-    sure.hidden = !sure.hidden;
-    button.setAttribute("aria-expanded", String(!sure.hidden));
-    button.focus();
-  };
-  const go = create("button", { type: "button", className: "button", textContent: `${word} key` });
-  button.onclick = toggle;
-  go.onclick = () => (current ? replaceMainKey(id) : revokeKey(id, title));
   button.setAttribute("aria-label", `${word} ${title}`);
-  button.setAttribute("aria-controls", sure.id);
-  button.setAttribute("aria-expanded", "false");
-  sure.append(
-    create("p", { textContent: text }),
-    create("div", { className: "actions" }, go, create("button", { type: "button", className: "button", textContent: "Cancel", onclick: toggle }))
-  );
+  const change = () => (current ? replaceMainKey(id) : revokeKey(id, title));
+  const sure = askFirst(button, { id: `sure-${i}`, text, word: `${word} key`, change });
 
   const lastLink = lastLinkAt ? ["Last link ", day(lastLinkAt), "."] : ["No links yet."];
   // One can be left when an answer got lost, or somebody made it with a stolen key

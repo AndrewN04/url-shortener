@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | [`POST /api/v1/shorten`](#make-a-link) | Yes | Makes a short link |
 | [`GET /<code>`](#open-a-link) | No | Sends the visitor to the long address |
+| [`POST /api/v1/links/revoke`](#end-a-link) | Yes | Ends a link |
 | [`GET /health`](#check-the-database) | No | Says whether the server reaches its database |
 | [`GET /api/v1/keys`](#list-the-keys) | The main key | Lists your keys |
 | [`POST /api/v1/keys`](#make-a-key) | The main key | Makes a key |
@@ -96,9 +97,33 @@ curl -i https://go.example.com/hT7mK2pQx9Rb
 
 The answers 404, 410 and 503 are pages that tell the visitor what happened.
 
-Browsers ask the server on every click, so a revoked link stops for everybody at once. Vercel is the exception: its network keeps a 302, 404 or 410 for up to a day, though never past the end of the link. [Stop a link](./hosting.md#stop-a-link) shows how to clear it.
+Browsers ask the server on every click, so a revoked link stops for everybody at once. Vercel is the exception: its network keeps a 302, 404 or 410 for up to a day, though never past the end of the link. When you [end a link](#end-a-link), the server clears it there too.
 
 A 302 also has the header `X-Robots-Tag: noindex`, which asks search engines to leave the short link out.
+
+## End a link
+
+```bash
+curl https://go.example.com/api/v1/links/revoke \
+  -H "Authorization: Bearer sk_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "hT7mK2pQx9Rb"}'
+```
+
+`code` is the last 12 characters of the short link. The main key can end every link, and every other key only the links that it made. The [extension](../extension/README.md#end-a-link) has a button for this.
+
+The answer is 204 without a body, also for a link that has ended before. You can't bring the link back. Copies from before version 2.2 don't have this address.
+
+The errors 401, 413 and 500 are the same as [for a new link](#errors).
+
+| Status | `error` | Reason |
+| --- | --- | --- |
+| 400 | `Invalid JSON body` | The body isn't JSON |
+| 400 | `Missing required field: code` | `code` is missing, empty or not a string |
+| 403 | `This key made no link with this code` | Another key made the link, or nobody did. Try the main key. |
+| 404 | `No link has this code` | |
+
+A 500 can also mean that Vercel's network didn't answer. Send the request again, because people could still get to the old address.
 
 ## Check the database
 
@@ -106,7 +131,7 @@ A 302 also has the header `X-Robots-Tag: noindex`, which asks search engines to 
 
 ## Manage keys
 
-Only the main key can do this. It's the key that [`API_KEY`](../README.md#configuration) stands for, or the one that [replaced it](./hosting.md#change-the-key). Every other key can only make links. The [extension](../extension/README.md#manage-your-keys) has buttons for all of this.
+Only the main key can do this. It's the key that [`API_KEY`](../README.md#configuration) stands for, or the one that [replaced it](./hosting.md#change-the-key). Every other key can only make links and end its own. The [extension](../extension/README.md#manage-your-keys) has buttons for all of this.
 
 ### List the keys
 
@@ -149,7 +174,7 @@ curl https://go.example.com/api/v1/keys \
   -d '{"name": "my laptop"}'
 ```
 
-The name has 1 to 60 characters. To make another main key, send `{"main": true}` and no name. The answer has the status 201, and it's the only one that shows the key:
+The name has 1 to 60 characters. To make another main key, send `{"main": true}` and no name. A server can have 100 keys that work, and 100 main keys. The answer has the status 201, and it's the only one that shows the key:
 
 ```json
 {
@@ -177,7 +202,7 @@ The setup of the extension sends this request before it sends its key. Until you
 curl "https://go.example.com/api/v1/keys/proof?nonce=$(openssl rand -hex 32)"
 ```
 
-`nonce` has 64 characters from 0-9 and a-f. Use new random ones each time. The answer has one proof for each main key, also for those that have ended:
+`nonce` has 64 characters from 0-9 and a-f. Use new random ones each time. The answer has one proof for each main key, also for those that have ended. It has at most 20: first the keys that work, then those that ended last.
 
 ```json
 {
@@ -200,6 +225,7 @@ The errors 401, 413 and 500 are the same as [for a link](#errors).
 | 400 | `nonce must have 64 characters from 0-9 and a-f` | |
 | 403 | `Only the main key can manage keys` | The key works, but only for links |
 | 404 | `No key has this ID` | |
+| 409 | `The server already has 100 keys, so revoke one first` | For a main key, it says `100 main keys` |
 | 429 | `Rate limit exceeded` | The server makes at most 10 keys in any 60 seconds. Wait as long as `Retry-After` says. |
 
 ## Other requests
