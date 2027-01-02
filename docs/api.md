@@ -8,6 +8,7 @@
 | [`GET /api/v1/keys`](#list-the-keys) | The main key | Lists your keys |
 | [`POST /api/v1/keys`](#make-a-key) | The main key | Makes a key |
 | [`POST /api/v1/keys/revoke`](#revoke-a-key) | The main key | Ends a key |
+| [`GET /api/v1/keys/proof`](#prove-a-key) | No | Shows that the server knows a main key |
 
 In the examples, `https://go.example.com` is the address of your copy.
 
@@ -105,7 +106,7 @@ A 302 also has the header `X-Robots-Tag: noindex`, which asks search engines to 
 
 ## Manage keys
 
-Only the main key can do this. It's the key in [`API_KEY`](../README.md#configuration), or the one that [replaced it](./hosting.md#change-the-key). Every other key can only make links. The [extension](../extension/README.md#manage-your-keys) has buttons for all of this.
+Only the main key can do this. It's the key that [`API_KEY`](../README.md#configuration) stands for, or the one that [replaced it](./hosting.md#change-the-key). Every other key can only make links. The [extension](../extension/README.md#manage-your-keys) has buttons for all of this.
 
 ### List the keys
 
@@ -168,6 +169,24 @@ curl https://go.example.com/api/v1/keys/revoke \
 
 The answer is 204 without a body, also for a key that was revoked before. The key stops working right away, and its links stay. A key can't revoke itself. To replace the main key, make a new main key and revoke the old one with it.
 
+### Prove a key
+
+The setup of the extension sends this request before it sends its key. Until your new server is there, a stranger could take its address, and would then get the key. Only a server that has the check code of the key can give the right answer.
+
+```bash
+curl "https://go.example.com/api/v1/keys/proof?nonce=$(openssl rand -hex 32)"
+```
+
+`nonce` has 64 characters from 0-9 and a-f. Use new random ones each time. The answer has one proof for each main key, also for those that have ended:
+
+```json
+{
+  "proofs": ["9517ab4f9d7f0768cb698adf02a03d33ceb9c7e51704ad4a4d56b6c2817edbea"]
+}
+```
+
+A proof is an HMAC-SHA256. Its secret is the check code without `sha256:`, as text. Its text is the nonce, a space and the host, for example `go.example.com`. So a proof is good for one question and one address, and nobody can find the key or the check code from it. If you use [a web server of your own](./hosting.md#use-a-web-server-that-you-already-have), it has to send your domain as `Host`, and not the name that a visitor asks for.
+
 ### Errors about keys
 
 The errors 401, 413 and 500 are the same as [for a link](#errors).
@@ -178,6 +197,7 @@ The errors 401, 413 and 500 are the same as [for a link](#errors).
 | 400 | `Name must have 1 to 60 characters, and "API_KEY" is taken` | The name is missing, too long, or contains a line break |
 | 400 | `Missing required field: id` | |
 | 400 | `A key cannot revoke itself` | |
+| 400 | `nonce must have 64 characters from 0-9 and a-f` | |
 | 403 | `Only the main key can manage keys` | The key works, but only for links |
 | 404 | `No key has this ID` | |
 | 429 | `Rate limit exceeded` | The server makes at most 10 keys in any 60 seconds. Wait as long as `Retry-After` says. |

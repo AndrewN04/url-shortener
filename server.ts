@@ -5,14 +5,14 @@
 import { contactPage } from "./app/contact.ts";
 import { health } from "./app/health.ts";
 import { homePage } from "./app/home.ts";
-import { createKey, listKeys, revokeKey } from "./app/keys.ts";
+import { createKey, listKeys, proveKey, revokeKey } from "./app/keys.ts";
 import { followLink } from "./app/link.ts";
 import { privacyPage } from "./app/privacy.ts";
 import { shorten } from "./app/shorten.ts";
 import { API_HEADERS, SECURITY_HEADERS } from "./lib/headers.ts";
 import { linkProblemPage } from "./lib/link-page.ts";
 
-/** The methods of each address of the API */
+/** The methods of each address that takes more than a GET */
 const API: Record<string, string> = {
   "/api/v1/shorten": "POST, OPTIONS",
   "/api/v1/keys": "GET, HEAD, POST, OPTIONS",
@@ -39,6 +39,8 @@ function answer(request: Request, path: string): Response | Promise<Response> {
       return createKey(request);
     case "POST /api/v1/keys/revoke":
       return revokeKey(request);
+    case "GET /api/v1/keys/proof":
+      return proveKey(request);
   }
 
   const methods = API[path];

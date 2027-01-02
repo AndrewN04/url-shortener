@@ -35,8 +35,8 @@ export const FORM_POLICY = {
   ),
 };
 
-// The extension calls the API from its own origin. Every request needs an API key and there
-// are no cookies, so a website that calls the API can do no more than any other client.
+// The extension calls the API from its own origin. A request needs an API key or gets no secret, and
+// there are no cookies, so a website that calls the API can do no more than any other client.
 export const API_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST",

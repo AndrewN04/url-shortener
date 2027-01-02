@@ -5,11 +5,13 @@
 
 import postgres from "postgres";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hashApiKey } from "@/lib/crypto";
+import { hashApiKey, hashesOf } from "@/lib/crypto";
+import { checkCode } from "../extension/chrome/core.js";
 import { migrations } from "@/lib/migrations";
 import server from "@/server";
 import { breakDatabase, insert, queries, resetDatabase, rows } from "./fake-postgres";
 
+const PEPPER = "a secret of an old server";
 const argv = process.argv;
 let output = "";
 
@@ -36,6 +38,7 @@ describe("scripts", () => {
         process.argv = argv;
         process.exitCode = undefined;
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
     });
 
     describe("create-api-key", () => {
@@ -82,7 +85,8 @@ describe("scripts", () => {
             expect(rows("api_keys")[0]!.revoked_at).not.toBeNull();
         });
 
-        it("should be revoked by the key itself, which a leak shows in place of the ID", async () => {
+        it.each(["", PEPPER])("should be revoked by the key itself, which a leak shows in place of the ID, when API_KEY_PEPPER is %j", async (pepper) => {
+            vi.stubEnv("API_KEY_PEPPER", pepper);
             const leaked = `sk_${"ab".repeat(32)}`;
             insert("api_keys", { key_id: "key-3", key_hash: hashApiKey(leaked), note: "old laptop" });
             await run("revoke-api-key", [leaked], "revoked successfully");
@@ -91,6 +95,15 @@ describe("scripts", () => {
             expect(output).not.toContain(leaked);
             await run("revoke-api-key", [leaked], "already revoked");
             expect(output).not.toContain(leaked);
+        });
+
+        it("should be revoked by the key itself when the database has it from its check code", async () => {
+            vi.stubEnv("API_KEY_PEPPER", PEPPER);
+            const leaked = `sk_${"ab".repeat(32)}`;
+            insert("api_keys", { key_id: "key-3", key_hash: (await checkCode(leaked)).slice(7), note: "API_KEY" });
+            await run("revoke-api-key", [leaked], "revoked successfully");
+            expect(output).toContain("key-3");
+            await run("revoke-api-key", [leaked], "already revoked");
         });
 
         it("should not print a key that the database does not know", async () => {
@@ -219,9 +232,9 @@ describe("scripts", () => {
         const keys = () => rows("api_keys").map((row) => [row.key_hash, row.note, row.revoked_at === null]);
 
         beforeEach(() => resetDatabase({ tables: false }));
-        afterEach(() => vi.unstubAllEnvs());
 
-        it("should make the tables and save the key, once", async () => {
+        it.each(["", PEPPER])("should make the tables and save the key, once, when API_KEY_PEPPER is %j", async (pepper) => {
+            vi.stubEnv("API_KEY_PEPPER", pepper);
             vi.stubEnv("API_KEY", ` ${KEY}\n`); // pasted with the space around it
             await run("setup", [], "works");
             expect(output).toContain(`Applied ${migrations.length} migration`);
@@ -287,6 +300,65 @@ describe("scripts", () => {
             ]);
         });
 
+        // The hashes decide which of the two rows the database gives first, so each one gets both roles
+        it.each([0, 1])("should change nothing for a key that is there twice, by hand with a pepper and from its check code (%i)", async (i) => {
+            vi.stubEnv("API_KEY_PEPPER", PEPPER);
+            vi.stubEnv("API_KEY", OTHER_KEY);
+            await run("setup", [], "works");
+            const hashes = hashesOf(KEY);
+            insert("api_keys", { key_id: "main", key_hash: hashes[i]!, note: "API_KEY" });
+            insert("api_keys", { key_id: "by-hand", key_hash: hashes[1 - i]!, note: "laptop" });
+            vi.stubEnv("API_KEY", KEY);
+            let before = rows("api_keys");
+            await run("setup", [], "works");
+            expect(rows("api_keys")).toEqual(before);
+
+            await run("revoke-api-key", ["by-hand"], "revoked successfully");
+            before = rows("api_keys");
+            await run("setup", [], "stays revoked");
+            expect(rows("api_keys")).toEqual(before);
+        });
+
+        describe("with the check code of a key that the extension made", () => {
+            const list = async () => {
+                const headers = { authorization: `Bearer ${KEY}` };
+                const response = await server.fetch(new Request("https://go.example.com/api/v1/keys", { headers }));
+                return response.status === 200 ? ((await response.json()) as { keys: object[] }).keys : response.status;
+            };
+
+            // go.a04.dev has keys that were made with a pepper, and a check code never has one
+            it.each(["", PEPPER])("should make that key the main key when API_KEY_PEPPER is %j", async (pepper) => {
+                vi.stubEnv("API_KEY_PEPPER", pepper);
+                vi.stubEnv("API_KEY", ` ${await checkCode(KEY)}\n`);
+                await run("setup", [], "works");
+                expect(await list()).toMatchObject([{ main: true, current: true }]);
+
+                await run("setup", [], "works");
+                expect(await list()).toHaveLength(1);
+            });
+
+            it("should change nothing when the settings get the key itself later", async () => {
+                vi.stubEnv("API_KEY_PEPPER", PEPPER);
+                vi.stubEnv("API_KEY", await checkCode(KEY));
+                await run("setup", [], "works");
+                const before = rows("api_keys");
+                vi.stubEnv("API_KEY", KEY);
+                await run("setup", [], "works");
+                expect(rows("api_keys")).toEqual(before);
+            });
+
+            it("should end the main key before it", async () => {
+                vi.stubEnv("API_KEY", OTHER_KEY);
+                await run("setup", [], "works");
+                vi.stubEnv("API_KEY", await checkCode(KEY));
+                await run("setup", [], "works");
+                expect(keys()).toEqual([
+                    [hashApiKey(OTHER_KEY), "API_KEY", false],
+                    [hashApiKey(KEY), "API_KEY", true],
+                ]);
+            });
+        });
+
         it.each([
             ["without a key", {}],
             ["in a preview", { API_KEY: KEY, VERCEL_ENV: "preview" }],
@@ -297,7 +369,7 @@ describe("scripts", () => {
             expect(queries).toEqual([]);
         });
 
-        it.each(["sk_123", "a password", KEY.toUpperCase(), `${KEY}0`])("should stop the deploy for the key %j", async (key) => {
+        it.each(["sk_123", "a password", KEY.toUpperCase(), `${KEY}0`, "sha256:123", KEY.slice(3)])("should stop the deploy for the key %j", async (key) => {
             vi.stubEnv("API_KEY", key);
             await run("setup", [], "API_KEY has to be sk_");
             expect(process.exitCode).toBe(1);

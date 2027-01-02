@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import {
     generateApiKey,
     hashApiKey,
+    hashesOf,
     generateShortCode,
 } from "@/lib/crypto";
 
@@ -26,6 +27,11 @@ describe("crypto utilities", () => {
             expect(hashApiKey("what do ya want for nothing?")).toBe(
                 "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
             );
+        });
+
+        it("should be the first of the two in hashesOf. The second one has no pepper, as in a check code", () => {
+            vi.stubEnv("API_KEY_PEPPER", "Jefe");
+            expect(hashesOf("abc")).toEqual([hashApiKey("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"]);
         });
     });
 

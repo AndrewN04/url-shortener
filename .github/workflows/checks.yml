@@ -42,9 +42,12 @@ jobs:
           grep "docs/hosting.md" message
       - name: It starts, also when two of them prepare the empty database at once
         run: |
+          # The app gets only the check code of the key, as from the extension. The next step uses the key itself
+          key=sk_$(openssl rand -hex 32)
           {
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
-            echo "API_KEY=sk_$(openssl rand -hex 32)"
+            echo "API_KEY=sha256:$(echo -n "$key" | sha256sum | head --bytes=64)"
+            echo "KEY=$key"
             echo "DOMAIN=localhost"
             echo "COMPOSE_PROFILES=https"
           } > .env
@@ -62,7 +65,7 @@ jobs:
           . ./.env
           answer() { curl --silent --insecure --output /dev/null --write-out "%{http_code} %{redirect_url}" "$link"; }
           link=$(curl --silent --insecure --retry 5 --retry-all-errors https://localhost/api/v1/shorten \
-            --header "Authorization: Bearer $API_KEY" --data '{"url":"https://example.com/"}' | jq --raw-output .shortUrl)
+            --header "Authorization: Bearer $KEY" --data '{"url":"https://example.com/"}' | jq --raw-output .shortUrl)
           echo "$link" | grep --extended-regexp "^https://localhost/[a-zA-Z0-9]{12}$"
           test "$(answer)" = "302 https://example.com/"
           docker compose exec -T db pg_dump -U postgres --format=custom > links.backup

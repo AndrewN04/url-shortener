@@ -7,11 +7,13 @@
  *     { "id": "...", "key": "sk_..." }   (the only time that anybody sees the key)
  *   POST /api/v1/keys/revoke   { "id": "..." }
  *     (not DELETE: a browser sends one without a Content-Length, and vercel.json refuses that)
+ *   GET  /api/v1/keys/proof?nonce=...   (without a key)
+ *     { "proofs": ["..."] }
  */
 
 import { describeError, getDb, INTEGER, TEXT, TIMESTAMPTZ, UUID, type Sql } from "../lib/db.ts";
 import { config } from "../lib/config.ts";
-import { generateApiKey, hashApiKey } from "../lib/crypto.ts";
+import { generateApiKey, hashApiKey, proofOf } from "../lib/crypto.ts";
 import { authenticateRequest, errorResponse, MAIN_KEY, readJson, unauthorizedResponse } from "../lib/auth.ts";
 
 interface KeyRecord {
@@ -58,6 +60,24 @@ export const listKeys = (request: Request) =>
     }));
     return Response.json({ keys });
   });
+
+/**
+ * While a new server is not there yet, a stranger can take its address. So the setup of the extension asks for this before
+ * it sends its key: only a server that has the check code of the key can answer.
+ */
+export async function proveKey(request: Request): Promise<Response> {
+  const nonce = new URL(request.url).searchParams.get("nonce") ?? "";
+  if (!/^[0-9a-f]{64}$/.test(nonce)) return errorResponse("nonce must have 64 characters from 0-9 and a-f");
+  try {
+    const sql = getDb();
+    const keys = await sql<{ key_hash: string }[]>`SELECT key_hash FROM api_keys WHERE note = ${sql.typed(MAIN_KEY, TEXT)}`;
+    const host = request.headers.get("host") ?? "";
+    return Response.json({ proofs: keys.map(({ key_hash }) => proofOf(key_hash, nonce, host)) });
+  } catch (error) {
+    console.error("Proving the key failed:", describeError(error));
+    return errorResponse("Internal server error", 500);
+  }
+}
 
 export const createKey = (request: Request) =>
   asMainKey(request, async (sql, keyId) => {
