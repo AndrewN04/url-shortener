@@ -32,6 +32,13 @@ const runOn = (host: string | undefined, formKey?: string) => {
 };
 afterEach(() => void vi.unstubAllEnvs());
 
+it("should name the first picture of the demo early, as the style sheet has it", async () => {
+  runOn("go.a04.dev");
+  const early = [...(await homePage().text()).matchAll(/<link rel="preload" href="([^"]+)" as="image" media="([^"]+)">/g)].map(([, file, media]) => [file, media]);
+  const css = readFileSync("public/site.css", "utf8");
+  expect(early).toEqual([[/url\((\/demo\/tall[^)]+)\)/.exec(css)![1], "not all and (min-width: 62.5em)"], [/url\((\/demo\/wide[^)]+)\)/.exec(css)![1], "(min-width: 62.5em)"]]);
+});
+
 describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s", (host) => {
   beforeEach(() => runOn(host, "key-of-the-form"));
 
