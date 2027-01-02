@@ -70,7 +70,7 @@ describe("the two folders", () => {
       ["consent", '<button type="submit" id="save" class="button filled" aria-describedby="consent">Save</button>'],
       ["consent", 'aria-describedby="no-key-text consent">I have no key</button>'],
     ]) {
-      const at = html.search(new RegExp(`<p id="${text}" class="consent">To make links, .*the addresses that you shorten, your key and your IP address.*only if you agree\\.</p>`));
+      const at = html.search(new RegExp(`<p id="${text}" class="consent">To make links, .*the addresses that you shorten, your key and your IP address\\..* the end of each link and the names of your keys\\..* copies your server and key to your other devices\\. .*only if you agree\\.</p>`));
       expect(at, text).toBeGreaterThan(0);
       expect(html.indexOf(button!), button).toBeGreaterThan(at);
     }

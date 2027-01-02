@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contactPage } from "@/app/contact";
 import { homePage } from "@/app/home";
 import { privacyPage } from "@/app/privacy";
-import { REPO_URL } from "@/lib/html";
+import { CHROME_STORE_URL, REPO_URL } from "@/lib/html";
 import { linkProblemPage } from "@/lib/link-page";
 
 /** The text of a page as a reader sees it. */
@@ -31,6 +31,43 @@ const runOn = (host: string | undefined, formKey?: string) => {
   vi.stubEnv("WEB3FORMS_ACCESS_KEY", formKey);
 };
 afterEach(() => void vi.unstubAllEnvs());
+
+it("should name the first picture of the demo early, as the style sheet has it", async () => {
+  runOn("go.a04.dev");
+  const early = [...(await homePage().text()).matchAll(/<link rel="preload" href="([^"]+)" as="image" media="([^"]+)">/g)].map(([, file, media]) => [file, media]);
+  const css = readFileSync("public/site.css", "utf8");
+  expect(early).toEqual([[/url\((\/demo\/tall[^)]+)\)/.exec(css)![1], "not all and (min-width: 62.5em)"], [/url\((\/demo\/wide[^)]+)\)/.exec(css)![1], "(min-width: 62.5em)"]]);
+});
+
+it.each([
+  ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:157.0) Gecko/20100101 Firefox/157.0", "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/"],
+  ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0", CHROME_STORE_URL],
+])("should lead to the store of the browser %s", async (userAgent, store) => {
+  runOn("go.a04.dev");
+  const html = await homePage().text();
+  const links = [...html.matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => ({ href: href! }));
+  const find = (selector: string) => links.filter(({ href }) => href.startsWith(/\^="([^"]+)"/.exec(selector)![1]!));
+  const stores = links.filter(({ href }) => href === CHROME_STORE_URL);
+  runInNewContext(readFileSync("public/site.js", "utf8"), { navigator: { userAgent }, document: { querySelector: () => null, querySelectorAll: find } });
+  expect(stores.map(({ href }) => href)).toEqual([store, store, store, store]); // two buttons, the header and the footer
+});
+
+it("should say that a new key is copied, and not read the key aloud", async () => {
+  runOn("go.a04.dev");
+  expect(await homePage().text()).toMatch(/make-key"[^>]*>[^<]*<\/button>\s*<output[^>]* aria-live="off"><\/output>\s*<p class="unseen" role="status"><\/p>/);
+  expect(readFileSync("public/site.js", "utf8")).toContain('status.textContent = "Key copied."');
+});
+
+it.each(["public/site.css", "extension/chrome/styles.css"])("should draw each underline through, also below g, p and y, in %s", (file) => {
+  const underlined = [...readFileSync(file, "utf8").matchAll(/\{([^{}]*text-underline-offset[^{}]*)\}/g)].map(([, style]) => style);
+  expect(underlined).not.toEqual([]);
+  for (const style of underlined) expect(style).toContain("text-decoration-skip-ink: none");
+});
+
+it("should keep everything that carries a length, and the handle of the tape, in high contrast", () => {
+  const [, kept] = /@media \(forced-colors: active\) \{\s*([^{]+)\{/.exec(readFileSync("public/site.css", "utf8"))!;
+  expect(kept!.trim().split(", ")).toEqual([".blade", ".seconds", ".measured", ".times", ".grip"]);
+});
 
 describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s", (host) => {
   beforeEach(() => runOn(host, "key-of-the-form"));
@@ -232,7 +269,7 @@ describe("the contact form", () => {
     runOn("go.a04.dev", "key-of-the-form");
     const policy = await textOf(privacyPage());
     const receivers = ["Vercel runs this site", "Neon, a part of Databricks", "Web3Forms, a company in India", "CleanTalk and Akismet", "The company that runs my mailbox"];
-    for (const part of ["the IP address with its city and country", ...receivers, "Limited Use"]) expect(policy).toContain(part);
+    for (const part of ["the IP address with its city and country", ...receivers, "Limited Use", "30 days after", "It can bring back what I delete there", "may use your project to train AI", "copies the first two to your other devices"]) expect(policy).toContain(part);
     expect(await textOf(homePage())).toContain("free for personal use");
     for (const get of Object.values(pages)) expect(await get().text()).toContain('<meta name="robots" content="noindex'); // the site is private
   });
@@ -301,7 +338,7 @@ describe("the contact form", () => {
         }
       },
       matchMedia: () => ({ matches: false }),
-      document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
+      navigator: { userAgent: "" }, document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
     });
     const counts = [count.textContent];
     elements.message.value = "Hello";
@@ -380,7 +417,7 @@ describe("the page for a link that leads nowhere", () => {
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       Date,
       matchMedia: () => ({ matches: false }),
-      document: { createElement, querySelector: (name: string) => (name === "time" ? time : null) },
+      navigator: { userAgent: "" }, document: { createElement, querySelector: (name: string) => (name === "time" ? time : null) },
     });
     expect(line).toBe(words);
   });

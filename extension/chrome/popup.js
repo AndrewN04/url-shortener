@@ -174,8 +174,8 @@ function makeSlider(ruler) {
     ruler.classList.remove("dragged");
     if (isDragged) showTime();
   };
-  // The click at the end of a drag must not choose the label under the pointer
-  ruler.addEventListener("click", (event) => isDragged && event.preventDefault(), true);
+  // The click at the end of a drag must not choose the label under the pointer. An arrow key sends a click too, with detail 0
+  ruler.addEventListener("click", (event) => isDragged && event.detail > 0 && event.preventDefault(), true);
 }
 
 /** The chosen time as the server wants it: the `ttl`, or the `problem` with a custom time. */
@@ -258,6 +258,7 @@ async function shorten() {
     $("slow").hidden = false;
     announce($("slow").textContent);
   }, SLOW_MS);
+  const askedAt = Date.now();
   const { link, problem } = await ask(await loadSettings(), "shorten", { url: address.url, ttl: time.ttl }, readAnswer);
   clearTimeout(slow);
 
@@ -271,7 +272,9 @@ async function shorten() {
     return;
   }
 
-  const made = { ...link, originalUrl: address.url, createdAt: new Date().toISOString() };
+  // The end by the clock of this computer: one that is ahead would call the new link ended
+  const expiresAt = link.expiresAt && time.ttl !== NEVER ? new Date(askedAt + time.ttl * 1000).toISOString() : link.expiresAt;
+  const made = { ...link, expiresAt, originalUrl: address.url, createdAt: new Date(askedAt).toISOString() };
   const isCopied = copyText(made.shortUrl);
   void remember(made);
   await snap(start, made.shortUrl);

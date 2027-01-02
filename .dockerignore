@@ -9,3 +9,5 @@
 !server.ts
 !LICENSE
 **/*.test.ts
+# Only go.a04.dev shows the film
+public/demo

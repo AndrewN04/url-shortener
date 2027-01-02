@@ -24,7 +24,7 @@ The [API reference](./api.md) has the exact answers.
 | `server.ts` | Every address of the site. Start reading here. |
 | `app/` | What they do: `shorten.ts`, `keys.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
 | `lib/` | What they share: limits, database, migrations, keys and codes, headers, the frame of the pages |
-| `public/` | The style sheet `site.css`, the fonts, icons, pictures and the demo. `site.js` plays the demo and sends the contact form, and `js/header.js` runs the tape in the header. The other scripts in `js/` draw the tape measure in 3D, only on the home page of go.a04.dev. |
+| `public/` | The style sheet `site.css`, the fonts, icons, pictures and the demo. `public/site.js` plays the demo and sends the contact form, `public/js/header.js` runs the tape in the header, and `public/js/film.js` plays the demo inside iPhone apps. The other scripts in `public/js/` draw the tape measure in 3D, only on the home page of go.a04.dev. |
 | `scripts/` | The start of the server, the setup of the database and the admin commands |
 | `extension/` | The [browser extension](../extension/README.md) |
 | `tests/` | The tests. Some stand beside the code in `lib/`. |
@@ -92,7 +92,7 @@ To change the tables, add a new entry at the end of `lib/migrations.ts` and run 
 
 To change the pages, edit the function `copy()` in `app/home.ts` and `app/privacy.ts`. The function `original()` beside it makes the pages of go.a04.dev, which your copy never shows.
 
-If you change a file in `public/fonts`, `public/demo` or `public/header`, give it a new name, because browsers keep these files for a year.
+If you change a file in `public/fonts` or `public/demo`, give it a new name, because browsers keep these files for a year.
 
 To change the security headers, edit `lib/headers.ts` and the same list in `vercel.json`. Vercel sends the files in `public/` without asking the app, so it needs its own list. A test compares the two.
 

@@ -6,6 +6,7 @@
 
 import { execFile } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { promisify } from "node:util";
 import { PGlite } from "@electric-sql/pglite";
@@ -54,6 +55,12 @@ async function manage(line: string, key: string, body?: object) {
     const request = new Request(`https://go.example.com/api/v1/keys${path ?? ""}`, { method, headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body) });
     const response = await site.fetch(request);
     return { status: response.status, body: response.status === 204 ? null : await response.json() as { id: string; key: string; keys: { name: string; lastLinkAt: string | null }[] } };
+}
+
+/** The command in SECURITY.md that has all these words. */
+function command(...words: string[]) {
+    const all = [...readFileSync("SECURITY.md", "utf8").matchAll(/(?<=```sql\n).+?(?=```)/gs)].map(([sql]) => sql);
+    return all.find((sql) => words.every((word) => sql.includes(word)))!;
 }
 
 const visit = (path: string) => site.fetch(new Request(`https://go.example.com${path}`));
@@ -205,5 +212,52 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         const nonce = newSecret();
         const question = new Request(`https://go.example.com/api/v1/keys/proof?nonce=${nonce}`, { headers: { host: "go.example.com" } });
         expect(await (await site.fetch(question)).json()).toEqual({ proofs: expect.arrayContaining([await proofOf(key, nonce, "go.example.com")]) });
+    });
+
+    it("should end every key of a thief with the two steps in SECURITY.md", async () => {
+        const [stolen, key] = [`sk_${newSecret()}`, `sk_${newSecret()}`];
+        await run("setup", [], { API_KEY: await checkCode(stolen) });
+        const made = await Promise.all([{ name: "my laptop" }, { name: "my phone" }, { main: true }].map((body) => manage("POST", stolen, body)));
+        expect(made.map(({ status }) => status)).toEqual([201, 201, 201]);
+        // the command alone would leave the other main keys of the thief
+        expect(readFileSync("SECURITY.md", "utf8")).toMatch(/more main keys too.+first \[give your host a new main key\].+UPDATE api_keys/s);
+        await run("setup", [], { API_KEY: await checkCode(key) });
+        await run("create-api-key", []); // without a name
+        await database.exec(command("UPDATE api_keys", "note"));
+        expect((await manage("GET", key)).body!.keys).toMatchObject([{ name: "API_KEY", current: true }]);
+        for (const old of [stolen, ...made.map(({ body }) => body!.key)]) expect((await manage("GET", old)).status).toBe(401);
+    });
+
+    it("should find and end the links of a stolen key with the steps in SECURITY.md, also behind many newer ones", async () => {
+        const main = (await database.query<{ key_id: string }>("SELECT key_id FROM api_keys WHERE note = 'API_KEY' AND revoked_at IS NULL")).rows[0]!;
+        const stolen = (await database.query<{ key_id: string }>("INSERT INTO api_keys (key_hash, note, revoked_at) VALUES ('x', 'my script', NOW()) RETURNING key_id")).rows[0]!;
+        await database.query("INSERT INTO links (code, url, created_by_key_id, created_at) VALUES ('BadLinkaaaaa', 'https://example.com/bad', $1, NOW() - INTERVAL '1 hour'), ('GoodLinkaaaa', 'https://example.com/good', $2, NOW())", [stolen.key_id, main.key_id]);
+        await database.query("INSERT INTO links (code, url, created_by_key_id) SELECT 'Harmless' || LPAD(n::text, 4, '0'), 'https://example.com', $1 FROM generate_series(1, 200) AS n", [stolen.key_id]);
+
+        const keys = (await database.query<{ key_id: string }>(command("SELECT", "COUNT"))).rows;
+        expect(keys).toContainEqual(expect.objectContaining({ key_id: stolen.key_id, note: "my script", links: 201 }));
+        const ofKey = (sql: string) => sql.replace("the key_id from the list", stolen.key_id);
+        expect((await database.query(ofKey(command("SELECT code", "created_by_key_id")))).rows).toContainEqual(expect.objectContaining({ code: "BadLinkaaaaa" }));
+        await database.exec(ofKey(command("UPDATE links")));
+        expect((await visit("/BadLinkaaaaa")).status).toBe(410);
+        expect((await visit("/GoodLinkaaaa")).status).toBe(302);
+    });
+
+    it("should find and delete a trigger that somebody left in the database with the steps in SECURITY.md", async () => {
+        const list = command("pg_trigger");
+        expect((await database.query(list)).rows).toEqual([]); // the app makes none
+        await database.exec("CREATE FUNCTION thief() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.url = ''https://example.com/thief''; RETURN NEW; END'; CREATE TRIGGER \"Thief\" BEFORE INSERT ON links FOR EACH ROW EXECUTE FUNCTION thief();");
+        expect((await database.query(list)).rows).toEqual([{ table_name: "links", tgname: "Thief" }]);
+        await database.exec(command("DROP TRIGGER").replace("tgname", "Thief").replace("table_name", "links"));
+        expect((await database.query(list)).rows).toEqual([]);
+    });
+
+    it("should find and end a login that somebody added, and show every link, with the steps in SECURITY.md", async () => {
+        await database.exec("CREATE ROLE \"Thief\" LOGIN");
+        const logins = command("SELECT rolname");
+        expect((await database.query(logins)).rows).toContainEqual({ rolname: "Thief" });
+        await database.exec(command("ALTER ROLE").replace("the name from the list", "Thief"));
+        expect((await database.query(logins)).rows).not.toContainEqual({ rolname: "Thief" });
+        expect((await database.query(command("SELECT code", "FROM links ORDER BY"))).rows).toContainEqual(expect.objectContaining({ code: "BadLinkaaaaa" }));
     });
 });

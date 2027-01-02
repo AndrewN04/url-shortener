@@ -1,5 +1,6 @@
 /**
- * The privacy policy of go.a04.dev and of the browser extension. The Chrome Web Store links to it.
+ * The privacy policy of go.a04.dev and of the browser extension. The Chrome Web Store links to it,
+ * and addons.mozilla.org has a copy of its text.
  * When the code stores, sends or deletes something else than before, change this page with it.
  */
 import { config } from "../lib/config.ts";
@@ -44,11 +45,11 @@ ${kept({
 <section class="text">
 <h2>The browser extension</h2>
 <p>It reads the address of a page or a link only when you open the extension there or pick it in the right-click menu. It reads nothing else on the page, and not your history.</p>
-<p>“Shorten link” sends that address, the time that you chose and your API key to the server in the settings: go.a04.dev, or your own. This server also gets your key when you open the settings, or save or change a key there. For a new key, it gets the name that you choose. Like every website, it sees your IP address.</p>
+<p>“Shorten link” sends that address, the time that you chose and your API key to the server in the settings: go.a04.dev, or your own. This server also gets your key when you open the settings, or save or change a key there. For a new key, it gets the name that you choose. Like every website, it sees your IP address and the name and version of your browser.</p>
 <p>“Create my server” makes a key and opens a page of Vercel, the company that runs your new server. This page gets a name for the server, the check code of the key and, like every website, your IP address. It does not get the key, and nobody can find the key from the check code. “I have no key” makes a key in the same way, for a server that you have already. Then you give the check code to your host yourself.</p>
-<p>Until your server is ready, the extension asks it every few seconds, at each address that you used for it. Your key goes there only after the server has shown that it has the check code. Vercel runs your server, so it can see everything that your server gets. Neon keeps its database. Both do it under their own terms, and I see nothing of it.</p>
+<p>Until your server is ready, the extension asks it every few seconds, at each address that you used for it. Your key goes there only after the server has shown that it has the check code. “Keep my key” asks a new address for the same proof first. Vercel runs your server, so it can see everything that your server gets. Neon keeps its database. Both do it under their own terms, and I see nothing of it. On its free plan, Vercel may use your project to train AI until you choose Opt-Out there, under Team Settings, Data Preferences.</p>
 <p>The extension sends nothing to anybody else, and it does not run in private windows.</p>
-<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. During the setup, it saves each address that it asks. A link that has ended leaves the list the next time you open the list or make a link. With sync on, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices, but only after the setup. To delete all three, remove the extension. The links themselves stay on the server.</p>
+<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. During the setup, it also saves the new key, the name of the server and each address that it asks. A link that has ended leaves the list the next time you open the list or make a link. With sync on, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices, but only after the setup. To delete all three, remove the extension. The links themselves stay on the server.</p>
 <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 </section>
 
@@ -72,7 +73,7 @@ ${
 <section class="text">
 <h2>Other copies, and changes</h2>
 <p>Anybody can run a copy of this site. I cannot see those copies, so ask whoever runs them.</p>
-<p>I last changed this page on January 1, 2027. The <a href="${REPO_URL}/commits/main/app">earlier versions</a> are public.</p>
+<p>I last changed this page on January 2, 2027. The <a href="${REPO_URL}/commits/main/app">earlier versions</a> are public.</p>
 </section>
 `,
   });

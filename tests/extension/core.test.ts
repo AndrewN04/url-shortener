@@ -34,6 +34,13 @@ describe("expiry choices", () => {
   const now = Date.parse("2027-01-01T00:00:00Z");
   const tooLong = 'That is too long. Choose "No end" instead.';
 
+  it("gives each choice the time that its name says", () => {
+    for (const { label, seconds } of PRESETS) {
+      const [number, unit] = label.split(" ");
+      expect([label, seconds]).toEqual([label, (Number(number) * (unit!.startsWith("hour") ? HOUR : DAY)) / 1000]);
+    }
+  });
+
   it("has one default, and it has an end", () => {
     expect(PRESETS.filter((preset) => preset.isDefault)).toEqual([{ label: "7 days", seconds: 7 * 86_400, isDefault: true }]);
   });
@@ -53,6 +60,7 @@ describe("expiry choices", () => {
     ["", "days", "Enter a whole number."],
     ["1.5", "hours", "Enter a whole number."],
     ["1.000", "days", "Enter a whole number."], // a thousand in many languages, and 1 for Number()
+    ["1e-1", "hours", "Enter a whole number."], // six minutes for Number()
     ["0", "hours", "The shortest time is 1 minute."],
     ["-3", "days", "The shortest time is 1 minute."],
     ["8000", "years", tooLong],

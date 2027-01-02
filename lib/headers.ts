@@ -25,7 +25,7 @@ export const SECURITY_HEADERS = {
 
 export const FORM_HOST = "https://api.web3forms.com";
 /**
- * The contact page sends its form there. No other page may send anything.
+ * The contact page sends its form there. No other page may send anything to another site.
  * Without JavaScript, the browser then goes on to a page of web3forms.com, and Chrome asks this policy for that too.
  */
 export const FORM_POLICY = {

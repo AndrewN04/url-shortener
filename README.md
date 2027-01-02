@@ -79,11 +79,11 @@ To change something, go on with [How it works](./docs/architecture.md#change-the
 
 ### Anywhere else
 
-There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host](./docs/hosting.md#any-other-host) that runs Node.js 24 or Docker.
+There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host](./docs/hosting.md#any-other-host) that runs Node.js 24.12 or newer, or Docker.
 
 ## Browser extension
 
-The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox. Version 2.0 or newer makes the links on your own copy, and version 2.1 or newer can also set up that copy. In the settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
+The extension shortens the page you're on, or a link that you right-click, and copies the result. Get it for [Chrome and Edge](https://chromewebstore.google.com/detail/url-shortener-goa04dev/ojghfmbjkmgabjencgeoganicpiehpgh) or for [Firefox](https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/). Version 2.0 or newer makes the links on your own copy, and version 2.1 or newer can also set up that copy. In the settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
 
 ## Configuration
 
@@ -92,9 +92,9 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | The connection string of your Postgres database. [Which one to copy](./docs/databases.md#which-connection-string-to-copy) |
-| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. Or the check code of a new key, which your own extension shows: `sha256:` and 64 such characters. With one of them, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new key here ends the main key before it. |
+| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. Or the check code of a new key, which your own extension shows: `sha256:` and 64 such characters. Don't make up a key yourself, because others could guess it. With one of them, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new key here ends the main key before it. |
 | `DATABASE_CA_CERT` | For some databases | The CA certificate of the database, [if its service signs its own](./docs/databases.md#certificates) |
-| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of each key, unless the key came as a check code. A key works only with the pepper that it was made with, so if you change or remove it, put a new key into `API_KEY` too. A key that came as a check code works with any pepper. |
+| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of each key, unless the key came as a check code. A key works only with the pepper that it was made with, so if you change or remove it, put a new key into `API_KEY` too. A key that came as a check code works with any pepper. Don't enter the check code of a key that you already use, because that ends the key. |
 | `PORT` | No | The port for `npm start` and `npm run dev`. The default is 3000. |
 | `HOST` | No | The address that the server listens on. The default is every address of the machine. |
 

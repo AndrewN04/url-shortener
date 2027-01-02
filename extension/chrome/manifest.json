@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "URL Shortener - go.a04.dev",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Make a short link from the page you are on or from a link you right-click, with a server of your own.",
   "incognito": "not_allowed",
   "minimum_chrome_version": "99",

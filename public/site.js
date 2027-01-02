@@ -137,16 +137,25 @@ if (letter) {
   });
 }
 
-// "Make a key": the key for somebody's own copy. It is made here and sent nowhere, the security policy of the page allows no request.
+// In Firefox, each link to the store of Chrome leads to the one of Firefox. Edge and the others use the store of Chrome.
+if (navigator.userAgent.includes("Firefox/")) {
+  for (const link of document.querySelectorAll('a[href^="https://chromewebstore.google.com/"]')) link.href = "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/";
+}
+
+// "Make a key": the key for somebody's own copy. It is made here and sent nowhere.
 const makeKey = document.querySelector(".make-key");
 makeKey?.addEventListener("click", () => {
-  const output = makeKey.nextElementSibling;
+  const output = makeKey.nextElementSibling, status = output.nextElementSibling; // a screen reader hears that it is copied, and not the key
   // Only one for each visit, so the key in Vercel and the key in the extension are the same.
   output.textContent ||= `sk_${Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
   navigator.clipboard.writeText(output.textContent).then(
-    () => (makeKey.textContent = "Copied. Copy it again"),
+    () => {
+      makeKey.textContent = "Copied. Copy it again";
+      status.textContent = "Key copied.";
+    },
     () => {
       makeKey.textContent = "Copy the key";
+      status.textContent = "Your browser blocked the copy. The key is selected.";
       getSelection().selectAllChildren(output);
     }
   );

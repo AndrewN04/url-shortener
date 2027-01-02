@@ -54,6 +54,8 @@ export async function prepare(apiKey?: string) {
             return;
         }
         if (!keys.some((key) => key.note === MAIN_KEY)) {
+            // Waits for keys that are being made right now: the next query would not see them, and the one of a thief would stay
+            await transaction.unsafe("LOCK TABLE api_keys IN SHARE ROW EXCLUSIVE MODE");
             await transaction`UPDATE api_keys SET revoked_at = NOW() WHERE note = ${MAIN_KEY} AND revoked_at IS NULL`;
             await (keys[0]
                 ? transaction`UPDATE api_keys SET note = ${MAIN_KEY} WHERE key_id = ${keys[0].key_id}`

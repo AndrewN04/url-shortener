@@ -1,8 +1,8 @@
 /**
  * Every page of the site is plain HTML with one style sheet (public/site.css) and small scripts
  * (public/site.js and public/js/). Each page works without the scripts. Nothing else runs in the
- * browser, so the strict Content-Security-Policy in lib/headers.ts needs one exception, for the
- * contact form.
+ * browser, so the strict Content-Security-Policy in lib/headers.ts needs two exceptions, for the
+ * contact form and the demo film.
  */
 import { keep } from "./cdn.ts";
 

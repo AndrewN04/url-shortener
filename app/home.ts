@@ -55,6 +55,8 @@ function original() {
 <p class="actions"><a class="button filled" href="#own">Set up your own</a> <a class="button" href="${CHROME_STORE_URL}">Get the extension</a></p>
 </div>
 
+<link rel="preload" href="/demo/tall-3.webp" as="image" media="not all and (min-width: 62.5em)">
+<link rel="preload" href="/demo/wide-3.webp" as="image" media="(min-width: 62.5em)">
 <figure class="demo" id="demo">
 <video muted loop playsinline preload="none" aria-label="Demo: a long address becomes a short link that ends after 7 days. Then somebody sets up a server of their own.">
 <source src="/demo/wide-3.mp4" type='video/mp4; codecs="avc1.64002A"' media="(min-width: 62.5em)">
@@ -131,7 +133,8 @@ ${NUMBERS}
 <h3>Make a key</h3>
 <p>It's your password for making links. This page doesn't save or send it, so keep it for steps 2 and 4.</p>
 <button class="button filled make-key" type="button">Make a key</button>
-<output class="case key"></output>
+<output class="case key" aria-live="off"></output>
+<p class="unseen" role="status"></p>
 <noscript><p>Without JavaScript, make it in a terminal: <code>echo "sk_$(openssl rand -hex 32)"</code></p></noscript>
 ${PART}
 </li>
@@ -148,8 +151,8 @@ ${PART}
 </li>
 <li>
 <h3>Make a link</h3>
-<p>Get the extension, and enter your address and your key. Then right-click any page.</p>
-<p>Firefox, or no version 2 in the store yet? <a href="${REPO_URL}/tree/main/extension#install">Load it from GitHub</a>.</p>
+<p>Get version 2 or newer of the extension, and enter your address and your key. Then right-click any page.</p>
+<p>Or just load it from <a href="${REPO_URL}/tree/main/extension#install">GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
 ${PART}
 </li>

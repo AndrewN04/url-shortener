@@ -723,7 +723,7 @@ li .life b {
   gap: 40px clamp(32px, 5vw, 80px);
   align-items: start;
   min-height: calc(100vh - 128px);
-  padding: clamp(32px, 6vw, 88px) var(--side) 64px;
+  padding: clamp(32px, 6vw, 88px) var(--side) 44px;
   background: var(--tape);
 }
 
@@ -1061,6 +1061,7 @@ summary {
   color: inherit;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
 }
 
 .settings main :focus-visible {

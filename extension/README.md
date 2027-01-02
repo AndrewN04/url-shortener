@@ -19,13 +19,15 @@ Chrome has to be version 99 or newer. An extension that you load this way doesn'
 
 ### Firefox
 
-The extension isn't on addons.mozilla.org, so you load it from this repository. You need Firefox 140 or newer.
+Get it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/). You need Firefox 140 or newer on a computer.
+
+You can also load it from this repository, for example to try a change of your own:
 
 1. [Download the code](https://github.com/AndrewN04/url-shortener/archive/refs/heads/main.zip) and unpack it, or clone the repository.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on** and choose the file `extension/firefox/manifest.json`.
 
-Firefox removes it again when you close the browser, because only an extension that is [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) stays. When you load it again, your server and your key are still there.
+Firefox removes an extension that you load this way when you close the browser, because only an extension that is [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) stays. When you load it again, your server and your key are still there.
 
 ## Connect it to your server
 
@@ -45,7 +47,7 @@ If your server gets a new address later, for example your own domain, enter it a
 
 With the main key, which is the one from the setup, the same page also lists all your keys.
 
-- **Make a key** makes one for another device or person. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
+- **Make a key** makes one for another device. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
 - **Revoke** ends a key. Its links stay.
 - **Replace** gives you a new main key and ends the old one.
 

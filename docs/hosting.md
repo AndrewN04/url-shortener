@@ -16,7 +16,7 @@ So far only Vercel is proven, because my own site runs there. I tested Netlify a
 | Use for a business | [Not on the free plan](https://vercel.com/legal/terms) | [Allowed](https://www.netlify.com/blog/introducing-netlify-free-plan/) | Allowed |
 | When the free amount is used up | Your links stop. You get no bill. | Your links stop. You get no bill. | Doesn't apply |
 
-Any [other host](#any-other-host) works too if it runs Node.js 24 or Docker.
+Any [other host](#any-other-host) works too if it runs Node.js 24.12 or newer, or Docker.
 
 The free database at Neon can be awake for 400 hours a month at its smallest size, and it falls asleep 5 minutes after the last click. That is enough for about 4,800 clicks that come one at a time, and for many more that come together. I checked the prices and plans on January 1, 2027.
 
@@ -83,7 +83,7 @@ You need a GitHub account.
 
 Without a domain, use the address ending in `.netlify.app` that Netlify gives you.
 
-The free plan has 300 credits a month. That is [enough](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/) for 20 deploys, or 1.5 million requests, or 15 GB of traffic. When the credits are used up, every site of your account stops until the next month. Each change that you push to GitHub starts a deploy.
+The free plan has 300 credits a month. That is [enough](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/) for 20 deploys, or 15 GB of traffic, or roughly 300,000 clicks. When the credits are used up, every site of your account stops until the next month. Each change that you push to GitHub starts a deploy.
 
 ## Your own server
 
@@ -154,7 +154,7 @@ docker compose exec -T db pg_restore -U postgres -d postgres --clean --if-exists
 docker compose restart app
 ```
 
-After that, the keys from the time of the backup work again, even if you have revoked some of them since. If the key in `.env` is not one of them, it becomes the main key.
+After that, the keys from the time of the backup work again, even if you have revoked some of them since. Links that you stopped since then work again too, so stop them again. If the key in `.env` is not one of them, it becomes the main key.
 
 ### Use a web server that you already have
 
@@ -178,7 +178,7 @@ location / {
 | Port | 3000, unless the host sets the variable `PORT` |
 | Health check | `/` |
 | `DATABASE_URL` | The address of a [Postgres database](./databases.md) |
-| `API_KEY` | The key from [go.a04.dev/#own](https://go.a04.dev/#own) |
+| `API_KEY` | The key from [go.a04.dev/#own](https://go.a04.dev/#own). Don't make one up, because others could guess it |
 
 Each start first creates the tables or brings them up to date, so the database needs no extra step. The app itself speaks only http. Most hosts put https in front of it for you.
 
@@ -244,13 +244,13 @@ Do this also when somebody else has replaced it. You give your host a new main k
    - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**, and **Redeploy** again in the window that opens.
    - On Netlify, open **Deploys** and click **Trigger deploy**.
    - On your own server, run `docker compose up --detach`.
-4. With the check code, the extension connects by itself. If you made the key at go.a04.dev, save it in the settings of the extension. If somebody else had the old key, look through the list of keys there and revoke each one that you don't know.
+4. With the check code, the extension connects by itself. If you made the key at go.a04.dev, save it in the settings of the extension. If somebody else had the old key, look through the list of keys there and revoke each one that you don't know. [One command](../SECURITY.md#an-api-key) ends them all when there are too many.
 
 Your links and all your other keys stay. Use a new key each time, because one that was replaced never works again. If you only delete `API_KEY`, the main key keeps working.
 
 ### Use more than one key
 
-You can use one key on all your devices. If each device or person has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
+You can use one key on all your devices. If each device has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
 
 1. In the settings of the extension, enter a name, for example `my laptop`, and click **Make a key**.
 2. Click **Copy server and key**. You can't see the key again later.
@@ -276,7 +276,7 @@ npx vercel firewall publish
 
 You can make the same rule without a terminal, under **Firewall → Configure → New Rule** in the project. I haven't tried either way yet.
 
-At Neon, open **Computes**, click **Edit** and set the largest size to 0.25 CU. A new project can grow to 2 CU when it's busy, and then it uses up the free hours 8 times as fast.
+At Neon, open **Postgres database → Computes**, click **Edit** and set the largest size to 0.25 CU. A new project can grow to 2 CU when it's busy, and then it uses up the free hours 8 times as fast.
 
 ### Say who you are
 
@@ -301,7 +301,7 @@ Nothing updates your copy by itself. Every security fix gets a release, and GitH
 
 ### Update on Vercel or Netlify
 
-GitHub doesn't connect your copy with this repository, so you need [Git](https://git-scm.com) and a terminal. These commands replace every file of your copy with the newest version, also the files that you changed. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`.
+GitHub doesn't connect your copy with this repository, so you need [Git](https://git-scm.com) and a terminal. These commands replace every file of your copy with the newest version, also the files that you changed. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`. If the folder `short-links` is still there from an earlier update, delete it first.
 
 ```bash
 git clone https://github.com/your-name/short-links.git
@@ -326,13 +326,17 @@ Both hosts also make a preview of each branch that you push. A preview normally 
 
 In the Neon console, open **Backup & restore** and click **Create snapshot**. The free plan keeps one snapshot. It also lets you go back to any moment of the last 6 hours. To keep a file on your own computer, use [pg_dump](https://neon.com/docs/manage/backup-pg-dump).
 
+When you go back to an older state, keys that you revoked and links that you stopped since then work again. Revoke and stop them again.
+
 ### Move to another host
 
 Everything is in the database. Give the new host the same `DATABASE_URL`, and your main key as `API_KEY`. To see that key, click **Show** in the settings of the extension. Then point the DNS record of your domain at the new host.
 
+If your copy has no domain of its own, others can take its address ending in `.vercel.app` or `.netlify.app` after you delete the project. Your old links then lead to their site, and a browser with the old address sends them your key. So keep the old project for as long as your links matter. If you delete it, first enter the new server in every browser and [replace the main key](#change-the-key).
+
 ### Remove everything
 
-Delete the DNS record of your domain first. If it stays, somebody else could put their own site on your domain.
+Delete the DNS record of your domain first. If it stays, somebody else could put their own site on your domain. If your copy has no domain of its own, others can take its address after you delete the project, and your old links then lead to their site.
 
 - On Vercel, delete the database under **Storage → your database → Settings**, then the project under **Settings → General**.
 - On Netlify, delete the project under **Project configuration → Danger zone**. Delete the database in the Neon console, under **Settings → General**.
