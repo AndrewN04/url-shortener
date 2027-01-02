@@ -11,8 +11,7 @@ interface Detail {
   ended?: Date;
 }
 
-const ASK = "ask the person who sent it";
-const ABOUT = `<p class="about">This site makes short links that can stop working by themselves. <a href="/">See how it works</a>.</p>`;
+const ABOUT = `<p class="about">This is a link shortener. <a href="/">See how it works</a>.</p>`;
 
 /** The date and the time in UTC. site.js turns it into the time of the visitor. */
 function moment(time: Date): string {
@@ -26,13 +25,13 @@ function wrongCode(code: string): string {
   const difference = code.length - codeLength;
   const hint =
     difference < 0
-      ? `A link from here has ${codeLength}, so the end is missing.`
+      ? ` of ${codeLength} characters. The end is missing.`
       : difference > 0
-        ? `A link from here has ${codeLength}, so there is something extra at the end.`
-        : "The length is right, but one of them is wrong. Capital letters count.";
+        ? ` characters after the slash. That is ${difference} too many.`
+        : " characters, but one of them is wrong. Capital letters count.";
   // Show only what can be a part of a link, never a text of the visitor's own.
   const shown = /^[a-zA-Z0-9]+$/.test(code) && difference <= 0 ? measured(code, { ticks: codeLength }) : "";
-  return `${shown}<p class="count"><b>${code.length}</b> ${code.length === 1 ? "character" : "characters"} after the slash. ${hint}</p>`;
+  return `${shown}<p class="count"><b>${code.length}</b>${hint}</p>`;
 }
 
 export function linkProblemPage(problem: LinkProblem, { code, ended }: Detail = {}): Response {
@@ -42,7 +41,7 @@ export function linkProblemPage(problem: LinkProblem, { code, ended }: Detail = 
       title: "This link has ended",
       description: "This short link has stopped working.",
       main: `<h1 class="ended"><span class="wide">This link</span> has <span class="snap">ended.</span></h1>
-<div class="intro"><p>${ended ? `It stopped working on ${moment(ended)}. ` : ""}It reached the end that its owner chose, or it was switched off. If you still need it, ${ASK} for a new one.</p></div>
+<div class="intro"><p>${ended ? `It stopped working on ${moment(ended)}. ` : ""}Do you still need it? Ask the person who sent it for a new one.</p></div>
 ${ABOUT}`,
     });
   }
@@ -54,7 +53,7 @@ ${ABOUT}`,
       title: "Try again in a minute",
       description: "This short link could not be looked up.",
       main: `<h1 class="later"><span class="wide">Not right</span> <span class="snap">now.</span></h1>
-<div class="intro"><p>The link may be fine, but this site can't look it up right now. Wait a minute, then try again.</p>
+<div class="intro"><p>The link may be fine. Wait a minute, then try again.</p>
 <p class="actions"><a class="button filled" href="">Try again</a></p></div>
 ${ABOUT}`,
     });
@@ -65,7 +64,7 @@ ${ABOUT}`,
     title: "No such link",
     description: "This address does not lead anywhere.",
     main: `<h1 class="missing"><span class="wide">No such</span> <span class="snap">link.</span></h1>
-<div class="intro"><p>Nothing is at this address. Copy the whole link again, or ${ASK}.</p></div>
+<div class="intro"><p>Copy the whole link again, or ask the person who sent it.</p></div>
 ${code ? wrongCode(code) : ""}
 ${ABOUT}`,
   });

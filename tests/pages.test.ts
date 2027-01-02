@@ -50,9 +50,13 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
 
   it.each(Object.entries(pages))("%s should name the author only on the author's own site", async (_, get) => {
     const html = (await get().text()).replaceAll(REPO_URL, "");
-    if (host === "go.a04.dev") expect(html).toContain("Andrew Nguyen");
+    if (host === "go.a04.dev") expect(html).toContain('<a href="https://a04.dev">a04.dev</a>');
     else expect(html).not.toMatch(/andrew|a04|linkedin/i);
     if (host) expect(html).toContain(`>${host}</a>`);
+  });
+
+  it("should say in the privacy policy of go.a04.dev who is responsible, and on no other site", async () => {
+    expect((await privacyPage().text()).includes("I am Andrew Nguyen")).toBe(host === "go.a04.dev");
   });
 
   it.each(Object.entries(pages))("%s should have every link in its header, and mark the page that is open", async (name, get) => {
@@ -187,7 +191,7 @@ describe("the contact form", () => {
 
     for (const get of Object.values(pages)) expect((await get().text()).match(/href="\/contact"/g)!.length).toBeGreaterThan(1);
     expect(await homePage().text()).not.toContain(LINKEDIN);
-    for (const get of [contactPage, privacyPage]) expect(await textOf(get())).toMatch(/keeps a copy for about 3(&nbsp;| )months\. In my mailbox/);
+    for (const get of [contactPage, privacyPage]) expect(await textOf(get())).toMatch(/keeps a copy for about 3(&nbsp;| )months\./);
   });
 
   it("should have the parts that its script and Web3Forms need", async () => {
@@ -216,8 +220,8 @@ describe("the contact form", () => {
   });
 
   const json = (body: unknown, status = 200) => async () => Response.json(body, { status });
-  const REFUSED = "That did not work. Your message is still here. Try again, or write to me on LinkedIn.";
-  const NO_ANSWER = "No answer came back. Your message may or may not have arrived, and it is still here. Try again, or write to me on LinkedIn.";
+  const REFUSED = "That didn't work. Try again, or write to me on LinkedIn.";
+  const NO_ANSWER = "No answer came back, so your message may not have arrived. Try again, or write to me on LinkedIn.";
 
   /** Runs the script of the page, writes "Hello", clicks on Send and gives what the visitor sees then. */
   async function write(fetch: () => Promise<Response>, { email = "", clicks = 1, AbortSignal = { timeout: (time: number): object => ({ time }) } as object } = {}) {
@@ -339,10 +343,10 @@ describe("the page for a link that leads nowhere", () => {
   });
 
   it.each([
-    ["h", "1 character after the slash. A link from here has 12, so the end is missing."],
-    ["hT7mK2p", "7 characters after the slash. A link from here has 12, so the end is missing."],
-    ["hT7mK2pQx9Rb", "12 characters after the slash. The length is right, but one of them is wrong."],
-    ["hT7mK2pQx9Rb123", "15 characters after the slash. A link from here has 12, so there is something extra at the end."],
+    ["h", "1 of 12 characters. The end is missing."],
+    ["hT7mK2p", "7 of 12 characters. The end is missing."],
+    ["hT7mK2pQx9Rb", "12 characters, but one of them is wrong. Capital letters count."],
+    ["hT7mK2pQx9Rb123", "15 characters after the slash. That is 3 too many."],
   ])("should measure %s", async (code, words) => {
     const page = linkProblemPage("missing", { code });
     expect(page.status).toBe(404);

@@ -138,7 +138,7 @@ export const linkText = (shortUrl) => shortUrl.replace(/^https?:\/\//i, "");
 export function checkServer(text) {
   if (!text.trim()) return { problem: "Enter the address of your server, for example https://go.example.com." };
   const url = parseTyped(text);
-  if (url?.hostname === "vercel.com") return { problem: "This is a page of Vercel, not your server. In your project there, copy the address beside Domains." };
+  if (url?.hostname === "vercel.com") return { problem: "This is Vercel, not your server. In your project there, copy the address beside Domains." };
   const isLocal = url?.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url?.protocol === "https:" || isLocal) return { server: url.origin };
   return { problem: "The address has to start with https://, or with http://localhost and a port." };
@@ -180,7 +180,7 @@ export function checkSettings(typed, saved) {
 
   const apiKey = typed.apiKey.trim();
   if (server !== saved.server && apiKey && apiKey === saved.apiKey && !typed.isSameServer) {
-    const text = `This is the key for ${hostOf(saved.server)}. Enter the key for ${hostOf(server)}. If it is the same server with a new address, click Keep my key.`;
+    const text = `This is the key for ${hostOf(saved.server)}. Enter the key for ${hostOf(server)}, or click Keep my key.`;
     return { field: "apiKey", problem: text };
   }
   if (!apiKey) return { field: "apiKey", problem: `Enter the key for ${hostOf(server)}.` };
@@ -257,14 +257,14 @@ export async function deployUrl({ name, apiKey }) {
  * @param {boolean} isOnline
  */
 export function waitingText({ server, name }, { text, status, at, isUnknown }, isOnline) {
-  if (at && !isOnline) return { text: "You're offline. The setup can go on when you have internet again.", isProblem: true };
+  if (at && !isOnline) return { text: "You're offline. The setup goes on when you have internet again.", isProblem: true };
   const isExpected = name ? at : isUnknown;
   if (isExpected) return { text: `Waiting for ${name ? "your server" : hostOf(server)}…`, isProblem: false };
   if (isUnknown) {
-    return { text: "Your server runs, but it has another key. At Vercel, save the check code as API_KEY and deploy again.", isProblem: true };
+    return { text: "Your server has another key. At Vercel, save the check code as API_KEY, then deploy again.", isProblem: true };
   }
   if (name && status >= 500) {
-    return { text: `Your server runs, but it has a problem (status ${status}). At Vercel, check that the project has a database and API_KEY, and deploy again.`, isProblem: true };
+    return { text: `Your server has a problem (status ${status}). At Vercel, check the database and API_KEY, then deploy again.`, isProblem: true };
   }
   return { text, isProblem: true };
 }
@@ -333,7 +333,7 @@ export async function readKeyAnswer(response, host, wanted) {
 
   const error = errorOf(data);
   const problem = (text) => ({ problem: { text, status } });
-  if (status === 403 && error) return problem("This key works. It can make links, but only the main key can manage keys.");
+  if (status === 403 && error) return problem("This key can make links. Only the main key can manage keys.");
   if (status === 429) return problem("Too many new keys. Try again in a minute.");
   if (status >= 500) return problem(brokenText(host, status));
   if (status === 401 && error) {
@@ -384,7 +384,7 @@ export async function replaceKey(settings, id, ask, save) {
 export function noAnswer(host, { online, timedOut = false }) {
   if (!online) return { at: "request", text: "You're offline. Connect to the internet and try again." };
   if (timedOut) return { at: "request", text: `${host} took too long to answer. Try again.` };
-  const text = `Can't reach ${host}. Check your connection and the server address in the settings, or try again in a minute.`;
+  const text = `Can't reach ${host}. Check your connection and the server address, or try again in a minute.`;
   return { at: "request", text, settings: true };
 }
 

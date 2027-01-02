@@ -12,7 +12,7 @@
       <ol id="inches" class="inches" aria-hidden="true"></ol>
       <h1 id="title"></h1>
 
-      <!-- One part at a time: start, waiting, or the settings, with "ready" above them once. -->
+      <!-- One part at a time: start, waiting, ready, or the settings. -->
       <div class="case">
         <section id="start" class="part" aria-labelledby="start-title" hidden>
           <h2 id="start-title" tabindex="-1">First, create your server.</h2>
@@ -96,7 +96,8 @@
           <h2 id="ready-title" tabindex="-1">Your server is connected.</h2>
           <p>On any website, right-click and choose “Shorten this page”.</p>
           <div id="ready-tape"></div>
-          <p id="domain" class="small">Do you have a domain? Add it at Vercel under Domains. When it opens your server, enter it below as Server. Then click Keep my key and Save.</p>
+          <p id="more-text" class="small">Do you have a domain, or another computer?</p>
+          <button type="button" id="to-settings" class="button" aria-describedby="more-text">Open settings</button>
         </section>
 
         <form id="form" novalidate hidden>
@@ -184,6 +185,10 @@
         <div data-for="key" hidden>
           <dt>How do I add another computer?</dt>
           <dd>Make a key and click “Copy server and key”. Then open this page on the other computer and paste it there.</dd>
+        </div>
+        <div id="domain" data-for="key" hidden>
+          <dt>Can I use my own domain?</dt>
+          <dd>Yes. Add it at Vercel under Domains. When it opens your server, enter it as Server. Then click “Keep my key” and “Save”.</dd>
         </div>
         <div data-for="key" hidden>
           <dt>How do I change my key?</dt>

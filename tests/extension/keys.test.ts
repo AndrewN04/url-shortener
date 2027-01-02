@@ -136,7 +136,7 @@ describe("an answer about the keys", () => {
   );
 
   it("tells a key that can only make links from one that does not work", async () => {
-    expect(await read({ error: "Only the main key can manage keys" }, { status: 403 })).toEqual({ problem: { status: 403, text: expect.stringContaining("This key works") } });
+    expect(await read({ error: "Only the main key can manage keys" }, { status: 403 })).toEqual({ problem: { status: 403, text: expect.stringContaining("This key can make links") } });
     expect((await read({ error: "API key has been revoked" }, { status: 401 })).problem?.text).toBe(`${HOST} didn't accept this key: API key has been revoked. Enter a working key.`);
   });
 

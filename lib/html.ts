@@ -108,8 +108,7 @@ ${rest}
 <footer class="case">
 <ul>
 ${links}${original ? '\n<li><a href="https://a04.dev">a04.dev</a></li>' : ""}
-</ul>
-<p>${original ? "Made by Andrew Nguyen." : `This site runs <a href="${REPO_URL}">url-shortener</a>.`}</p>
+</ul>${original ? "" : `\n<p>This site runs <a href="${REPO_URL}">url-shortener</a>.</p>`}
 </footer>
 </body>
 </html>

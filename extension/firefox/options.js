@@ -34,16 +34,15 @@ let isBusy = false; // a change of the keys is on its way, so nothing else may c
 
 // --- The parts of the page ---
 
-/** Shows one part and the questions for it. The settings stand below "ready" too. */
+/** Shows one part and the questions for it. */
 function show(next) {
   part = next;
   const isSetup = part === "start" || part === "waiting";
-  for (const id of ["start", "waiting", "ready"]) $(id).hidden = id !== part;
-  $("form").hidden = isSetup;
-  $("keys").hidden = isSetup || !saved.apiKey;
-  const now = isSetup ? "setup" : saved.apiKey ? "key" : "no-key";
+  for (const id of ["start", "waiting", "ready", "form"]) $(id).hidden = id !== part;
+  $("keys").hidden = part !== "form" || !saved.apiKey;
+  const now = isSetup ? "setup" : part === "ready" ? "ready" : saved.apiKey ? "key" : "no-key";
   for (const question of document.querySelectorAll("[data-for]")) question.hidden = question.dataset.for !== now;
-  $("save").classList.toggle("filled", part !== "ready"); // then everything is saved already
+  $("domain").hidden ||= !saved.server.endsWith(".vercel.app");
 
   const title = part === "ready" ? "Ready" : isSetup || !saved.apiKey ? "Setup" : "Settings";
   document.title = `${title}: link shortener`; // somebody who is at Vercel sees it change
@@ -53,10 +52,7 @@ function show(next) {
   $("back").hidden = part !== "waiting" && Boolean(saved.apiKey);
   if (part === "waiting") void showSetup();
   void askServer();
-  if (part === "ready") {
-    pullTape($("ready-tape"), hostOf(saved.server));
-    $("domain").hidden = !saved.server.endsWith(".vercel.app");
-  }
+  if (part === "ready") pullTape($("ready-tape"), hostOf(saved.server));
 }
 
 /** Goes to another part. The focus goes along, because the control that had it is gone. */
@@ -127,6 +123,7 @@ async function createServer(at) {
 $("create").onclick = () => createServer("start-state");
 $("open-vercel").onclick = () => createServer("waiting-state");
 $("have-server").onclick = () => go("form");
+$("to-settings").onclick = () => go("form");
 
 $("no-key").onclick = async () => {
   const { server, problem = "" } = checkServer($("server").value);
@@ -473,7 +470,7 @@ const replaceMainKey = (id) =>
   changeKeys("Making a new main key…", async (settings) => {
     const { key, problem } = await replaceKey(settings, id, askAboutKeys, save);
     const isHere = saved.apiKey === key; // another tab can have saved another one meanwhile
-    const text = `This is your new main key.${isHere ? " This browser has it already." : ""} Copy it for your other devices.`;
+    const text = `${isHere ? "This browser has your new main key." : "This is your new main key."} Copy it for your other devices.`;
     if (key) showMade({ ...settings, apiKey: key }, text);
     return { problem };
   });

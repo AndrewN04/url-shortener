@@ -840,7 +840,7 @@ li .life b {
   margin-top: 10px;
 }
 
-/* --- Setup: the parts that stand in the case before the settings, or above them --- */
+/* --- Setup: the parts that stand in the case before the settings --- */
 
 .part {
   font-size: 16px;
@@ -974,10 +974,8 @@ summary {
   flex: 1 1 220px;
 }
 
-#ready {
-  margin-bottom: 32px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--edge);
+#to-settings {
+  margin-top: 10px;
 }
 
 /* --- Settings: the keys of the server --- */
