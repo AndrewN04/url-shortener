@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { parseArgs } from "node:util";
+import { gzipSync } from "node:zlib";
 import { SECURITY_HEADERS } from "../lib/headers.ts";
 import server from "../server.ts";
 
@@ -32,6 +33,10 @@ const files = new Map(
     .map((name) => [`/${name.replaceAll("\\", "/")}`, readFileSync(`public/${name}`)])
 );
 
+/** Texts arrive at about a third of their size when the browser can read gzip. The answers of the API stay as they are. */
+const isText = (type: string | null | undefined) => /^(text\/(html|css|javascript)|image\/svg)/.test(type ?? "");
+const packed = new Map([...files].filter(([path]) => isText(TYPES[extname(path)])).map(([path, file]) => [path, gzipSync(file)]));
+
 async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
   // No browser and no proxy sends its next request before the answer. Unread answers would fill the memory
   if (!outgoing.socket) return void incoming.socket.destroy();
@@ -44,6 +49,7 @@ async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
     const { method = "GET", headers } = incoming;
     const url = new URL(`http://localhost${incoming.url}`);
     const isRead = method === "GET" || method === "HEAD";
+    const canUnpack = /\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/.test(String(headers["accept-encoding"] ?? ""));
 
     const file = isRead && files.get(url.pathname);
     if (file) {
@@ -52,11 +58,15 @@ async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
       const start = Number(from), last = Math.min(Number(to || Infinity), file.length - 1);
       const isPart = start <= last; // without a range, start is NaN
       // The bytes themselves and no copy: visitors that read slowly would fill the memory with copies
-      const bytes = isPart ? file.subarray(start, last + 1) : file;
+      const small = packed.get(url.pathname);
+      const isPacked = small && canUnpack && !isPart;
+      const bytes = isPart ? file.subarray(start, last + 1) : isPacked ? small : file;
       outgoing.writeHead(isPart ? 206 : 200, {
         "Content-Type": TYPES[extname(url.pathname)] ?? "application/octet-stream",
         "Content-Length": bytes.length,
         "Accept-Ranges": "bytes",
+        ...(small && { Vary: "Accept-Encoding" }), // for a network in front of this server
+        ...(isPacked && { "Content-Encoding": "gzip" }),
         ...(isPart && { "Content-Range": `bytes ${start}-${last}/${file.length}` }),
         "Cache-Control": /^\/(fonts|demo)\//.test(url.pathname) ? "public, max-age=31536000, immutable" : "public, max-age=3600",
       }).end(bytes);
@@ -71,7 +81,15 @@ async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
     }));
     outgoing.statusCode = response.status;
     outgoing.setHeaders(response.headers);
-    outgoing.end(Buffer.from(await response.arrayBuffer()));
+    let bytes = Buffer.from(await response.arrayBuffer());
+    if (isText(response.headers.get("content-type"))) {
+      outgoing.setHeader("Vary", "Accept-Encoding");
+      if (canUnpack) {
+        bytes = gzipSync(bytes);
+        outgoing.setHeader("Content-Encoding", "gzip");
+      }
+    }
+    outgoing.end(bytes);
   } catch (error) {
     console.error(error);
     outgoing.writeHead(500).end();

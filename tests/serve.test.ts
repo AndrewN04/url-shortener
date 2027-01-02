@@ -8,6 +8,7 @@ import { once } from "node:events";
 import { readFileSync, readdirSync } from "node:fs";
 import { request, type IncomingMessage } from "node:http";
 import { connect } from "node:net";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SECURITY_HEADERS } from "@/lib/headers";
 
@@ -42,6 +43,22 @@ async function sendRaw(text: string) {
 }
 
 describe("the server for every other host", () => {
+    it.each(["/site.css", "/site.js", "/icon.svg", "/", "/privacy"])("should send %s compressed to a browser that can read it", async (path) => {
+        const plain = await send("GET", path);
+        const { status, headers, body } = await send("GET", path, "", { "accept-encoding": "gzip, deflate, br" });
+        expect([status, headers["content-encoding"], headers["content-length"], headers["content-type"]]).toEqual([200, "gzip", String(body.length), plain.headers["content-type"]]);
+        expect(gunzipSync(body).equals(plain.body)).toBe(true);
+        expect([plain.headers.vary, headers.vary]).toEqual(["Accept-Encoding", "Accept-Encoding"]); // for a network in front
+        expect(plain.headers["content-encoding"]).toBeUndefined();
+    });
+
+    it("should leave pictures, parts of a file, redirects and the API as they are", async () => {
+        const headers = { "accept-encoding": "gzip" };
+        for (const [path, more] of [["/favicon.ico", {}], ["/fonts/anybody.woff2", {}], ["/site.css", { range: "bytes=0-9" }], ["/api/v1/keys", {}]] as const) {
+            expect((await send("GET", path, "", { ...headers, ...more })).headers["content-encoding"], path).toBeUndefined();
+        }
+    });
+
     it.each([
         ["/site.css", "text/css; charset=utf-8", "public, max-age=3600"],
         ["/site.js?v=2", "text/javascript; charset=utf-8", "public, max-age=3600"],
