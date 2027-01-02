@@ -37,6 +37,28 @@ export function pullTape(place, ...texts) {
   return strip;
 }
 
+/**
+ * The question that a button opens in its place on the page, because nobody can take the change back.
+ * @param {HTMLButtonElement} button
+ * @param {{ id: string, text: string, word: string, change: (go: HTMLButtonElement) => unknown }} question  `word` is what the button for the change says
+ */
+export function askFirst(button, { id, text, word, change }) {
+  const sure = create("div", { id, className: "sure", hidden: true });
+  const toggle = () => {
+    sure.hidden = !sure.hidden;
+    button.setAttribute("aria-expanded", String(!sure.hidden));
+    button.focus();
+  };
+  button.onclick = toggle;
+  button.setAttribute("aria-controls", id);
+  button.setAttribute("aria-expanded", "false");
+  const go = create("button", { type: "button", className: "button", textContent: word });
+  go.onclick = () => change(go);
+  const cancel = create("button", { type: "button", className: "button", textContent: "Cancel", onclick: toggle });
+  sure.append(create("p", { textContent: text }), create("div", { className: "actions" }, go, cancel));
+  return sure;
+}
+
 export const copyText = (text) =>
   navigator.clipboard.writeText(text).then(
     () => true,

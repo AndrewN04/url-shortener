@@ -177,6 +177,21 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect((await visit(`/${codes[1]}`)).status).toBe(410);
     });
 
+    it("should end a link for the key that made it, and say who cannot", async () => {
+        const add = (code: string) => database.query("INSERT INTO links (code, url, created_by_key_id) SELECT $1, 'https://example.com/', key_id FROM api_keys WHERE note = 'API_KEY'", [code]);
+        await add("EndMeaaaaaaa");
+        const { body: other } = await manage("POST", KEY, { name: "my tablet" });
+        const end = async (key: string, code: string) => {
+            const request = { method: "POST", headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ code }) };
+            return (await site.fetch(new Request("https://go.example.com/api/v1/links/revoke", request))).status;
+        };
+        expect([await end(other!.key, "EndMeaaaaaaa"), await end(KEY, "NobodyHasIt2")]).toEqual([403, 404]);
+        expect((await visit("/EndMeaaaaaaa")).status).toBe(302);
+        expect([await end(KEY, "EndMeaaaaaaa"), await end(KEY, "EndMeaaaaaaa")]).toEqual([204, 204]);
+        expect((await visit("/EndMeaaaaaaa")).status).toBe(410);
+        await manage("POST /revoke", KEY, { id: other!.id });
+    });
+
     it("should make, list and revoke a key", async () => {
         const made = await run("create-api-key", ["my laptop"]);
         const id = /Key ID: +(\S+)/.exec(made)![1]!;

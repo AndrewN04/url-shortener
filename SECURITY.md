@@ -15,7 +15,8 @@ One person makes the links, and anyone can open them. The main risk is that some
 - While the extension waits for your new server, a stranger could take the address of that server. So the extension sends the key only after the server has [proved](./docs/api.md#prove-a-key) that it has the check code.
 - The codes of the links are [random](./docs/architecture.md#why-it-works-this-way), so nobody finds your links by counting through them.
 - One key can make only [10 links in a minute](./docs/api.md#rate-limit).
-- Only the main key can make and end keys. Every other key can only make links, so give one of those to a script or to another device.
+- Only the main key can make and end keys, and end every link. Every other key can only make links and end its own, so give one of those to a script or to another device.
+- A server takes at most 100 keys and 100 main keys that work, so a thief can't make more and more of them.
 - The connection to the database is encrypted, and the app checks the certificate, except [inside a private network](./docs/databases.md#certificates) or when `DATABASE_URL` turns that off.
 - The pages set no cookies and run no script from another site. `lib/headers.ts` lists the security headers.
 
@@ -24,7 +25,7 @@ One person makes the links, and anyone can open them. The main risk is that some
 - Anyone who has a short link can open it. There are no passwords for links.
 - The app doesn't check where a link leads, and a link can also lead into a private network. The server never opens the address itself.
 - Addresses are saved as plain text. Don't shorten one that contains a password or a token.
-- Somebody who steals the main key can also make keys and end yours. [A new key at your host](./docs/hosting.md#if-you-lost-the-main-key) ends every main key before it. Their other keys stay, so revoke each one that you don't know.
+- Somebody who steals the main key can also make keys, end yours and end every link that they know. [A new key at your host](./docs/hosting.md#if-you-lost-the-main-key) ends every main key before it. Their other keys stay, so revoke each one that you don't know.
 - Somebody who gets into your account at the host can put a key of their own into `API_KEY`, and that ends yours.
 - Somebody who has your check code can pretend to be your new server while the setup waits for it. So don't show the setup to others before it says "Ready."
 - The app keeps no list of visitors, but the log of your host may have one.

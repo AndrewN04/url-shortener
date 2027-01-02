@@ -100,7 +100,7 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 
 ## Managing keys and links
 
-The easiest way to manage keys is [the extension](./extension/README.md#manage-your-keys). These commands do it in a terminal, and they also list and revoke links. They use the database in `.env.local`, so check which one that is before you run them. A key or a link that you revoke stays revoked.
+The easiest way to manage keys is [the extension](./extension/README.md#manage-your-keys). It can also [end a link](./extension/README.md#end-a-link) that you made in the same browser. These commands do it in a terminal, and they also list links. They use the database in `.env.local`, so check which one that is before you run them. A key or a link that you revoke stays revoked.
 
 | Command | What it does |
 | --- | --- |

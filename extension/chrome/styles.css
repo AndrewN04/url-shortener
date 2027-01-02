@@ -646,13 +646,17 @@ li + li {
 
 li .life {
   display: grid;
-  grid-template-columns: 1fr 150px; /* one length for every line, so that the bars compare */
+  grid-template-columns: 1fr 150px auto; /* one length for every line, so that the bars compare */
   align-items: center;
-  margin-top: 8px;
+  margin: -4px -10px -12px 0; /* as for the words of the buttons above, and without their height */
 }
 
 li .life b {
   text-align: right;
+}
+
+li .life + .sure {
+  padding-top: 18px; /* room for the ring around the button above */
 }
 
 .note {
