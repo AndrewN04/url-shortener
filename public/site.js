@@ -2,14 +2,12 @@
 // The demo plays while it is on the screen, unless somebody paused it.
 const video = document.querySelector(".demo video");
 if (video) {
-  const demo = video.parentElement;
   const play = document.querySelector(".play");
   const seconds = document.querySelector(".seconds");
-  const parts = [...document.querySelectorAll(".parts button")]; // the value of each is the second at which it starts
   let wanted = true;
   let visible = false;
 
-  play.hidden = seconds.hidden = parts[0].parentElement.hidden = false;
+  play.hidden = seconds.hidden = false;
   video.tabIndex = -1; // Firefox would stop there with the Tab key, but the button does the work
 
   const update = () => {
@@ -17,12 +15,10 @@ if (video) {
     if (should && video.paused) video.play().catch(({ name }) => {
       if (name === "AbortError") return; // somebody scrolled away before it began
       wanted = false; // this browser starts no film by itself, for example an iPhone that saves power
-      demo.classList.add("waiting"); // the button stands on the picture, so that everybody sees that it is a film
       update();
     });
     if (!should) video.pause();
-    if (wanted || video.currentTime) demo.classList.remove("waiting");
-    play.textContent = wanted ? "Pause" : demo.classList.contains("waiting") ? "Play the demo" : "Play";
+    play.textContent = wanted ? "Pause" : "Play";
   };
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -36,23 +32,12 @@ if (video) {
       update();
     });
   }
-  const jump = (second) => {
+  seconds.addEventListener("input", () => {
     video.preload = "auto";
-    video.currentTime = second;
+    video.currentTime = seconds.value;
     update();
-  };
-  seconds.addEventListener("input", () => jump(seconds.value));
-  for (const part of parts) {
-    part.addEventListener("click", () => {
-      wanted = visible = true;
-      jump(part.value);
-    });
-  }
-  video.addEventListener("timeupdate", () => {
-    seconds.value = video.currentTime;
-    const now = parts.filter((part) => video.currentTime >= part.value).at(-1);
-    for (const part of parts) part.setAttribute("aria-current", part === now);
   });
+  video.addEventListener("timeupdate", () => (seconds.value = video.currentTime));
   // The film has another shape on a narrow screen, and a video picks its file only when it loads.
   matchMedia("(min-width: 62.5em)").addEventListener("change", () => {
     video.load();

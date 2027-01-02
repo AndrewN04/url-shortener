@@ -6,30 +6,18 @@ const SHORT = "go.a04.dev/hT7mK2pQx9Rb";
 
 // Browsers keep the files of the demo for a year, so a new film needs new names
 const DEMO_SECONDS = 40;
-const DEMO_PARTS = [
-  {
-    name: "Make a link",
-    start: 0,
-    steps: [
-      "A long address is printed on a tape measure. It has 146 characters.",
-      "Somebody right-clicks the page, picks “Shorten this page”, keeps the 7 days and presses “Shorten link”.",
-      "The tape snaps back to the short link, with 23 characters.",
-      "The link goes into a message, and a tap on it opens the page.",
-      "Seven days pass. Each day, the tape goes back a little.",
-      "Now the link opens a page that says: This link has ended.",
-    ],
-  },
-  {
-    name: "Set up your own",
-    start: 22, // the slider has a longer mark there (.seconds in site.css)
-    steps: [
-      "Somebody adds the extension, and its setup opens by itself.",
-      "A click on “Create my server” opens Vercel.",
-      "Five steps take a few minutes: sign in with GitHub, click Create, add a free database, click Deploy, come back.",
-      "The extension connects to the new server, and the setup says: Ready.",
-      "The tape snaps back to the address of the server, with 23 characters too.",
-    ],
-  },
+const DEMO_STEPS = [
+  "A long address is printed on a tape measure. It has 146 characters.",
+  "Somebody right-clicks the page, picks “Shorten this page”, keeps the 7 days and presses “Shorten link”.",
+  "The tape snaps back to the short link, with 23 characters.",
+  "The link goes into a message, and a tap on it opens the page.",
+  "Seven days pass. Each day, the tape goes back a little.",
+  "Now the link opens a page that says: This link has ended.",
+  "Somebody adds the extension, and its setup opens by itself.",
+  "A click on “Create my server” opens Vercel.",
+  "Five steps take a few minutes: sign in with GitHub, click Create, add a free database, click Deploy, come back.",
+  "The extension connects to the new server, and the setup says: Ready.",
+  "The tape snaps back to the address of the server, with 23 characters too.",
 ];
 
 // Copies this repository, makes a Neon database, and asks for one value. The build of the copy does the rest (scripts/setup.ts).
@@ -72,17 +60,13 @@ function original() {
 <source src="/demo/tall-2.webm" type='video/webm; codecs="vp09.00.41.08"'>
 </video>
 <figcaption>
-<div class="parts" role="group" aria-label="Parts of the demo" hidden>
-${DEMO_PARTS.map(({ name, start }) => `<button type="button" value="${start}" aria-current="${start === 0}">${name}</button>`).join("\n")}
-</div>
 <button class="button play" type="button" hidden>Play</button>
 <input class="seconds" type="range" min="0" max="${DEMO_SECONDS}" value="0" aria-label="Second of the demo" hidden>
 <details>
 <summary>What happens in the demo</summary>
-${DEMO_PARTS.map(({ name, steps }) => `<h3>${name}</h3>
 <ol>
-${steps.map((step) => `<li>${step}</li>`).join("\n")}
-</ol>`).join("\n")}
+${DEMO_STEPS.map((step) => `<li>${step}</li>`).join("\n")}
+</ol>
 </details>
 </figcaption>
 </figure>

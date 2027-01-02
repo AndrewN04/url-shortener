@@ -194,37 +194,20 @@ h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height:
 .demo video::-webkit-media-controls { background: none; }   /* without JavaScript, Chrome puts its own controls on a grey box */
 .demo figcaption { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 0.75rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
 .demo details { grid-column: 1 / -1; max-width: 46rem; }
-.demo h3 { margin-top: 1rem; }
 .demo ol { margin-top: 0.5rem; padding-left: 1.25em; list-style: decimal; }
 summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: pointer; }
-/* Its two parts. The one that plays is a black label, like the current page in the header, and has the sign for it. */
-.parts { grid-column: 1 / -1; order: -1; display: flex; border: 2px solid var(--ink); border-radius: 10px; }
-.parts button { display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 1.25rem 0.25rem 0.625rem; border: 0; border-radius: 7px; background: none; color: inherit; font: 700 1.0625rem/1.2 Archivo, system-ui, sans-serif; cursor: pointer; }
-.parts button::before { content: ""; flex: none; width: 0.625rem; height: 0.75rem; clip-path: polygon(0 0, 100% 50%, 0 100%); }   /* both keep the place for it, so no word moves */
-.parts [aria-current="true"] { background: var(--ink); color: var(--tape); }
-.parts [aria-current="true"]::before { background: currentColor; }
-@media (hover: hover) { .parts button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
-@media (forced-colors: active) { .parts [aria-current="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 /* its seconds: a slider that looks like a ruler, its handle is the hook */
 .seconds {
   appearance: none; width: 100%; height: 3rem; margin: 0; cursor: pointer;
   background:
     linear-gradient(var(--ink), var(--ink)) 0.5rem 50% / calc(100% - 1rem) 2px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) calc(55% - 0.05rem) 1.5rem / 3px 1.125rem no-repeat,   /* second 22 of 40: here the second part starts */
     repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / var(--marks, 40))) 0.5rem 1.5rem / calc(100% - 1rem) 0.5rem no-repeat;
 }
 .seconds::-webkit-slider-thumb { appearance: none; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); background: var(--steel); }
 .seconds::-moz-range-thumb { box-sizing: border-box; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--steel); }
-/* A browser that starts no film by itself: the button stands on the picture, in the empty tape under the first letter of the picture. */
-.waiting .play { position: absolute; top: 42cqi; left: calc(4.2cqi - 0.5rem); display: flex; align-items: center; gap: 0.6rem; }
-.waiting .play::before { content: ""; width: 0.8rem; height: 1rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.waiting figcaption::before { content: "40 seconds"; font-weight: 600; white-space: nowrap; }   /* where the button goes */
 @media (max-width: 30rem) { .seconds { --marks: 20; } }   /* a phone: one mark for two seconds, 40 would run together */
 @media (min-width: 62.5em), print {
   .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide-2.webp); }
-  .demo figcaption { grid-template-columns: auto minmax(6.5rem, auto) minmax(0, 1fr); }
-  .parts { grid-column: auto; }
-  .waiting .play { top: 15cqi; left: calc(1.3cqi - 0.5rem); }
 }
 @media print { .demo video { print-color-adjust: exact; } .demo figcaption > :not(details) { display: none; } }   /* its first picture, without the controls */
 
@@ -506,7 +489,7 @@ footer li a:hover { text-decoration: underline; }
 
 /* High contrast: what carries a length stays visible. The browser would remove every drawn line. */
 @media (forced-colors: active) {
-  .blade, .seconds, .measured, .times, .waiting .play {
+  .blade, .seconds, .measured, .times {
     --ink: CanvasText; --tape: Canvas; --red: CanvasText; --steel: CanvasText;
     forced-color-adjust: none; color: CanvasText; background-color: Canvas;
   }

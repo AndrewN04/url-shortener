@@ -94,10 +94,7 @@ describe("the demo", () => {
   /** Runs the script of the home page. The demo is not on the screen yet. */
   function open({ refuses = false } = {}) {
     const element = <T extends object>(properties: T) => Object.assign(new EventTarget(), properties);
-    const classes = new Set<string>();
-    const demo = { classList: { add: (name: string) => classes.add(name), remove: (name: string) => classes.delete(name), contains: (name: string) => classes.has(name) } };
     const video = element({
-      parentElement: demo,
       paused: true,
       currentTime: 0,
       pause: () => void (video.paused = true),
@@ -106,8 +103,7 @@ describe("the demo", () => {
         video.paused = false;
       },
     });
-    const [play, seconds, group] = [element({ hidden: true, textContent: "" }), element({ hidden: true, value: 0 }), { hidden: true }];
-    const parts = ["0", "22"].map((value) => element({ value, parentElement: group, current: false, setAttribute(_: string, on: boolean) { this.current = on; } }));
+    const [play, seconds] = [element({ hidden: true, textContent: "" }), element({ hidden: true, value: 0 })];
     let see: (entries: object[]) => void;
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       IntersectionObserver: class {
@@ -117,12 +113,11 @@ describe("the demo", () => {
       matchMedia: () => element({}),
       document: {
         querySelector: (name: string) => ({ ".demo video": video, ".play": play, ".seconds": seconds })[name] ?? null,
-        querySelectorAll: () => parts,
       },
     });
     return {
-      controls: { "the button": play, "the film": video, "the first part": parts[0]!, "the second part": parts[1]!, "the slider": seconds },
-      hidden: () => [play, seconds, group].map(({ hidden }) => hidden),
+      controls: { "the button": play, "the film": video, "the slider": seconds },
+      hidden: () => [play, seconds].map(({ hidden }) => hidden),
       scroll: (isIntersecting: boolean) => see([{ isIntersecting }]),
       allow: () => (refuses = false),
       /** The film goes on to this second by itself. */
@@ -131,8 +126,6 @@ describe("the demo", () => {
         video.dispatchEvent(new Event("timeupdate"));
       },
       now: () => ({ film: video.paused ? "waits" : "plays", button: play.textContent, at: video.currentTime }),
-      current: () => parts.map(({ current }) => current),
-      isWaiting: () => classes.has("waiting"),
       second: () => seconds.value,
     };
   }
@@ -142,7 +135,7 @@ describe("the demo", () => {
 
   it("should play while it is on the screen", () => {
     const { scroll, now, hidden } = open();
-    expect([now().film, ...hidden()]).toEqual(["waits", false, false, false]);
+    expect([now().film, ...hidden()]).toEqual(["waits", false, false]);
     scroll(true);
     expect(now()).toEqual(PLAYS);
     scroll(false);
@@ -164,32 +157,18 @@ describe("the demo", () => {
   });
 
   it("should ask for a click in a browser that starts no film by itself", async () => {
-    const { controls, scroll, now, isWaiting, allow } = open({ refuses: true });
+    const { controls, scroll, now, allow } = open({ refuses: true });
     scroll(true);
-    await vi.waitFor(() => expect(now()).toEqual({ ...WAITS, button: "Play the demo" }));
-    expect(isWaiting()).toBe(true);
+    await vi.waitFor(() => expect(now()).toEqual(WAITS));
     allow();
     click(controls["the button"]);
     expect(now()).toEqual(PLAYS);
-    expect(isWaiting()).toBe(false);
   });
 
-  it("should play a part from its start, also when somebody has paused the film", () => {
-    const { controls, scroll, now } = open();
-    scroll(true);
-    click(controls["the button"]);
-    click(controls["the second part"]);
-    expect(now()).toEqual({ ...PLAYS, at: "22" });
-    click(controls["the first part"]);
-    expect(now()).toEqual({ ...PLAYS, at: "0" });
-  });
-
-  it("should say which part plays, and move the slider with the film", () => {
-    const { run, current, second } = open();
-    for (const [at, ...parts] of [[0, true, false], [21.9, true, false], [22, false, true], [39.9, false, true]] as const) {
-      run(at);
-      expect([second(), ...current()]).toEqual([at, ...parts]);
-    }
+  it("should move the slider with the film", () => {
+    const { run, second } = open();
+    run(21.9);
+    expect(second()).toBe(21.9);
   });
 
   it("should go to another second without starting a film that waits", () => {
