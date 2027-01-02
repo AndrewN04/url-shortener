@@ -278,7 +278,7 @@ npx vercel firewall rules add "Limit each visitor" --condition '{"type":"path","
 npx vercel firewall publish
 ```
 
-You can make the same rule without a terminal, under **Firewall → Configure → New Rule** in the project. I haven't tried either way yet.
+You can make the same rule without a terminal, under **Firewall → Configure → New Rule** in the project. go.a04.dev has had this rule since January 2, 2027. I made it with the commands and haven't tried the other way.
 
 At Neon, open **Postgres database → Computes**, click **Edit** and set the largest size to 0.25 CU. A new project can grow to 2 CU when it's busy, and then it uses up the free hours 8 times as fast.
 
@@ -317,7 +317,7 @@ If there is no **Update** in the list, your copy is from before version 2.2. Add
 3. Open [this file](https://github.com/AndrewN04/url-shortener/blob/main/.github/workflows/update.yml), copy all of it and paste it into the new one.
 4. Click **Commit changes**, and **Commit changes** again. Then do the two steps above.
 
-I tested the commands in that file on my PC, but nobody has used the button on GitHub yet. If it fails, [Git](https://git-scm.com) and a terminal do the same. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`. If the folder `short-links` is still there from an earlier update, delete it first.
+I tried the button in a private copy on GitHub on January 2, 2027, and it worked. If it fails for you, [Git](https://git-scm.com) and a terminal do the same. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`. If the folder `short-links` is still there from an earlier update, delete it first.
 
 ```bash
 git clone https://github.com/your-name/short-links.git

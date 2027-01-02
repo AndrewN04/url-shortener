@@ -140,7 +140,7 @@ describe("the demo", () => {
         video.paused = false;
       },
     });
-    const [play, seconds] = [element({ hidden: true, textContent: "" }), element({ hidden: true, value: 0 })];
+    const [play, seconds] = [element({ hidden: true, textContent: "" }), element({ hidden: true, value: 0, ariaValueText: null as number | null })];
     let see: (entries: object[]) => void;
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       IntersectionObserver: class {
@@ -207,6 +207,21 @@ describe("the demo", () => {
     const { run, second } = open();
     run(21.9);
     expect(second()).toBe(21.9);
+  });
+
+  it("should not read every second to somebody who stands on the slider with a screen reader", () => {
+    const { controls, run } = open();
+    const slider = controls["the slider"];
+    run(5);
+    slider.dispatchEvent(new Event("focus"));
+    run(6);
+    expect(slider).toMatchObject({ value: 6, ariaValueText: 5 });
+    slider.value = 30;
+    slider.dispatchEvent(new Event("input"));
+    run(31);
+    expect(slider).toMatchObject({ value: 31, ariaValueText: 30 });
+    slider.dispatchEvent(new Event("blur"));
+    expect(slider.ariaValueText).toBeNull();
   });
 
   it("should go to another second without starting a film that waits", () => {

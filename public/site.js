@@ -56,9 +56,14 @@ if (video) {
     draw();
     if (globalThis.VideoDecoder) video.webkitExitFullscreen();
   });
+  // The film moves the slider, and a screen reader would read every second to whoever stands on it. So it gets only the second at the start and after a change.
+  const say = () => (seconds.ariaValueText = seconds.value);
+  seconds.addEventListener("focus", say);
+  seconds.addEventListener("blur", () => (seconds.ariaValueText = null));
   seconds.addEventListener("input", () => {
     video.preload = "auto";
     film.currentTime = seconds.value;
+    say();
     update();
   });
   video.addEventListener("timeupdate", () => (seconds.value = video.currentTime));

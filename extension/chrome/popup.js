@@ -3,7 +3,9 @@ import {
   checkAddress,
   checkCustomTime,
   dateText,
+  endOf,
   hostOf,
+  isEndOfDrag,
   isWebAddress,
   linkText,
   nearestChoice,
@@ -175,8 +177,7 @@ function makeSlider(ruler) {
     ruler.classList.remove("dragged");
     if (isDragged) showTime();
   };
-  // The click at the end of a drag must not choose the label under the pointer. An arrow key sends a click too, with detail 0
-  ruler.addEventListener("click", (event) => isDragged && event.detail > 0 && event.preventDefault(), true);
+  ruler.addEventListener("click", (event) => isEndOfDrag(isDragged, event) && event.preventDefault(), true);
 }
 
 /** The chosen time as the server wants it: the `ttl`, or the `problem` with a custom time. */
@@ -273,8 +274,7 @@ async function shorten() {
     return;
   }
 
-  // The end by the clock of this computer: one that is ahead would call the new link ended
-  const expiresAt = link.expiresAt && time.ttl !== NEVER ? new Date(askedAt + time.ttl * 1000).toISOString() : link.expiresAt;
+  const expiresAt = endOf(link.expiresAt, time.ttl, askedAt);
   const made = { ...link, expiresAt, originalUrl: address.url, createdAt: new Date(askedAt).toISOString() };
   const isCopied = copyText(made.shortUrl);
   void remember(made);
