@@ -1,6 +1,6 @@
 import { keep } from "../lib/cdn.ts";
 import { FILM_POLICY } from "../lib/headers.ts";
-import { CHROME_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured, tape } from "../lib/html.ts";
+import { CHROME_STORE_URL, FIREFOX_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured, tape } from "../lib/html.ts";
 
 const LONG =
   "https://www.example.com/workshop/hand-tools/measuring/how-to-read-a-tape-measure?utm_source=newsletter&utm_campaign=new-year&ref=friend#sixteenths";
@@ -38,6 +38,15 @@ const NUMBERS = "<i>1</i><i>2</i><i>3</i><i>4</i><i>4</i>";
 /** The picture of one step in a narrow window. */
 const PART = `<div class="part" aria-hidden="true"><canvas></canvas>${NUMBERS}</div>`;
 
+/** The button that opens the list of stores. It works without the script, which only closes it again (public/site.js). */
+const GET = `<details class="get">
+<summary class="button">Get the extension <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg></summary>
+<div class="case stores">
+<a href="${CHROME_STORE_URL}"><img src="/stores/chrome.svg" alt="" width="24" height="24" loading="lazy">Chrome</a>
+<a href="${FIREFOX_STORE_URL}"><img src="/stores/firefox.svg" alt="" width="24" height="24" loading="lazy">Firefox</a>
+</div>
+</details>`;
+
 export function homePage(): Response {
   return isOriginal() ? original() : copy();
 }
@@ -52,7 +61,7 @@ function original() {
 <h1><span class="wide">Not</span> for <span class="snap">long.</span></h1>
 <div class="intro">
 <p>Turn any page into a short link, and choose when it stops working.</p>
-<p class="actions"><a class="button filled" href="#own">Set up your own</a> <a class="button" href="${CHROME_STORE_URL}">Get the extension</a></p>
+<div class="actions"><a class="button filled" href="#own">Set up your own</a> ${GET}</div>
 </div>
 
 <link rel="preload" href="/demo/tall-3.webp" as="image" media="not all and (min-width: 62.5em)">
@@ -153,7 +162,7 @@ ${PART}
 <h3>Make a link</h3>
 <p>Get the extension, and enter your address and your key. Then right-click any page.</p>
 <p>Firefox, or no version 2 in the store yet? <a href="${REPO_URL}/tree/main/extension#install">Load it from GitHub</a>.</p>
-<a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
+${GET}
 ${PART}
 </li>
 </ol>

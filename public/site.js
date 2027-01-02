@@ -137,6 +137,18 @@ if (letter) {
   });
 }
 
+// "Get the extension": the list of stores closes again with Escape, a press beside it, or when the focus leaves it.
+for (const menu of document.querySelectorAll(".get")) {
+  const closeFor = (element) => { if (!menu.contains(element)) menu.open = false; };
+  addEventListener("pointerdown", ({ target }) => closeFor(target));
+  menu.addEventListener("focusout", ({ relatedTarget }) => { if (relatedTarget) closeFor(relatedTarget); });
+  menu.addEventListener("keydown", ({ key }) => {
+    if (key !== "Escape" || !menu.open) return;
+    menu.open = false;
+    menu.firstElementChild.focus();
+  });
+}
+
 // "Make a key": the key for somebody's own copy. It is made here and sent nowhere.
 const makeKey = document.querySelector(".make-key");
 makeKey?.addEventListener("click", () => {

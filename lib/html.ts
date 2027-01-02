@@ -9,6 +9,7 @@ import { keep } from "./cdn.ts";
 export const REPO_URL = "https://github.com/AndrewN04/url-shortener";
 export const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/url-shortener-goa04dev/ojghfmbjkmgabjencgeoganicpiehpgh";
+export const FIREFOX_STORE_URL = "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/adn2004/";
 
 /** The domain of this copy. Only Vercel tells it. */

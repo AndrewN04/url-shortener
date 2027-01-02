@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contactPage } from "@/app/contact";
 import { homePage } from "@/app/home";
 import { privacyPage } from "@/app/privacy";
-import { REPO_URL } from "@/lib/html";
+import { CHROME_STORE_URL, REPO_URL } from "@/lib/html";
 import { linkProblemPage } from "@/lib/link-page";
 
 /** The text of a page as a reader sees it. */
@@ -37,6 +37,13 @@ it("should name the first picture of the demo early, as the style sheet has it",
   const early = [...(await homePage().text()).matchAll(/<link rel="preload" href="([^"]+)" as="image" media="([^"]+)">/g)].map(([, file, media]) => [file, media]);
   const css = readFileSync("public/site.css", "utf8");
   expect(early).toEqual([[/url\((\/demo\/tall[^)]+)\)/.exec(css)![1], "not all and (min-width: 62.5em)"], [/url\((\/demo\/wide[^)]+)\)/.exec(css)![1], "(min-width: 62.5em)"]]);
+});
+
+it("should list both stores under each button for the extension", async () => {
+  runOn("go.a04.dev");
+  const lists = [...(await homePage().text()).matchAll(/<details class="get">\s*<summary class="button">Get the extension .*?<\/details>/gs)].map(([list]) => [...list.matchAll(/<a href="([^"]+)"><img [^>]*alt=""[^>]*>([^<]+)<\/a>/g)].map(([, address, name]) => [name, address]));
+  const stores = [["Chrome", CHROME_STORE_URL], ["Firefox", "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/"]];
+  expect(lists).toEqual([stores, stores]);
 });
 
 it("should say that a new key is copied, and not read the key aloud", async () => {
@@ -131,6 +138,7 @@ describe("the demo", () => {
       matchMedia: () => element({}),
       navigator: { userAgent: "Safari/605" },
       document: {
+        querySelectorAll: () => [],
         querySelector: (name: string) => ({ ".demo video": video, ".play": play, ".seconds": seconds })[name] ?? null,
       },
     });
@@ -319,7 +327,7 @@ describe("the contact form", () => {
         }
       },
       matchMedia: () => ({ matches: false }),
-      document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
+      document: { createElement: place, querySelectorAll: () => [], querySelector: (name: string) => (name === ".letter" ? form : null) },
     });
     const counts = [count.textContent];
     elements.message.value = "Hello";
@@ -398,7 +406,7 @@ describe("the page for a link that leads nowhere", () => {
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       Date,
       matchMedia: () => ({ matches: false }),
-      document: { createElement, querySelector: (name: string) => (name === "time" ? time : null) },
+      document: { createElement, querySelectorAll: () => [], querySelector: (name: string) => (name === "time" ? time : null) },
     });
     expect(line).toBe(words);
   });
