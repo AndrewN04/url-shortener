@@ -58,6 +58,12 @@ it("should say that a new key is copied, and not read the key aloud", async () =
   expect(readFileSync("public/site.js", "utf8")).toContain('status.textContent = "Key copied."');
 });
 
+it.each(["public/site.css", "extension/chrome/styles.css"])("should draw each underline through, also below g, p and y, in %s", (file) => {
+  const underlined = [...readFileSync(file, "utf8").matchAll(/\{([^{}]*text-underline-offset[^{}]*)\}/g)].map(([, style]) => style);
+  expect(underlined).not.toEqual([]);
+  for (const style of underlined) expect(style).toContain("text-decoration-skip-ink: none");
+});
+
 it("should keep everything that carries a length, and the handle of the tape, in high contrast", () => {
   const [, kept] = /@media \(forced-colors: active\) \{\s*([^{]+)\{/.exec(readFileSync("public/site.css", "utf8"))!;
   expect(kept!.trim().split(", ")).toEqual([".blade", ".seconds", ".measured", ".times", ".grip"]);
