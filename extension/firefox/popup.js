@@ -450,7 +450,17 @@ $("form").onsubmit = (event) => {
   event.preventDefault();
   void shorten();
 };
+// The first click selects the whole address, so that a paste replaces it. The next one puts the cursor into it.
+let isUntouched = true;
+$("address").onmousedown = (event) => {
+  if (!isUntouched) return;
+  event.preventDefault(); // or the browser puts the cursor there, after every event of this click
+  startTyping();
+  isUntouched = false;
+};
+$("address").onblur = () => (isUntouched = true);
 $("address").oninput = () => {
+  isUntouched = false;
   showLength();
   showProblem("address");
 };
