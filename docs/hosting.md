@@ -2,7 +2,7 @@
 
 Only I can make links on [go.a04.dev](https://go.a04.dev). To make links yourself, put a copy of this code on a host that you choose.
 
-So far only Vercel is proven, because my own site runs there. I tested Netlify and the commands for your own server on my PC, without a Netlify account and without Docker. Nobody has used the two deploy buttons or the setup of the extension yet. If a step is wrong, please [open an issue](https://github.com/AndrewN04/url-shortener/issues).
+So far only Vercel is proven. My own site runs there, and on January 2, 2027 I made a second server with the setup of the extension, which worked. I tested Netlify and the commands for your own server on my PC, without a Netlify account and without Docker. Nobody has used the two deploy buttons yet. If a step is wrong, please [open an issue](https://github.com/AndrewN04/url-shortener/issues).
 
 ## Where can I run it?
 
@@ -221,7 +221,7 @@ UPDATE links SET revoked_at = NOW() WHERE code = 'hT7mK2pQx9Rb';
 
 After this command, Vercel's network can still send people to the old address for up to a day. To end that now, open **CDN → Caches** in the project and click **Purge** under **Purge cache**. Choose **Delete** and **Cache Tag**, enter the same 12 characters and click **Purge**. The other choice, **Invalidate**, would send one more visitor to the old address.
 
-When you end a link in the extension, your server clears the network by itself. I haven't tried that on Vercel yet, so open the link once after you ended it.
+When you end a link in the extension, your server clears the network by itself. I tried that on go.a04.dev on January 2, 2027, and it works.
 
 ### Change the key
 
