@@ -54,10 +54,10 @@ function original() {
 
 <figure class="demo" id="demo">
 <video muted loop playsinline preload="none" aria-label="Demo: a long address becomes a short link that ends after 7 days. Then somebody sets up a server of their own.">
-<source src="/demo/wide-2.mp4" type='video/mp4; codecs="avc1.64002A"' media="(min-width: 62.5em)">
-<source src="/demo/wide-2.webm" type='video/webm; codecs="vp09.00.40.08"' media="(min-width: 62.5em)">
-<source src="/demo/tall-2.mp4" type='video/mp4; codecs="avc1.64002A"'>
-<source src="/demo/tall-2.webm" type='video/webm; codecs="vp09.00.41.08"'>
+<source src="/demo/wide-3.mp4" type='video/mp4; codecs="avc1.64002A"' media="(min-width: 62.5em)">
+<source src="/demo/wide-3.webm" type='video/webm; codecs="vp09.00.40.08"' media="(min-width: 62.5em)">
+<source src="/demo/tall-3.mp4" type='video/mp4; codecs="avc1.64002A"'>
+<source src="/demo/tall-3.webm" type='video/webm; codecs="vp09.00.41.08"'>
 </video>
 <figcaption>
 <button class="button play" type="button" hidden>Play</button>
