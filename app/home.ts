@@ -43,6 +43,11 @@ const DEPLOY_URL = `https://vercel.com/new/clone?${new URLSearchParams({
   envLink: "https://go.a04.dev/#own",
 })}`.replaceAll("&", "&amp;");
 
+/** The numbers of the parts in "Set up your own.": the button and the blade belong to step 4. */
+const NUMBERS = "<i>1</i><i>2</i><i>3</i><i>4</i><i>4</i>";
+/** The picture of one step in a narrow window. */
+const PART = `<div class="part" aria-hidden="true"><canvas></canvas>${NUMBERS}</div>`;
+
 export function homePage(): Response {
   return isOriginal() ? original() : copy();
 }
@@ -96,11 +101,13 @@ ${measured(SHORT)}
 </section>
 ${tape(`<section class="last">
 <h2 id="last">How long does it last?</h2>
+<p class="lead">From one minute to no end.</p>
 <div class="measure">
 <picture><source media="screen and (max-width: 40rem)" srcset="/times/narrow.webp"><source media="screen and (max-width: 60rem)" srcset="/times/middle.webp"><img src="/times/wide.webp" alt="" width="924" height="782" loading="lazy"></picture>
 <canvas aria-hidden="true"></canvas>
 <p class="when">Stops working <b>after 7 days.</b></p>
-<p class="hint">Pull the tape.</p>
+<p class="hint">Drag the tape.</p>
+<div class="grip" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m12 11-5 5 5 5m8-10 5 5-5 5"/></svg></div>
 <div class="press"></div>
 <div class="hold"><input type="range" min="0" max="31" value="7" autocomplete="off" aria-labelledby="last"></div>
 <div class="sides">
@@ -117,7 +124,6 @@ ${tape(`<section class="last">
 </dl>
 <div class="over" aria-hidden="true"></div>
 </div>
-<p class="choose">Or any other time, from one minute up.</p>
 </div>
 <p class="unseen" role="status"></p>
 </section>
@@ -131,7 +137,7 @@ ${tape(`<section class="last">
 <div class="bench" aria-hidden="true">
 <img src="/own/parts.webp" alt="" width="1200" height="1115" loading="lazy">
 <canvas></canvas>
-<i>1</i><i>2</i><i>3</i><i>4</i><i>4</i>
+${NUMBERS}
 </div>
 <ol class="steps">
 <li>
@@ -140,21 +146,25 @@ ${tape(`<section class="last">
 <button class="button filled make-key" type="button">Make a key</button>
 <output class="case key"></output>
 <noscript><p>Without JavaScript, make it in a terminal: <code>echo "sk_$(openssl rand -hex 32)"</code></p></noscript>
+${PART}
 </li>
 <li>
 <h3>Create your server</h3>
 <p>Sign in with GitHub, add the free database and paste your key.</p>
 <a class="button" href="${DEPLOY_URL}" target="_blank" rel="noopener">Deploy to Vercel</a>
+${PART}
 </li>
 <li>
 <h3>Add your domain</h3>
 <p>Only if you want one. In your project at Vercel, open Settings, then Domains.</p>
+${PART}
 </li>
 <li>
 <h3>Make a link</h3>
 <p>Get the extension, and enter your address and your key. Then right-click any page.</p>
 <p>Firefox, or no version 2 in the store yet? <a href="${REPO_URL}/tree/main/extension#install">Load it from GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
+${PART}
 </li>
 </ol>
 </div>

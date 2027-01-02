@@ -48,7 +48,6 @@ describe("the server for every other host", () => {
         ["/icon.svg", "image/svg+xml", "public, max-age=3600"],
         ["/js/header.js", "text/javascript; charset=utf-8", "public, max-age=3600"],
         ["/fonts/anybody.woff2", "font/woff2", "public, max-age=31536000, immutable"],
-        ["/header/wide.webp", "image/webp", "public, max-age=31536000, immutable"],
     ])("should send the file %s", async (path, type, cache) => {
         const file = readFileSync(`public${path.split("?")[0]}`);
         const { status, headers, body } = await send("GET", path);

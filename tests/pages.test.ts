@@ -52,7 +52,7 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
     const html = (await get().text()).replaceAll(REPO_URL, "");
     if (host === "go.a04.dev") expect(html).toContain('<a class="maker" href="https://a04.dev">a04.dev</a>');
     else expect(html).not.toMatch(/andrew|a04|linkedin/i);
-    if (host) expect(html).toContain(`>${host}</span></a>`);
+    if (host) expect(html).toContain(`</span>${host}</a>`);
   });
 
   it("should say in the privacy policy of go.a04.dev who is responsible, and on no other site", async () => {
@@ -67,9 +67,9 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
     expect(links.filter(([, current]) => current).map(([, , text]) => text)).toEqual(names.filter((text) => text.toLowerCase() === name));
   });
 
-  it.each(Object.entries(pages))("%s should have a link back to the top that says so, and no switch", async (_, get) => {
+  it.each(Object.entries(pages))("%s should have the logo on the red button, as a link to the home page, and no switch", async (_, get) => {
     const html = await get().text();
-    expect(html).toContain('<a class="release" href="#top" aria-label="Back to the top"');
+    expect(html).toMatch(/<a class="brand[^"]*" href="\/"><span class="release"><img src="\/icon.svg" alt=""/);
     expect(html).not.toContain('role="switch"');
   });
 
@@ -86,7 +86,7 @@ it("the style sheet and the scripts should name only files that exist", () => {
   const named = ["public/site.css", "public/site.js", ...files].flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(names)].map(([, picture, script]) => (script ? `public/js/${script}` : `public${picture}`))
   );
-  expect(named).toEqual(expect.arrayContaining(["public/header/wide.webp", "public/js/./3d.js"]));
+  expect(named).toEqual(expect.arrayContaining(["public/own/grain.webp", "public/js/./3d.js"]));
   expect(named.filter((file) => !existsSync(file))).toEqual([]);
 });
 

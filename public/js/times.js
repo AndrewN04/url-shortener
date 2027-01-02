@@ -4,8 +4,8 @@ const WEEK = 7;
 const LAST = 30; // the last day of the scale, before "No end"
 
 const section = document.querySelector(".last");
-const [canvas, when, hint, press, hold, slider, times, life, over, status] =
-  ["canvas", ".when", ".hint", ".press", ".hold", "input", ".times", ".life", ".over", ".unseen"].map((name) => section.querySelector(name));
+const [canvas, when, hint, grip, press, hold, slider, times, life, over, status] =
+  ["canvas", ".when", ".hint", ".grip", ".press", ".hold", "input", ".times", ".life", ".over", ".unseen"].map((name) => section.querySelector(name));
 const sides = [...life.children]; // until the end, after the end
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 
@@ -105,7 +105,8 @@ function show() {
   fill(sides[1], width - middle - 2 * gap, widths[1]);
   if (!mine) black = length / WEEK;
   over.style.cssText = `--x: ${end}px; --y: ${zero + (middle - zero) * black + gone}px`;
-  hold.style.width = `${length * day + 1.7 * cm}px`;
+  grip.style.transform = `translateX(${Math.min(end + 26, width - 26)}px)`; // without an end it stays at the edge of the page
+  hold.style.width = `${end - mouth + 52}px`;
 }
 
 function scrolled() {

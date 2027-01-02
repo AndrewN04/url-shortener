@@ -71,7 +71,7 @@ export function htmlPage({ title, description, main, rest = "", path, status = 2
 <title>${title}</title>
 <meta name="description" content="${description}">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#ffd21a">
+<meta name="theme-color" content="#161514">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 ${original ? '<meta property="og:image" content="https://go.a04.dev/og.png">\n<meta name="twitter:card" content="summary_large_image">\n' : ""}<link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -84,18 +84,15 @@ ${original ? '<meta property="og:image" content="https://go.a04.dev/og.png">\n<m
 <script src="/js/header.js"></script>
 </head>
 <body>
-<header>
-<a class="brand${name.length > 12 ? " long" : ""}" href="/"><img src="/icon.svg" alt="" width="30" height="30"><span>${name}</span></a>
-<a class="release" href="#top" aria-label="Back to the top" title="Back to the top">
-<picture><source srcset="/header/phone.webp" media="(max-width: 28rem)"><img src="/header/wide.webp" alt=""></picture>
-<img src="/header/button.webp" alt="" width="37" height="16">
-</a>
+<header class="case">
+<div class="body">
+<a class="brand${name.length > 12 ? " long" : ""}" href="/"><span class="release"><img src="/icon.svg" alt="" width="30" height="30"></span>${name}</a>
+</div>
 <nav aria-label="Site">
 <div class="blade">
 <ul>
 ${links}
 </ul>
-<img src="/header/hook.webp" alt="" width="18" height="50">
 <div class="more" aria-hidden="true">${"<i></i>".repeat(16)}</div>
 </div>
 </nav>

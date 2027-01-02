@@ -467,7 +467,7 @@ function printed({ text, days, size }, mirrored) {
   for (let i = 0; text && i < units; i++) cells.set(cell(text[i], 96, 182, FONTS.letter, (cx, cy) => { g.textAlign = "center"; g.fillText(text[i], cx + 48, cy + line(0.16 * 96, 137.14)); }), i * 4);
   for (let t = every; t <= units; t += every) {
     const [w, h, font, top] = text ? [288, 144, FONTS.number, 8.6] : [120, 110, every > 1 ? FONTS.day : FONTS.day.replace("100.5", 100.5 * Math.min(1, size)), 4]; // short days, smaller numbers
-    cells.set(cell(`n${t}`, w, h, font, (cx, cy) => { g.textAlign = side ? "right" : "left"; g.fillText(String(t), cx + side * w + (text ? 19 : 9.5) * (side ? -1 : 1), cy + line(top, parseFloat(font.split(" ").find((v) => v.endsWith("px"))))); }), (t - 1) * 4 + 2);
+    cells.set(cell(`n${t}`, w, h, font, (cx, cy) => { g.textAlign = side ? "right" : "left"; g.fillText(String(t), cx + side * w + (text ? 19 : 9.5) * (side ? -1 : 1), cy + line(top, parseFloat(font.split(" ").find((v) => v.endsWith("px")))), w - (text ? 38 : 19)); }), (t - 1) * 4 + 2);
   }
   canvas.width = 2048; canvas.height = Math.ceil((y + high) / 256) * 256;
   g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height); g.fillStyle = "#fff";
