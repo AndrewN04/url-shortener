@@ -489,7 +489,7 @@ footer li a:hover { text-decoration: underline; }
 
 /* High contrast: what carries a length stays visible. The browser would remove every drawn line. */
 @media (forced-colors: active) {
-  .blade, .seconds, .measured, .times {
+  .blade, .seconds, .measured, .times, .grip {
     --ink: CanvasText; --tape: Canvas; --red: CanvasText; --steel: CanvasText;
     forced-color-adjust: none; color: CanvasText; background-color: Canvas;
   }

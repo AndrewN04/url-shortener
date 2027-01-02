@@ -131,7 +131,8 @@ ${NUMBERS}
 <h3>Make a key</h3>
 <p>It's your password for making links. This page doesn't save or send it, so keep it for steps 2 and 4.</p>
 <button class="button filled make-key" type="button">Make a key</button>
-<output class="case key"></output>
+<output class="case key" aria-live="off"></output>
+<p class="unseen" role="status"></p>
 <noscript><p>Without JavaScript, make it in a terminal: <code>echo "sk_$(openssl rand -hex 32)"</code></p></noscript>
 ${PART}
 </li>
