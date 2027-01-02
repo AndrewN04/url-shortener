@@ -267,6 +267,18 @@ describe("scripts", () => {
             ]);
         });
 
+        // Without the lock, a main key that a thief made in the same moment survived in 21 of 300 tries on a real Postgres
+        it("should wait for keys that are being made before it ends the main keys, and lock nothing when it ends none", async () => {
+            const isLock = (query: string) => query.includes("LOCK TABLE api_keys IN SHARE ROW EXCLUSIVE MODE");
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "works");
+            expect(queries.findIndex(isLock)).toBeGreaterThan(-1);
+            expect(queries.findIndex(isLock)).toBeLessThan(queries.findIndex((query) => query.includes("UPDATE api_keys SET revoked_at")));
+            queries.length = 0;
+            await run("setup", [], "works");
+            expect(queries.some(isLock)).toBe(false);
+        });
+
         it("should leave a newer main key alone when the settings still have the one that it replaced", async () => {
             vi.stubEnv("API_KEY", KEY);
             await run("setup", [], "works");

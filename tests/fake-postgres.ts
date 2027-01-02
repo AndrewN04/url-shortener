@@ -45,9 +45,10 @@ export function rows(table: string) {
     return db.prepare(`SELECT * FROM ${table}`).all();
 }
 
-/** The two things in our migrations that SQLite writes in another way */
+/** What SQLite writes in another way, and the lock that it does not need: it runs one query at a time */
 function toSqlite(sql: string) {
     return sql
+        .replace(/LOCK TABLE [^;]+/, "")
         .replace(/DEFAULT (\w+\(\))/g, "DEFAULT ($1)")
         .replace(/ADD COLUMN IF NOT EXISTS (\w+) SERIAL/, "ADD COLUMN $1 INTEGER");
 }
