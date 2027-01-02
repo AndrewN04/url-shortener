@@ -219,6 +219,8 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         await run("setup", [], { API_KEY: await checkCode(stolen) });
         const made = await Promise.all([{ name: "my laptop" }, { name: "my phone" }, { main: true }].map((body) => manage("POST", stolen, body)));
         expect(made.map(({ status }) => status)).toEqual([201, 201, 201]);
+        // the command alone would leave the other main keys of the thief
+        expect(readFileSync("SECURITY.md", "utf8")).toMatch(/more main keys too.+first \[give your host a new main key\].+UPDATE api_keys/s);
         await run("setup", [], { API_KEY: await checkCode(key) });
         await run("create-api-key", []); // without a name
         await database.exec(command("UPDATE api_keys", "note"));
