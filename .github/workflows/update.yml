@@ -1,0 +1,26 @@
+# Brings a copy to the newest version of the original. In the copy: Actions → Update → Run workflow.
+# It replaces every file, and the old ones stay in the history. The guide: docs/hosting.md
+name: Update
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.repository != 'AndrewN04/url-shortener'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # GitHub lets no workflow change a workflow, so those files stay as they are.
+      # Vercel deploys a private copy on its free plan only when the commit is from its owner.
+      - run: |
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+          git fetch --depth 1 https://github.com/AndrewN04/url-shortener.git main
+          git read-tree --reset -u FETCH_HEAD
+          git restore --source HEAD --staged --worktree .github/workflows
+          git commit --allow-empty --message "Update"
+          git push
