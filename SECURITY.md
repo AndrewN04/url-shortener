@@ -35,7 +35,7 @@ One person makes the links, and anyone can open them. The main risk is that some
 ### An API key
 
 1. End it in the settings of the extension. Click **Replace** next to the main key, or **Revoke** next to any other key. If you don't know which key it is, run [`npm run admin:revoke-key`](./README.md#managing-keys-and-links) with the key itself. If your main key doesn't work any more, [give your host a new one](./docs/hosting.md#if-you-lost-the-main-key).
-2. If it was the main key, look through the list of keys there. Revoke each one that you don't know, because whoever had the main key could make more. If there are too many, end all keys except the main key in the SQL editor of your database service. That ends your own other keys too, so make new ones afterwards:
+2. If it was the main key, look through the list of keys there. Revoke each one that you don't know, because whoever had the main key could make more, and more main keys too. If there are too many, first [give your host a new main key](./docs/hosting.md#if-you-lost-the-main-key), because that ends every main key before it. Then end all other keys in the SQL editor of your database service. That ends your own other keys too, so make new ones afterwards:
 
    ```sql
    UPDATE api_keys SET revoked_at = NOW()

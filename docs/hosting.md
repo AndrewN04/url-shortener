@@ -250,7 +250,7 @@ Your links and all your other keys stay. Use a new key each time, because one th
 
 ### Use more than one key
 
-You can use one key on all your devices. If each device or person has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
+You can use one key on all your devices. If each device has a key of its own, you can end one of them while the others keep working. These keys can only make links. Each has its own limit of 10 links in a minute.
 
 1. In the settings of the extension, enter a name, for example `my laptop`, and click **Make a key**.
 2. Click **Copy server and key**. You can't see the key again later.

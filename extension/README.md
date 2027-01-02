@@ -45,7 +45,7 @@ If your server gets a new address later, for example your own domain, enter it a
 
 With the main key, which is the one from the setup, the same page also lists all your keys.
 
-- **Make a key** makes one for another device or person. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
+- **Make a key** makes one for another device. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
 - **Revoke** ends a key. Its links stay.
 - **Replace** gives you a new main key and ends the old one.
 

@@ -208,14 +208,16 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect(await (await site.fetch(question)).json()).toEqual({ proofs: expect.arrayContaining([await proofOf(key, nonce, "go.example.com")]) });
     });
 
-    it("should end every key but the main key with the command in SECURITY.md", async () => {
-        const key = `sk_${newSecret()}`;
+    it("should end every key of a thief with the two steps in SECURITY.md", async () => {
+        const [stolen, key] = [`sk_${newSecret()}`, `sk_${newSecret()}`];
+        await run("setup", [], { API_KEY: await checkCode(stolen) });
+        const made = await Promise.all([{ name: "my laptop" }, { name: "my phone" }, { main: true }].map((body) => manage("POST", stolen, body)));
+        expect(made.map(({ status }) => status)).toEqual([201, 201, 201]);
         await run("setup", [], { API_KEY: await checkCode(key) });
-        const made = await Promise.all(["my laptop", "my phone"].map((name) => manage("POST", key, { name })));
         await run("create-api-key", []); // without a name
         const [command] = /UPDATE api_keys SET revoked_at = NOW\(\)\s+WHERE revoked_at IS NULL AND note[^;]+;/.exec(readFileSync("SECURITY.md", "utf8"))!;
         await database.exec(command);
         expect((await manage("GET", key)).body!.keys).toMatchObject([{ name: "API_KEY", current: true }]);
-        for (const { body } of made) expect((await manage("GET", body!.key)).status).toBe(401);
+        for (const old of [stolen, ...made.map(({ body }) => body!.key)]) expect((await manage("GET", old)).status).toBe(401);
     });
 });
