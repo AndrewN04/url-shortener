@@ -185,7 +185,7 @@ curl "https://go.example.com/api/v1/keys/proof?nonce=$(openssl rand -hex 32)"
 }
 ```
 
-A proof is an HMAC-SHA256. Its secret is the check code without `sha256:`, as text. Its text is the nonce, a space and the host, for example `go.example.com`. So a proof is good for one question and one address, and nobody can find the key or the check code from it. If you use [a web server of your own](./hosting.md#use-a-web-server-that-you-already-have), it has to send your domain as `Host`, and not the name that a visitor asks for.
+A proof is an HMAC-SHA256. Its secret is the check code without `sha256:`, as text. If the server has an `API_KEY_PEPPER`, that is true only for a key that came as a check code. Its text is the nonce, a space and the host, for example `go.example.com`. So a proof is good for one question and one address, and nobody can find the key or the check code from it. If you use [a web server of your own](./hosting.md#use-a-web-server-that-you-already-have), it has to send your domain as `Host`, and not the name that a visitor asks for.
 
 ### Errors about keys
 

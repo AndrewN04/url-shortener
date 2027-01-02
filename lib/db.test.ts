@@ -81,6 +81,10 @@ describe("connect", () => {
         });
     });
 
+    it("should try again within a second after an outage, and keep no script running", () => {
+        expect(settings()).toMatchObject({ backoff: 1, unref_sockets: true }); // without them: up to 20 seconds, and 5 seconds
+    });
+
     it("should find the socket of the database", () => {
         expect(settings("postgresql://owner@localhost/links?host=/cloudsql/project:region:name").path)
             .toBe("/cloudsql/project:region:name/.s.PGSQL.5432");

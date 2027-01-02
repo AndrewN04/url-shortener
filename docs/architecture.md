@@ -72,7 +72,7 @@ After that, these links answer with 404 instead of 410.
 
 ## Change the code
 
-First [start the site from the source code](../README.md#from-the-source-code), with a database that you only use for this. From then on, use this command. It starts the site again after each change of a file, and it leaves the tables and the keys alone.
+First [start the site from the source code](../README.md#from-the-source-code), with a database that you only use for this. From then on, use this command. It starts the site again after each change of the code, and it leaves the tables and the keys alone. After a change in `public/`, start it again by hand.
 
 ```bash
 npm run dev

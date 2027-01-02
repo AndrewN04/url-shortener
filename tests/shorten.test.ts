@@ -189,6 +189,19 @@ describe("POST /api/v1/shorten", () => {
         });
     });
 
+    it("should make no link when the key gets revoked while the body is on its way", async () => {
+        const body = new ReadableStream({
+            pull(stream) { // the server asks for the body only after it has checked the key
+                resetDatabase();
+                insert("api_keys", { key_id: "key-1", key_hash: hashApiKey(KEY), revoked_at: NOW });
+                stream.enqueue(new TextEncoder().encode(JSON.stringify({ url })));
+                stream.close();
+            },
+        }, { highWaterMark: 0 });
+        expect(await answerOf(await send(body))).toEqual(refusal(401, "API key has been revoked"));
+        expect(rows("links")).toEqual([]);
+    });
+
     it("should read Bearer in any case, and no other scheme", async () => {
         const withScheme = (scheme: string) => send({ url }, { headers: { authorization: `${scheme} ${KEY}` } });
         expect((await withScheme("bearer")).status).toBe(201);

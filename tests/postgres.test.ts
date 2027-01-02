@@ -95,9 +95,11 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect(second).toContain("The key in API_KEY works");
     });
 
-    it("should have one index for each way to find a link, and no counters", async () => {
-        const { rows } = await database.query("SELECT indexname FROM pg_indexes WHERE tablename = 'links' ORDER BY 1");
+    it("should have one index for each way to find a link or a key, and no counters", async () => {
+        const { rows } = await database.query("SELECT indexname FROM pg_indexes WHERE tablename IN ('api_keys', 'links') ORDER BY 1");
         expect(rows.map((row) => Object.values(row as object)[0])).toEqual([
+            "api_keys_pkey",
+            "idx_api_keys_key_hash",
             "idx_links_expires_at",
             "idx_links_seq_id",
             "links_code_key",

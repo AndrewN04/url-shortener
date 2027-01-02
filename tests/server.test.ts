@@ -116,7 +116,7 @@ describe("the headers", () => {
     });
 
     it("should protect the answers when something fails", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
         breakDatabase();
         vi.mocked(homePage).mockImplementationOnce(() => { throw new Error("a mistake in the page"); });
 
@@ -125,6 +125,8 @@ describe("the headers", () => {
             expect(response.status).toBe(status);
             expect(Object.fromEntries(response.headers)).toMatchObject(lowerCase(SECURITY_HEADERS));
             expect(await response.text()).not.toMatch(/a mistake|CONNECTION_CLOSED/);
+            expect(String(log.mock.lastCall), `the log after ${line}`).toMatch(/a mistake|CONNECTION_CLOSED/); // the guide sends people there
+            log.mockClear();
         }
         vi.restoreAllMocks();
     });
@@ -164,7 +166,30 @@ describe("vercel.json", () => {
         expect(unknownLength).toMatchObject({
             ...refused, methods: ["POST", "PUT", "PATCH", "DELETE"], missing: [{ type: "header", key: "content-length" }],
         });
+        expect(tooLarge.has[0].value.gt).toBeLessThan(100_000);
     });
+
+    it("should let a browser keep the files that never change, and no page and no link", () => {
+        const { headers } = JSON.parse(readFileSync("vercel.json", "utf8")) as { headers: { source: string; headers: { key: string }[] }[] };
+        const kept = headers.filter((rule) => rule.headers.some(({ key }) => key === "Cache-Control")).map(({ source }) => new RegExp(`^${source}$`));
+        const isKept = (path: string) => kept.some((source) => source.test(path));
+        expect(["/", "/privacy", "/hT7mK2pQx9Rb", "/site.css"].filter(isKept)).toEqual([]);
+        expect(isKept("/fonts/anybody.woff2")).toBe(true);
+    });
+});
+
+// setup.ts changes the tables only for the real site. With migrate.ts, each preview would change them too.
+it.each(["vercel.json", "netlify.toml", "Dockerfile"])("%s should prepare the database with setup.ts", (file) => {
+    expect(/node scripts\/(\w+)\.ts/.exec(readFileSync(file, "utf8"))?.[1]).toBe("setup");
+});
+
+it("Netlify should answer with a file itself when there is one, and not start the server", () => {
+    expect(readFileSync("netlify/functions/server.mts", "utf8")).toContain('config = { path: "/*", preferStatic: true }');
+});
+
+// The free plan of Vercel deploys a private copy only when its owner made the last commit
+it("the update in the guide should end with a commit of your own", () => {
+    expect(readFileSync("docs/hosting.md", "utf8")).toMatch(/git reset --hard FETCH_HEAD\ngit commit --allow-empty [^\n]+\ngit push --force\n/);
 });
 
 const lowerCase = (headers: Record<string, string>) =>
