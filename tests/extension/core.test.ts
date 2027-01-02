@@ -34,6 +34,13 @@ describe("expiry choices", () => {
   const now = Date.parse("2027-01-01T00:00:00Z");
   const tooLong = 'That is too long. Choose "No end" instead.';
 
+  it("gives each choice the time that its name says", () => {
+    for (const { label, seconds } of PRESETS) {
+      const [number, unit] = label.split(" ");
+      expect([label, seconds]).toEqual([label, (Number(number) * (unit!.startsWith("hour") ? HOUR : DAY)) / 1000]);
+    }
+  });
+
   it("has one default, and it has an end", () => {
     expect(PRESETS.filter((preset) => preset.isDefault)).toEqual([{ label: "7 days", seconds: 7 * 86_400, isDefault: true }]);
   });

@@ -110,6 +110,7 @@ describe("asking for a new key", () => {
     ["no answer comes", async () => ({ problem: noAnswer(HOST, { online: true, timedOut: true }) }), true],
     ["the connection is gone", async () => ({ problem: noAnswer(HOST, { online: false }) }), true],
     ["a server in between gives up", () => readKeyAnswer(new Response("<!doctype html>", { status: 504 }), HOST, "key"), true],
+    ["the server breaks", () => readKeyAnswer(Response.json({ error: "Internal server error" }, { status: 500 }), HOST, "key"), true],
     ["the server refuses", () => readKeyAnswer(Response.json({ error: "Rate limit exceeded" }, { status: 429 }), HOST, "key"), false],
   ])("tells if the server can have made it all the same when %s", async (_, ask, maybe) => {
     expect((await make(ask)).problem?.text.includes(MAYBE)).toBe(maybe);
