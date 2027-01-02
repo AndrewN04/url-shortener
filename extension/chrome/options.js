@@ -174,7 +174,7 @@ function showWaiting(problem, isOnline) {
 }
 
 let timer;
-let isAsking = false;
+let asked; // the setup that it asks about now
 let lastSeen = Date.now();
 
 /** Asks the server if it knows its key now, and again some time after each answer. */
@@ -183,11 +183,12 @@ async function askServer() {
   if (!document.hidden) lastSeen = Date.now();
   // It also asks after "Back". But a new server must not replace the settings that somebody types in meanwhile.
   const isWaiting = setup && (!setup.name || $("form").hidden);
-  if (isAsking || !isWaiting || Date.now() - lastSeen > ASK_UNSEEN_MS) return;
-  isAsking = true;
-  const { setup: asked, problem } = await finishSetup();
-  isAsking = false;
-  const isAnswer = problem && isSame(asked, setup);
+  if (!isWaiting || isSame(asked, setup) || Date.now() - lastSeen > ASK_UNSEEN_MS) return;
+  const mine = (asked = setup);
+  const { setup: answered, problem } = await finishSetup();
+  if (asked !== mine) return; // somebody has entered another address meanwhile, and that one is asked already
+  asked = undefined;
+  const isAnswer = problem && isSame(answered, setup);
   if (!isAnswer) await refresh(); // the setup is over, or it is another one now
   else if (part === "waiting") showWaiting(problem, navigator.onLine);
   timer = setTimeout(askServer, isAnswer ? ASK_AGAIN_MS : 0);
