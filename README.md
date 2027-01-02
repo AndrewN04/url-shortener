@@ -83,7 +83,7 @@ There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host
 
 ## Browser extension
 
-The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox. Version 2.0 or newer makes the links on your own copy, and version 2.1 or newer can also set up that copy. In the settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
+The extension shortens the page you're on, or a link that you right-click, and copies the result. Get it for [Chrome and Edge](https://chromewebstore.google.com/detail/url-shortener-goa04dev/ojghfmbjkmgabjencgeoganicpiehpgh) or for [Firefox](https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/). Version 2.0 or newer makes the links on your own copy, and version 2.1 or newer can also set up that copy. In the settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
 
 ## Configuration
 
