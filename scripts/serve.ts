@@ -58,7 +58,7 @@ async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
         "Content-Length": bytes.length,
         "Accept-Ranges": "bytes",
         ...(isPart && { "Content-Range": `bytes ${start}-${last}/${file.length}` }),
-        "Cache-Control": /^\/(fonts|demo)\//.test(url.pathname) ? "public, max-age=31536000, immutable" : "public, max-age=3600",
+        "Cache-Control": /^\/(fonts|demo|header)\//.test(url.pathname) ? "public, max-age=31536000, immutable" : "public, max-age=3600",
       }).end(bytes);
       return;
     }

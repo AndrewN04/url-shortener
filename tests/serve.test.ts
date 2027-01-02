@@ -5,7 +5,7 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { request, type IncomingMessage } from "node:http";
 import { connect } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -46,7 +46,9 @@ describe("the server for every other host", () => {
         ["/site.css", "text/css; charset=utf-8", "public, max-age=3600"],
         ["/site.js?v=2", "text/javascript; charset=utf-8", "public, max-age=3600"],
         ["/icon.svg", "image/svg+xml", "public, max-age=3600"],
+        ["/js/header.js", "text/javascript; charset=utf-8", "public, max-age=3600"],
         ["/fonts/anybody.woff2", "font/woff2", "public, max-age=31536000, immutable"],
+        ["/header/wide.webp", "image/webp", "public, max-age=31536000, immutable"],
     ])("should send the file %s", async (path, type, cache) => {
         const file = readFileSync(`public${path.split("?")[0]}`);
         const { status, headers, body } = await send("GET", path);
@@ -55,6 +57,14 @@ describe("the server for every other host", () => {
 
         const head = await send("HEAD", path);
         expect([head.status, head.headers["content-length"], head.body.length]).toEqual([200, String(file.length), 0]);
+    });
+
+    it("should let browsers keep the same files for a year as Vercel does", async () => {
+        const { headers } = JSON.parse(readFileSync("vercel.json", "utf8")) as { headers: { source: string; headers: { value: string }[] }[] };
+        const { source } = headers.find((entry) => entry.headers[0]!.value.endsWith("immutable"))!;
+        const paths = readdirSync("public", { recursive: true, encoding: "utf8" }).filter((name) => name.includes(".")).map((name) => `/${name.replaceAll("\\", "/")}`);
+        const kept = await Promise.all(paths.map(async (path) => (await send("HEAD", path)).headers["cache-control"]?.endsWith("immutable")));
+        expect(paths.filter((_, i) => kept[i])).toEqual(paths.filter((path) => new RegExp(`^${source}$`).test(path)));
     });
 
     it.each([

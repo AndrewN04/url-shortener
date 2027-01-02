@@ -1,19 +1,18 @@
-/* The page is a tape measure: the header is the case, the page is the tape, a hook ends it.
-   The markup is in lib/html.ts and app/. Everything that moves is in motion.css. */
+/* The page is a tape measure: the header is its case, the page is the tape, and a hook ends it.
+   The markup is in lib/html.ts and app/. The scripts are site.js and the files in js/. */
 @font-face { font-family: Anybody; src: url(/fonts/anybody.woff2) format("woff2"); font-weight: 900; font-stretch: 50% 150%; font-display: swap; }
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
 @font-face { font-family: "Martian Mono"; src: url(/fonts/martian-mono.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
 :root {
   --tape: #ffd21a; --ink: #15130c; --red: #b81c06;
-  --case: #161514; --case-sunk: #0c0b0a; --edge-strong: #77716a;
+  --case: #161514; --case-sunk: #0c0b0a;
   --bone: #f4f0e2; --bone-2: #bdb7a6; --steel: #c9ccce;
-  --bar: 4rem;                                            /* what stays on the screen of the header */
+  --head: 7.5rem; --bar: 3.4375rem;                       /* the header, and what stays of it on the screen */
   --jump: calc(var(--bar) + 1rem);                        /* where the page stops when it jumps to something */
-  --rule: clamp(2.25rem, 4.6vw, 4.5rem);                  /* width of the ruler at the left */
-  --right: clamp(1.25rem, 3.4vw, 3.5rem);
-  --left: calc(var(--rule) + 0.5rem);
+  --margin: clamp(1.25rem, 4.45vw, 4rem);                 /* beside the text, on both sides */
   --outside: max(0px, (100vw - 120rem) / 2);              /* beside the tape on a very wide screen */
+  --snap: cubic-bezier(0.55, 0, 0.9, 0.35);               /* what is long gets short: 260 ms, and one bump */
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -31,82 +30,148 @@ a:hover { text-decoration-thickness: 4px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 ::selection { background: var(--ink); color: var(--tape); }
 
-/* the case */
+/* what is black like the case */
 .case { background: var(--case); color: var(--bone); }
 .case :focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
 .case ::selection { background: var(--bone); color: var(--case); }
-/* The header is a tape measure on its side. The links are the first inches of its blade, and the page pulls out the rest (motion.css). */
-header { position: sticky; top: 0; z-index: 2; display: flex; background: var(--case-sunk); box-shadow: 0 0.75rem 0.75rem -0.625rem rgb(0 0 0 / 0.5); }
-.body { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.5rem; height: 4rem; padding: 0 1.25rem 0 calc(var(--outside) + var(--left)); border-radius: 0 0.875rem 0.875rem 0; background: linear-gradient(#2b2926, #1b1a18 45%, #161514); box-shadow: 0.375rem 0 0.625rem rgb(0 0 0 / 0.55); }
-.brand { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: clamp(1rem, 4.8vw, 1.125rem); font-stretch: 112%; line-height: 1.05; letter-spacing: -0.01em; text-decoration: none; }
+
+/* The header is the tape measure of the demo, seen from the front. The logo and the name stand on its case. The links are the first
+   inches of its blade, which runs in a channel in front of the case, and the page pulls out the rest. */
+header {
+  --side: max(0.125rem, var(--outside) + var(--margin) - 3.125rem);   /* the left side of the case: so the logo stands over the text */
+  --end: 5.5rem;                                          /* from there to the mouth, where the blade comes out */
+  --object: url(/header/wide.webp);                       /* 3 pixels for each of CSS, and 0.75rem of air for the shadow */
+  position: sticky; top: calc(var(--bar) - var(--head)); z-index: 2; display: grid; grid-template: var(--head) / minmax(0, 1fr); overflow-x: clip;
+  color: var(--bone); pointer-events: none; print-color-adjust: exact;
+}
+header > * { grid-area: 1 / 1; }
+header :is(a, .blade) { pointer-events: auto; }
+header a { scroll-margin-top: calc(-1 * var(--jump)); }   /* it stays where it is, so the page does not move for it */
+/* the page begins at the upper edge of the window, and the object lies on it */
+main { margin-top: calc(-1 * var(--head)); }
+main > :first-child .print { padding-top: var(--head); }
+
+/* the case: its left end, a middle that stretches with the name, and its right end */
+.brand { position: relative; display: flex; gap: 0.6rem; justify-self: start; max-width: 26rem; margin-left: var(--side); padding: 0 1.75rem 0 3.125rem; font-size: 1.125rem; font-stretch: 112%; line-height: 1.05; letter-spacing: -0.01em; text-decoration: none; }
+.brand::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 -0.75rem -0.75rem;
+  border: solid #0000; border-width: 0 3rem 0 7.125rem; border-image: var(--object) 0 144 0 342 fill stretch;
+  background: linear-gradient(#272625, #272625) 3.5rem 1.25rem / calc(100% - 4.75rem) 5.25rem no-repeat border-box;   /* the ground of the name until the picture is there */
+  --x: calc(var(--end) + 0.75rem - 1px); --y: calc(2.25rem + var(--up));
+  clip-path: polygon(0 var(--y), var(--x) var(--y), var(--x) 0, 100% 0, 100% 100%, 0 100%);   /* without the corner that stands below the button */
+}
+.brand > * { z-index: 1; }                                /* above the corner below */
+.brand img { width: 1.875rem; height: 1.875rem; margin-top: 1.625rem; }
+.brand span { align-self: start; display: grid; align-items: center; min-height: 2.5rem; margin-top: 1.3125rem; }
 .long { font-stretch: 70%; letter-spacing: 0; overflow-wrap: anywhere; }
-nav { flex: 1; min-width: 0; container-type: inline-size; margin: 0.625rem calc(var(--outside) + var(--right)) 0.625rem 0; overflow-x: clip; }
-.blade { --hook: 1.25rem; position: relative; display: flex; width: max-content; height: 2.75rem; translate: calc(100cqi - 100%); background: var(--tape); color: var(--ink); font-weight: 900; font-stretch: 56%; counter-reset: inch; }
-.blade ul, .more { display: flex; }
-.more { position: absolute; inset-block: 0; right: 100%; flex-direction: row-reverse; background: inherit; }   /* its first number stands beside the links */
+
+/* The red button, and the corner that it stands on. Both stay at the edge of the window while the case goes up, so a small tape measure is left. */
+.release { position: sticky; top: 0; width: 3.125rem; height: 3.4375rem; margin-left: var(--side); }
+.release picture { position: absolute; inset: 0 auto auto -0.75rem; width: calc(var(--end) + 0.75rem); height: 2.5rem; overflow: hidden; pointer-events: none; }
+.release picture img { height: 8.25rem; }
+.release > img { position: absolute; top: 0.125rem; left: 0.6875rem; width: 2.3125rem; height: 0.875rem; border-radius: 0.25rem 0.25rem 0 0; object-fit: cover; object-position: 0 0; transition: object-position 0.16s ease-out; }
+
+/* the blade */
+nav { position: relative; height: 2.75rem; margin: 4.0625rem calc(var(--outside) + var(--margin)) 0 calc(var(--side) + var(--end)); container-type: inline-size; overflow-x: clip; }
+.blade {
+  --hook: 1.125rem; --inch: min(6rem, (100cqi - var(--hook)) / 4);
+  --least: calc(4 * var(--inch) + var(--hook));           /* four inches are always out: with two links, two numbers stand before them */
+  position: relative; display: flex; width: max-content; height: 100%;
+  translate: calc(round(var(--least) + (100cqi - var(--least)) * var(--out), 1px) - 100% - var(--tug, 0px));   /* on a whole pixel the lines are sharp */
+  color: var(--ink); font-stretch: 56%; counter-reset: inch;
+}
+.blade ul, .more {                                        /* curved steel: darker above, lighter below, as in the demo */
+  display: flex; box-shadow: 0 0.55rem 0.4rem -0.35rem rgb(96 64 0 / 0.5);
+  background: linear-gradient(#fed429 1px, #f8bf18 2px, #fccb1d 42%, #fed322 58%, #ffdf36 80%, #ffed5a calc(100% - 1px), #cf9f0e 0);
+}
+.blade ul { padding-right: 0.75rem; margin-right: -0.75rem; }   /* it ends under the hook */
+.more { position: absolute; inset-block: 0; right: 100%; flex-direction: row-reverse; }   /* its first number stands beside the links */
 .blade :is(li, i) {
-  position: relative; flex: none; width: min(6rem, (100cqi - var(--hook)) / 4); counter-increment: inch;
+  position: relative; flex: none; width: var(--inch); counter-increment: inch;
   background:
     linear-gradient(var(--ink), var(--ink)) 0 0 / 2px 100% no-repeat,
     repeating-linear-gradient(270deg, transparent 0 calc(50% - 2px), var(--ink) 0 50%) 0 0 / 100% 0.75rem no-repeat,
     repeating-linear-gradient(270deg, transparent 0 calc(12.5% - 1px), var(--ink) 0 12.5%) 0 0 / 100% 0.4375rem no-repeat;
 }
 .blade i::before { content: counter(inch); position: absolute; left: 0.4rem; bottom: 0.1rem; font-size: 1.375rem; font-style: normal; line-height: 1.3; }   /* as on the page, the number stands before its mark */
-.blade a { display: grid; place-items: center; height: 100%; padding-top: 0.6rem; font-size: min(1.1875rem, 6cqi); line-height: 1; text-decoration: none; }
+.blade a { display: grid; place-items: center; height: 100%; padding-top: 0.6rem; font-size: min(1.1875rem, 6cqi); line-height: 1; text-decoration: none; transition: font-stretch 0.12s; }
 .blade a:hover { font-stretch: 72%; }
-header :is(a, button) { scroll-margin-top: calc(-1 * var(--jump)); }   /* it stays where it is, so the page does not move for it */
 .blade [aria-current] { background: linear-gradient(var(--ink), var(--ink)) 50% 82% / calc(100% - 0.75rem) 1.75rem no-repeat; color: var(--tape); }   /* a label printed on the tape */
-.blade :focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
-.blade::after {                                           /* the hook: two rivets, and a lip that hangs over the edge */
-  content: ""; width: var(--hook); height: 3.25rem; margin-top: -0.125rem; box-shadow: 0 0.25rem 0.375rem rgb(0 0 0 / 0.4);
-  background:
-    radial-gradient(circle, #f3f5f5 0 0.14rem, #85898b 0.18rem 0.22rem, transparent 0.26rem) 0.0625rem 0.5rem / 0.75rem 1.125rem repeat-y,
-    linear-gradient(90deg, #dfe2e3 0 0.8rem, #f3f5f5 0.8rem calc(0.8rem + 1px), #7c8083 calc(0.8rem + 1px));
-}
-/* a switch that works like the lock of a tape measure */
-.lock { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--bone-2); font: 600 0.875rem/1 Archivo, system-ui, sans-serif; cursor: pointer; }
-.lock::after { content: ""; width: 2.75rem; height: 1.375rem; border: 1px solid var(--edge-strong); background: linear-gradient(90deg, var(--ink) 1px, var(--steel) 1px 0.5rem, var(--ink) 0) 0 0 / 0.5625rem 100% no-repeat var(--case-sunk); }
-.lock[aria-checked="true"]::after { background: linear-gradient(90deg, var(--tape) calc(100% - 0.5625rem), var(--ink) 0 calc(100% - 0.5rem), var(--steel) 0); }
-@media (max-width: 52rem) {                               /* the links get a row of their own, and only that stays */
-  :root { --bar: 3rem; }
-  header { top: -3.25rem; display: block; }
-  header:has(.body :focus-visible) { top: 0; }
-  .long { font-stretch: 60%; letter-spacing: 0.02em; }
-  .body { gap: 0.5rem; height: 3.25rem; justify-content: space-between; padding-right: var(--right); border-radius: 0; box-shadow: none; }
-  .lock::after { width: 2.25rem; }
-  nav { margin: 0; padding-bottom: 0.25rem; }
-}
-@media (max-width: 18rem) {                               /* large text on a phone: the name and the switch below each other */
-  header { position: relative; top: 0; }
-  .body { flex-wrap: wrap; height: auto; }
-  .brand { font-size: min(1rem, 7.8vw); }
-}
-footer { padding-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
-footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2vw, 1.75rem); font-weight: 600; font-size: 1rem; }
-footer li a { display: grid; align-items: center; min-height: 2.75rem; text-decoration: none; }
-footer li a:hover { text-decoration: underline; }
+.blade > img { position: relative; width: var(--hook); height: 3.125rem; margin-top: -0.1875rem; filter: drop-shadow(0 0.25rem 0.2rem rgb(60 40 0 / 0.45)); }
+/* the case lies over the blade: the shadow of the mouth, and the one of the channel */
+nav::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 0.625rem; background: linear-gradient(90deg, rgb(30 18 0 / 0.6), rgb(60 38 0 / 0.2) 35%, transparent); pointer-events: none; }
+.brand::after { content: ""; position: absolute; z-index: 1; inset: 4rem 0 auto var(--end); height: 1.5rem; background: linear-gradient(rgb(40 24 0 / 0.45), rgb(60 38 0 / 0.14) 20%, transparent); mask: linear-gradient(270deg, transparent, #000 1.5rem); pointer-events: none; }
 
-/* the tape: one inch of its ruler is one CSS inch, 96px */
-.tape { position: relative; z-index: 1; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: 0 0 2rem rgb(0 0 0 / 0.6); overflow: clip; }
-.up { box-shadow: 0 0 2rem rgb(0 0 0 / 0.6), inset 0 -2.125rem 1.25rem -1.875rem rgb(70 48 0 / 0.55); }   /* this one comes out of the footer */
-.inches {
-  position: absolute; inset: 0 auto 3.5rem 0; width: var(--rule); overflow: hidden;
-  background:
-    repeating-linear-gradient(transparent 0 calc(1in - 2px), var(--ink) 0 1in) 0 0 / 62% 100% no-repeat,
-    repeating-linear-gradient(transparent 0 calc(0.5in - 2px), var(--ink) 0 0.5in) 0 0 / 42% 100% no-repeat,
-    repeating-linear-gradient(transparent 0 calc(0.125in - 1px), var(--ink) 0 0.125in) 0 0 / 24% 100% no-repeat;
+header :focus-visible { outline: none; }
+.brand:focus-visible span { outline: 2px solid var(--bone); outline-offset: 0.3rem; }
+header:has(.brand:focus-visible) { top: 0; }
+:is(.brand:focus-visible, :root:active-view-transition .brand)::before { --up: 0px; }   /* Chrome does not draw the cut anew while it changes the page */
+.release:focus-visible > img { outline: 2px solid var(--bone); box-shadow: 0 0 0 4px var(--ink); }
+.blade a:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
+
+@media (max-width: 28rem) {                               /* the case is as wide as the window, and only the button fits beside the blade */
+  header { --side: 0.125rem; --end: 3.125rem; --object: url(/header/phone.webp); }
+  .brand { justify-self: stretch; max-width: none; margin-right: 0.125rem; padding-left: 3.75rem; }
+  .brand::before { border-width: 0 3rem 0 4.75rem; border-image-slice: 0 144 0 228 fill; }
+  nav { margin-right: 0.25rem; }
 }
-.inches li { display: grid; align-items: end; height: 1in; padding-left: 34%; counter-increment: inch; }   /* the number stands before its mark */
-.inches li::before { content: counter(inch); font: 900 clamp(1.125rem, 2vw, 1.875rem)/1.3 Anybody, sans-serif; font-stretch: 50%; }
-.inches li:nth-child(10n)::before { color: var(--red); }
-.up .inches { inset-block: 3.5rem 0; }
-.print { container-type: inline-size; padding: 0 var(--right) clamp(4rem, 8vw, 7rem) var(--left); }
+@media (forced-colors: active) {                          /* the same object, drawn with lines */
+  .brand::before { inset: 0.625rem 0 0.25rem; clip-path: none; border: 2px solid CanvasText; border-image: none; border-radius: 1.5rem 1.5rem 0.75rem 0.75rem; background: Canvas; }
+  .release picture { display: none; }
+  .blade ul, .more { border-block: 1px solid CanvasText; background: Canvas; box-shadow: none; }
+}
+
+/* How far the page has pulled the blade out, from the links alone (0) to its full length (1), and how far the case is out of the window.
+   The short way of a small page pulls only a part of the blade. header.js does the same in a browser without scroll(). */
+@property --out { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --up { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.blade { --out: inherit; transition: translate 0.2s ease-out; }   /* an animation of the blade itself would start no transition */
+@supports (animation-timeline: scroll()) {
+  nav, .brand { animation: pull 1ms linear both; animation-timeline: scroll(root); animation-range: 0px max(100%, 90rem); }
+  .brand { animation-name: lift; animation-range-end: calc(var(--head) - var(--bar)); }
+  @keyframes pull { to { --out: 1; } }
+  @keyframes lift { to { --up: calc(var(--head) - var(--bar)); } }
+}
+/* on paper, and with large text on a phone, the header goes away with the page */
+@media print, (max-width: 18rem) {
+  :root { --bar: 0rem; }
+  header, .release { position: relative; top: 0; }
+  .blade, .brand { --out: 0 !important; --up: 0px !important; }
+}
+@media (max-width: 18rem) { .brand { gap: 0.3rem; padding: 0 1.25rem; font-size: min(1.125rem, 8vw); } }
+
+/* A finger on the red button, and the blade gives a little. */
+.release:hover > img { object-position: 0 0.0625rem; }
+:is(.release:active, :root:active-view-transition .release) > img { object-position: 0 0.3125rem; transition-duration: 0.05s; }
+.release:active ~ nav { --tug: 0.375rem; }
+
+/* A press on the red button, or a link to another page: the old page is pulled up and the old blade into the case, and the next ones lie
+   under them. */
+@view-transition { navigation: auto; }
+header { view-transition-name: header; }
+nav { view-transition-name: tape; }
+.release { view-transition-name: release; }
+::view-transition-group(*) { animation-duration: 0.26s; animation-timing-function: var(--snap); }
+::view-transition-group(tape) { overflow-x: clip; }       /* the mouth */
+::view-transition-image-pair(*) { animation: bump 0.12s ease-out 0.26s; }
+::view-transition-image-pair(root) { animation: none; }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.13s; animation-timing-function: step-end; }   /* the old header stays for the first half: the pictures of the next page may need a moment */
+::view-transition-new(root), ::view-transition-new(tape) { animation: none; }
+::view-transition-old(root), ::view-transition-old(tape) { z-index: 1; animation: in 0.26s var(--snap) both; }
+::view-transition-old(root) { --way: 0 calc(-100% - 6rem); box-shadow: 0 2.5rem #c9ccce, 0 2.625rem #f3f5f5, 0 3.5rem #85898b, 0 4.5rem 3rem rgb(0 0 0 / 0.5); }   /* its lower end is the hook */
+::view-transition-old(tape) { --way: -100%; }
+@keyframes in { to { translate: var(--way); } }
+
+/* the tape */
+.tape { position: relative; z-index: 1; max-width: 120rem; margin-inline: auto; background: var(--tape); box-shadow: 0 0 2rem rgb(0 0 0 / 0.6); overflow: clip; }
+.print { container-type: inline-size; padding: 0 var(--margin) clamp(4rem, 8vw, 7rem); }
 .tape:not(.up)::after, .up::before {                      /* the hook */
   content: ""; display: block; height: 3.5rem;
   background:
     radial-gradient(circle at 50% 42%, #eef0f1 0 0.3rem, #8d9193 0.36rem 0.5rem, transparent 0.54rem) 50% 0 / 9rem 2.5rem repeat-x,
     linear-gradient(#dfe2e3, #b9bdbf 2.5rem, #f3f5f5 2.5rem calc(2.5rem + 2px), #9da1a4 calc(2.5rem + 2px), #7c8083);
 }
+section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
 
 /* the headline: too wide for the page, then it snaps back and fits. A wide first letter brings 0.06em of air, and the margin takes it away. */
 h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(100cqi / 8.2); font-stretch: 150%; line-height: 0.9; letter-spacing: -0.035em; white-space: nowrap; }
@@ -128,51 +193,76 @@ h1 { margin-top: max(0.18em, 1.375rem); margin-left: -0.06em; font-size: calc(10
   .privacy .snap { display: block; width: max-content; }
   .write { font-size: calc(100cqi / 3); } .write .wide { font-stretch: 90%; }
 }
-.snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; }
+.snap { display: inline-block; font-stretch: 50%; letter-spacing: 0; animation: snap 0.26s var(--snap) 0.9s backwards, bump 0.12s ease-out 1.16s; }
+.letter .snap { animation-delay: 0s, 0.26s; }
+@keyframes snap { from { font-stretch: 150%; letter-spacing: -0.035em; } }
+@keyframes bump { 50% { transform: translateX(-4px); } }
+/* The first bit of scrolling pulls it out again. Not on a phone: each step is a new font to draw, and a slow one stutters. */
+@property --pulled { syntax: "<number>"; inherits: true; initial-value: 0; }
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 52rem) {
+    h1 { animation: stretch 1ms linear both; animation-timeline: scroll(root); animation-range: 0px 32svh; }
+    h1 .snap { font-stretch: calc(50% + 100% * var(--pulled)); letter-spacing: calc(-0.035em * var(--pulled)); }
+  }
+  @keyframes stretch { to { --pulled: 1; } }
+}
 h2 { font-size: clamp(2rem, 5.2cqi, 4.5rem); font-stretch: 130%; line-height: 0.98; letter-spacing: -0.03em; }
-
 h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height: 1.05; letter-spacing: -0.02em; }
 
 .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 4rem; margin-top: clamp(1.25rem, 2.2vw, 2rem); }
 .intro > :first-child { flex: 1 1 20rem; max-width: 45rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.38; }
+.note { max-width: 46rem; margin-top: 2.5rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .button { display: inline-grid; place-items: center; min-height: 3rem; padding: 0 1.375rem; border: 2px solid var(--ink); border-radius: 10px; background: none; color: inherit; font: 700 1.0625rem/1.5 Archivo, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 0.12s, color 0.12s; }
 .filled { background: var(--ink); color: var(--tape); }
-@media (hover: hover) {   /* on a phone the color would stay after a tap */
+@media (hover: hover) {                                   /* on a phone the color would stay after a tap */
   .button:hover { background: var(--ink); color: var(--tape); }
   .filled:hover { background: var(--tape); color: var(--ink); }
 }
 
-/* The demo stands on the page itself, from the ruler to the right edge. The picture behind the
-   video is its first frame, in the shape that the screen gets (see the sources in app/home.ts). */
+/* The demo stands on the page itself, up to its right edge. The picture behind the video is its first frame, in the shape
+   that the screen gets (see the sources in app/home.ts). */
 .demo { position: relative; margin-top: clamp(1rem, 2vw, 1.75rem); }
+.demo video { display: block; cursor: pointer; width: calc(100% + var(--margin) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall-2.webp) center / cover; }
 .demo video::-webkit-media-controls { background: none; }   /* without JavaScript, Chrome puts its own controls on a grey box */
-.demo video { display: block; cursor: pointer; width: calc(100% + var(--right) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall.webp) center / cover; }
-@media (min-width: 62.5em) { .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide.webp); } }
-.demo figcaption { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 1rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
+.demo figcaption { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 0.75rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
 .demo details { grid-column: 1 / -1; max-width: 46rem; }
-.demo ol { margin-top: 0.75rem; padding-left: 1.25em; list-style: decimal; }
-/* With less motion the film waits, and its button stands on the picture, in the empty tape under the first words. */
-.waiting .play { position: absolute; top: 42cqi; left: 0.25rem; display: flex; align-items: center; gap: 0.6rem; }
-.waiting .play::before { content: ""; width: 0.8rem; height: 1rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.waiting figcaption::before { content: "24 seconds"; grid-area: 1 / 1; font-weight: 600; white-space: nowrap; }   /* where the button goes */
-.seconds { grid-column: 2; }
-@media (min-width: 62.5em) { .waiting .play { top: 15cqi; left: 4.2cqi; } }
+.demo h3 { margin-top: 1rem; }
+.demo ol { margin-top: 0.5rem; padding-left: 1.25em; list-style: decimal; }
 summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: pointer; }
-/* the 24 seconds of the demo: a slider that looks like the ruler, its handle is the hook */
+/* Its two parts. The one that plays is a black label, like the current page in the header, and has the sign for it. */
+.parts { grid-column: 1 / -1; order: -1; display: flex; border: 2px solid var(--ink); border-radius: 10px; }
+.parts button { display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 1.25rem 0.25rem 0.625rem; border: 0; border-radius: 7px; background: none; color: inherit; font: 700 1.0625rem/1.2 Archivo, system-ui, sans-serif; cursor: pointer; }
+.parts button::before { content: ""; flex: none; width: 0.625rem; height: 0.75rem; clip-path: polygon(0 0, 100% 50%, 0 100%); }   /* both keep the place for it, so no word moves */
+.parts [aria-current="true"] { background: var(--ink); color: var(--tape); }
+.parts [aria-current="true"]::before { background: currentColor; }
+@media (hover: hover) { .parts button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
+@media (forced-colors: active) { .parts [aria-current="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+/* its seconds: a slider that looks like a ruler, its handle is the hook */
 .seconds {
   appearance: none; width: 100%; height: 3rem; margin: 0; cursor: pointer;
   background:
     linear-gradient(var(--ink), var(--ink)) 0.5rem 50% / calc(100% - 1rem) 2px no-repeat,
-    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / 24)) 0.5rem 1.5rem / calc(100% - 1rem) 0.5rem no-repeat;
+    linear-gradient(var(--ink), var(--ink)) calc(55% - 0.05rem) 1.5rem / 3px 1.125rem no-repeat,   /* second 22 of 40: here the second part starts */
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / var(--marks, 40))) 0.5rem 1.5rem / calc(100% - 1rem) 0.5rem no-repeat;
 }
 .seconds::-webkit-slider-thumb { appearance: none; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); background: var(--steel); }
 .seconds::-moz-range-thumb { box-sizing: border-box; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--steel); }
-.note { max-width: 46rem; margin-top: 2.5rem; }
+/* A browser that starts no film by itself: the button stands on the picture, in the empty tape under the first letter of the picture. */
+.waiting .play { position: absolute; top: 42cqi; left: calc(4.2cqi - 0.5rem); display: flex; align-items: center; gap: 0.6rem; }
+.waiting .play::before { content: ""; width: 0.8rem; height: 1rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.waiting figcaption::before { content: "40 seconds"; font-weight: 600; white-space: nowrap; }   /* where the button goes */
+@media (max-width: 30rem) { .seconds { --marks: 20; } }   /* a phone: one mark for two seconds, 40 would run together */
+@media (min-width: 62.5em), print {
+  .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide-2.webp); }
+  .demo figcaption { grid-template-columns: auto minmax(6.5rem, auto) minmax(0, 1fr); }
+  .parts { grid-column: auto; }
+  .waiting .play { top: 15cqi; left: calc(1.3cqi - 0.5rem); }
+}
+@media print { .demo video { print-color-adjust: exact; } .demo figcaption > :not(details) { display: none; } }   /* its first picture, without the controls */
 
 /* an address on the tape: one tick is one character */
-section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
-.measured { position: relative; margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--right) * -1) 0 0; padding-top: 1.25em; overflow: clip; font: 600 min(2.75rem, 6.1cqi)/1 "Martian Mono", monospace; white-space: pre; }
+.measured { position: relative; margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--margin) * -1) 0 0; padding-top: 1.25em; overflow: clip; font: 600 min(2.75rem, 6.1cqi)/1 "Martian Mono", monospace; white-space: pre; }
 .measured code {
   display: inline-block; padding: 0.95em 0 0.25em; font: inherit; border-top: 2px solid var(--ink);
   background:
@@ -187,14 +277,14 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
 .count { max-width: 46rem; margin-top: 0.5rem; }
 .count b { margin-right: 0.08em; font-size: 2.5em; font-stretch: 50%; line-height: 1; vertical-align: -0.06em; }
 
-/* the dark inside of the case, between two tapes: the long address crosses it, the short one only looks out of its edge */
-.stage { margin: 0; background: var(--case-sunk); color: var(--bone); overflow: clip; }
-.pin { position: relative; z-index: 0; container-type: inline-size; padding: clamp(4rem, 8vw, 7rem) 0; }
+/* The dark inside of the case, between two tapes. Here both addresses lie under each other, each with its length. */
+.stage { position: relative; z-index: 0; margin: 0; background: var(--case-sunk); color: var(--bone); overflow: clip; container-type: inline-size; }
+.stage h2 { padding-top: clamp(4rem, 8vw, 7rem); font-size: min(12cqi, max(2.75rem, 6.6cqi), 6rem); }
+.stage :is(h2, .count) { margin-inline: calc(var(--outside) + var(--margin)); }
+.pin { padding-bottom: clamp(4rem, 8vw, 7rem); }
+.pin canvas { display: none; }
 .pin .measured + .count { margin-top: 2rem; }             /* the hook hangs down there */
-.pin .count > span { text-shadow: 0 0 0.3em var(--case-sunk), 0 0 0.6em var(--case-sunk); }   /* it can stand on the reel */
-.pin h2 { font-size: min(12cqi, max(2.75rem, 6.6cqi), 6rem); }
-.pin > :is(h2, .count) { margin-inline: calc(var(--outside) + var(--left)) calc(var(--outside) + var(--right)); }
-.stage .measured { --hook: 0.9ch; width: max-content; margin: clamp(1.75rem, 3vw, 2.5rem) 0 0 calc(var(--outside) + var(--left)); padding: 0 1.25ch 0.4em 2ch; background: var(--tape); color: var(--ink); font-size: min(4.8cqi, max(1.5rem, 3.5cqi)); overflow: visible; }
+.stage .measured { --hook: 0.9ch; width: max-content; margin: clamp(1.75rem, 3vw, 2.5rem) 0 0 calc(var(--outside) + var(--margin)); padding: 0 1.25ch 0.4em 2ch; background: var(--tape); color: var(--ink); font-size: min(4.8cqi, max(1.5rem, 3.5cqi)); overflow: visible; }
 .stage .measured code { padding-top: 1.7em; border: 0; background-size: 100% 0.4em, 100% 0.65em, 100% 1.4em; }
 .stage .tens { inset: 0.5em auto auto 2ch; }
 .stage .tens i { padding-right: 0.3ch; color: var(--red); }
@@ -204,76 +294,235 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
     radial-gradient(circle, #f3f5f5 0 9%, #85898b 12% 16%, transparent 18%) 100% 0.35em / 75% 1.1em repeat-y,
     linear-gradient(270deg, #dfe2e3 0 70%, #f3f5f5 70% 74%, #7c8083 74%);
 }
-/* the reel behind it: tape that is wound up, with a fixed shine, and a hub */
-.pin::before, .pin::after { content: ""; position: absolute; z-index: -1; left: 88cqi; top: calc(100% + 4svh); border-radius: 50%; }
-.pin::before {
-  --turn: max(1.5svh, 9px); --wound: #a1820e;
-  width: 112svh; height: 112svh; margin: -56svh;
-  background:
-    radial-gradient(closest-side, #12110f 0 38%, transparent 38.2%),
-    conic-gradient(from -50deg, transparent 0 12%, rgb(244 240 226 / 0.12) 17%, transparent 24% 62%, rgb(244 240 226 / 0.07) 68%, transparent 75%),
-    repeating-radial-gradient(closest-side, #171613 0 calc(var(--turn) * 0.35), var(--wound) calc(var(--turn) * 0.41) var(--turn));
-}
-.pin::after { width: 44svh; height: 44svh; margin: -22svh; background: url(/reel.svg); }
-@media (max-width: 52rem) { .pin::before, .pin::after { left: 76cqi; } .pin::before { --wound: #7d6614; } }   /* darker, because words stand on it */
+.stage > img { position: absolute; z-index: -1; right: 0; bottom: 0; width: auto; height: 33cqi; }   /* the long tape seems to come off this reel */
+@media (max-width: 62em) { .stage { padding-bottom: 12rem; } .stage > img { top: calc(100% - 15rem); height: 26rem; } }   /* it looks out of the edge below the words */
+@media print { .stage { background: #fff; color: var(--ink); break-inside: avoid; } }
 
-/* the times, to scale: the full width is 30 days, and "No end" runs off the tape */
-.month {
-  display: flex; margin-top: clamp(1.75rem, 3vw, 2.5rem); padding-bottom: 0.9em;
-  font: 900 clamp(1.125rem, 2.6cqi, 2rem)/1.25 Anybody, sans-serif; font-stretch: 50%;
-  background:
-    linear-gradient(var(--ink), var(--ink)) 0 1.25em / 100% 2px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 100% 100% / 2px 0.9em no-repeat,
-    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / 30)) 0 1.25em / 100% 0.45em no-repeat,
-    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(700% / 30)) 0 1.25em / 100% 0.9em no-repeat;
-}
-.month i { display: flex; justify-content: flex-end; width: calc(100% / 30); counter-increment: day; font-style: normal; }
-.month i:is(:first-child, :nth-child(7n), :last-child):not(:nth-child(28))::before { content: counter(day); }
-.times { display: grid; gap: 0.5rem; }
-.times li { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: clamp(2.75rem, 5.4cqi, 4.5rem); }
-.times li::before { content: ""; flex: none; align-self: stretch; width: var(--length); background: var(--ink); }
-.times li:nth-child(1) { --length: calc(100% / 720); font-stretch: 50%; }
-.times li:nth-child(2) { --length: calc(100% / 30); }
-.times li:nth-child(3) { --length: calc(700% / 30); }
-.times b { font-size: clamp(1.5rem, 4cqi, 3rem); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
-.times li:nth-child(-n + 2) b { font-stretch: 50%; letter-spacing: 0; word-spacing: 0.12em; }
-.times li:nth-child(3) b { font-stretch: 90%; }
-.times li:nth-child(n + 4) { z-index: 0; padding-left: clamp(0.75rem, 2cqi, 1.5rem); color: var(--tape); }
-.times li:nth-child(n + 4)::before { position: absolute; inset: 0; z-index: -1; width: auto; }
-.times li:nth-child(n + 4) b { font-stretch: 150%; }
-.times li:nth-child(5)::before { right: calc(var(--right) * -1); }
-.times + .count { margin-top: 1rem; }
+/* With a script, the section stands still while the first tape goes up in front of it like a curtain, and while the second one comes.
+   It reaches one window under both of them. js/stage.js draws what happens in between, and takes the class away when it cannot. */
+@media screen and (scripting: enabled) and (min-height: 32rem) {
+  .moves {
+    --top: calc(var(--bar) + max(1.5rem, 6svh)); --big: min(32cqi, 30svh);
+    display: grid; grid-template-columns: 100%; height: 660svh; margin-block: -100svh; padding: 0; scroll-margin-top: -100svh; forced-color-adjust: none;
+  }
+  .moves > :is(h2, .pin) { grid-area: 1 / 1; position: sticky; align-self: start; }
+  .moves > img { display: none; }
+  .moves h2 { z-index: 1; top: var(--top); margin-top: calc(100svh + 1rem); padding: 0; }   /* it hangs on the hook of the first tape until it is at its place */
+  .moves .pin { top: 0; height: 100svh; display: grid; align-content: end; padding-bottom: clamp(1.5rem, 6svh, 3.5rem); }
+  .moves canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100lvh; }
+  .moves .measured { position: absolute; opacity: 0; pointer-events: none; }   /* the short link is for the ears here, the eyes have the tape */
 
-/* before the end and after it: the same letters, long and short */
-.life { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5.5rem); }
-.life dt { margin-bottom: 0.75rem; font: 900 clamp(1.75rem, 3.4cqi, 2.75rem)/1 Anybody, sans-serif; font-stretch: 150%; letter-spacing: -0.03em; }
-.life div + div dt { font-stretch: 50%; letter-spacing: 0; word-spacing: 0.12em; }
-.life dd { max-width: 34rem; }
+  .moves .pin .count { grid-area: 1 / 1; z-index: 1; display: flex; flex-wrap: wrap; align-items: end; align-content: start; gap: 1rem 1.5rem; max-width: none; margin-block: 0; font-size: clamp(1.125rem, 1.6vw, 1.4375rem); line-height: 1.38; }
+  .moves .count b { position: relative; min-width: calc(var(--big) * 1.1); margin: 0; color: transparent; font-size: var(--big); line-height: 0.74; white-space: nowrap; }   /* the full length is for the ears, the eyes see it count */
+  .moves .count b::after { content: attr(data-now); content: attr(data-now) / ""; position: absolute; left: 0; bottom: 0; color: var(--bone); }
+  .moves .count > span { flex: 1 1 15rem; max-width: min(22rem, 20vw - 1.5rem); }
+  .moves .count, .moves .count span span { transition: opacity 0.2s; }
+  .moves .pin:not(.open) .count, .moves .count:not(.on) > span, .moves .count:not(.much) span span { opacity: 0; }
 
-/* the steps to an own copy: a ruler with a long mark for each */
-.lead { max-width: 46rem; margin-top: clamp(1.25rem, 2.4vw, 2rem); font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.4; }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); row-gap: 3rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
-.steps li {
-  display: flex; flex-direction: column; align-items: start; gap: 0.75rem; padding: 1rem clamp(1.25rem, 2.6vw, 2.5rem) 0 0.875rem; counter-increment: step;
-  background:
-    linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 2px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 0 0 / 2px 4.75rem no-repeat,
-    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 10%) 0 0 / 100% 0.5rem no-repeat;
+  @media (max-width: 40rem), (max-aspect-ratio: 1) {      /* the reel goes into the dark behind the words */
+    .moves .pin::after { content: ""; position: absolute; inset: auto 0 0; height: 19rem; background: linear-gradient(transparent, var(--case-sunk) 62%); }
+    .moves .count > span { max-width: 22rem; }
+  }
 }
-.steps li::before { content: counter(step); font: 900 clamp(3rem, 5.4cqi, 4.5rem)/0.9 Anybody, sans-serif; font-stretch: 50%; }
-@container (48rem <= width < 64rem) { .steps { grid-template-columns: 1fr 1fr; } }   /* not three steps and one */
+
+/* A tape measure lies on the page, and its blade is the time. One day has the same length on the blade and on the page.
+   Everything stands at --zero (now) plus so many times --day. js/times.js reads both from .times. */
+.measure {
+  --per: 0.85;                                            /* centimetres of the object for one day */
+  --gap: 1.25rem;
+  --title: clamp(1.75rem, 4.1cqi, 4.25rem);
+  --after: max(4.25 * var(--title), 11.75rem);            /* "After the end" in its narrowest letters, and its text in four lines */
+  --room: calc(var(--after) + 2 * var(--gap));
+  --cm: calc((100cqi + var(--margin) - var(--room)) / (2 + 30 * var(--per)));
+  --day: calc(var(--per) * var(--cm));
+  --mouth: calc(var(--margin) + 1.15 * var(--cm));        /* the blade comes out here, inside the case */
+  --zero: calc(var(--mouth) + 0.85 * var(--cm));          /* and so long is the hook: it ends here while the blade is in */
+  --week: calc(var(--zero) + 7 * var(--day));
+  --side: var(--week);                                    /* between the two texts, with the blade at 7 days */
+  position: relative; margin: 1.25rem calc(var(--margin) * -1) 0; padding-top: calc(7.7 * var(--cm));
+}
+.measure :is(canvas, img) { position: absolute; z-index: 2; top: calc(-0.4 * var(--cm)); height: calc(9.3 * var(--cm)); pointer-events: none; }   /* their ground is 8.1 cm down */
+.measure canvas { left: 0; width: 100%; }
+.measure img { left: calc(var(--mouth) - 2.5 * var(--cm)); width: calc(11 * var(--cm)); }   /* the same object, with the blade at 7 days */
+.last.on img { visibility: hidden; }
+.when { position: absolute; top: calc(0.5 * var(--cm)); left: calc(var(--margin) + 7.9 * var(--cm)); right: var(--margin); font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.38; }
+.when b { display: block; font-size: min(1.65 * var(--cm), 5rem); font-stretch: 75%; line-height: 0.96; letter-spacing: -0.015em; }
+.when span:nth-child(3) { display: block; }
+
+/* the scale: one tick for each day, a longer one for each week */
+.sides { position: relative; }
+.times {
+  width: calc(30 * var(--day)); height: 6.75rem; margin-left: var(--zero);
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(700% / 30)) 0 0 / 100% 1.25rem no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px calc(100% / 30)) 0 0 / 100% 0.625rem no-repeat;
+}
+.times li { position: absolute; top: 0; left: calc(var(--zero) + var(--to) * var(--day)); padding: 1.25rem 0 0 0.375rem; border-left: 2px solid; white-space: nowrap; line-height: 1; }
+.times li:nth-child(1) { --to: calc(1 / 24); padding-top: 4rem; }
+.times li:nth-child(2) { --to: 1; }
+.times li:nth-child(3) { --to: 7; }
+.times li:nth-child(4) { --to: 30; translate: calc(2px - 100%); padding-inline: 0 0.375rem; border-width: 0 2px 0 0; }
+.times li:nth-child(5) { --to: 30; padding-left: 0.625rem; border: 0; }
+.times :is(b, button) { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.375rem; border: 0; background: none; color: inherit; font: 900 1.75rem/1 Anybody, sans-serif; font-stretch: 50%; word-spacing: 0.12em; }
+.times b { display: inline-grid; align-items: center; }
+.times button { cursor: pointer; transition: font-stretch 0.12s; }
+@media (hover: hover) { .times button:hover { font-stretch: 62%; } }
+.times button[aria-pressed="true"] { background: var(--ink); color: var(--tape); }
+.times span { font-weight: 600; font-size: 1rem; }
+
+/* Under the blade the link works. Where the blade ends, the tape ends too: over the rest, yellow turns black and black
+   turns yellow (#f3c710 is the yellow of the tape less the black of --case-sunk).
+   The letters of the two headings fill their side: --wide is 0 at 50 % and 1 at 150 %, and then --large makes them larger. */
+.life { display: flex; gap: calc(2 * var(--gap)); min-height: calc(2.45 * var(--title) + 5rem); padding: 0.75rem 0 0 var(--margin); }
+.life div { --wide: 0.15; flex: none; width: calc(var(--side) - var(--margin) - var(--gap)); }
+.life div + div { --wide: 1; --large: 1.5; width: 11.75rem; }
+.life dt { width: max-content; margin: 0 0 0.5rem calc(-0.05em * var(--wide)); font: 900 calc(var(--title) * var(--large, 1))/1 Anybody, sans-serif; font-stretch: calc(50% + 100% * var(--wide)); letter-spacing: calc(-0.03em * var(--wide)); word-spacing: calc(0.12em * (1 - var(--wide))); }
+.life dd { max-width: 24rem; }
+.life span { display: inline-block; text-wrap: balance; }   /* each sentence starts on its own line */
+.over {
+  --x: var(--week); --y: var(--side);                     /* where the black begins: at the scale, and between the two texts */
+  position: absolute; z-index: 1; inset: 0; background: #f3c710; mix-blend-mode: difference; pointer-events: none;
+  clip-path: polygon(var(--x) 0, 100% 0, 100% 100%, var(--y) 100%, var(--y) 6.75rem, var(--x) 6.75rem);
+}
+.choose { position: absolute; top: calc(7.7 * var(--cm) + 4.5rem); left: calc(var(--week) + var(--gap)); font-size: 1rem; }
+
+/* the blade can be taken anywhere, and the red button lets it run in */
+.hold { position: absolute; z-index: 3; top: calc(4.9 * var(--cm)); left: var(--mouth); min-width: 2.75rem; height: calc(2.7 * var(--cm)); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hold:active { cursor: grabbing; }
+.hold:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.hold input { width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.press { position: absolute; z-index: 3; top: calc(1.1 * var(--cm) - 2.75rem); left: calc(var(--mouth) + 0.3 * var(--cm)); width: calc(2.2 * var(--cm)); height: 2.75rem; cursor: pointer; }
+.last:not(.on) :is(.hold, .press, .hint) { display: none; }   /* nothing moves without the script */
+.last:not(.on) .life div + div { flex: 1; margin-right: var(--gap); }
+.hint { position: absolute; top: calc(6.1 * var(--cm) - 0.75em); left: max(calc(var(--week) + 0.65 * var(--cm)), calc(var(--margin) + 7.9 * var(--cm))); font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); font-weight: 600; line-height: 1.5; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 60rem) {
+  .measure { --per: 0.6; --room: 6rem; }
+  .when b { font-size: clamp(2rem, 5cqi, 5rem); font-stretch: 70%; }
+  .life div + div { --large: 1.25; }
+  .choose { position: static; margin-top: 1.25rem; padding: 0 var(--margin); }
+}
+@media (max-width: 40rem) {                               /* two rows of times */
+  .measure { --per: 0.39; --room: 1.5rem; --title: clamp(1.5rem, 8.6cqi, 2.25rem); --side: calc(var(--margin) + 4.7 * var(--title) + var(--gap)); }
+  .when { top: calc(0.3 * var(--cm)); right: 0.25rem; }   /* "Stops working" stays on one line at 320 pixels */
+  .when b { font-size: calc(0.25rem + 0.95 * var(--cm)); font-stretch: 60%; }   /* room for "September 30" */
+  .when span { display: block; }
+  .times { background-size: 100% 0.875rem, 100% 0.5rem; }
+  .times :is(b, button) { padding-inline: 0.25rem; font-size: clamp(1.25rem, 6.6cqi, 1.375rem); }
+  .times li { padding-left: 0.125rem; }
+  .times li:nth-child(4) { padding-right: 0.125rem; }
+  .times li:nth-child(5) { left: auto; right: 0.5rem; padding-top: 4rem; pointer-events: none; }   /* its upper half lies over "30 days" */
+  .times li:nth-child(5) button { pointer-events: auto; }
+  .times span { position: absolute; top: 4.375rem; left: 0.375rem; font-size: 0.875rem; }
+  .life div { --wide: 0.1; }
+  .life div + div { --wide: 0; --large: 1; width: 9.5rem; }
+}
+@media print {                                            /* the wide picture, and no black: it would hide the text on paper */
+  .measure { --per: 0.85; break-inside: avoid; }
+  .measure canvas, .hint, .over { display: none; }
+  .last.on img { visibility: visible; }
+  .last h2 { break-after: avoid; }
+  .times button[aria-pressed="true"] { background: none; color: inherit; }
+}
+
+/* "Set up your own.": the steps go by, and the tape measure comes together beside them (js/own.js).
+   Without the script, without WebGL 2 and on paper, one picture of its parts stands there. */
+.lead { max-width: 46rem; margin-top: clamp(1rem, 2.5svh, 1.75rem); font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.4; }
+.bench { margin-top: 1.5rem; }
+.bench img { display: block; width: 100%; height: auto; max-width: 36rem; margin-inline: auto; }
+.bench :is(canvas, i) { display: none; }
+
+.steps { margin-top: clamp(1.25rem, 4.5svh, 3rem); }
+.steps li { position: relative; display: grid; grid-template-columns: clamp(2.5rem, 4.9cqi, 4.5rem) minmax(0, 1fr); align-content: start; justify-items: start; row-gap: clamp(0.625rem, 1.6svh, 1rem); counter-increment: step; }
+.steps li + li { margin-top: 3rem; }
+.steps li::before { content: counter(step); grid-row: span 6; font: 900 clamp(3rem, 6.2cqi, 5.5rem)/0.8 Anybody, sans-serif; font-stretch: 50%; }
+.steps li > * { grid-column: 2; }
+.steps h3, .by-hand h3 { font-size: clamp(1.625rem, 2.6cqi, 2.375rem); }
+.steps p, .by-hand p { max-width: 34rem; }
+.steps .button { padding-inline: min(1.375rem, 5vw); }    /* the longest one stays on one line at 320px */
 .key { padding: 0.75rem 1rem; border-radius: 10px; font: 600 0.8125rem/1.6 "Martian Mono", monospace; overflow-wrap: anywhere; user-select: all; }
 .key:empty { display: none; }
 @media (scripting: none) { .make-key { display: none; } }
 
-.own { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; margin-top: clamp(3.5rem, 6vw, 5.5rem); }
-.own p { max-width: 36rem; }
-.own h3 + p { margin-top: 0.75rem; }
-.own .actions { margin-top: 1.75rem; }
-@media (min-width: 62.5em) { .commands { grid-row: span 2; } }   /* beside both texts */
+@media (min-width: 62.5em), (min-width: 40em) and (max-height: 32em), print {
+  .build { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; }
+  .head { grid-area: 1 / 1; }
+  .head h2 { font-size: min(clamp(2rem, 5.2cqi, 5.75rem), 11svh); }
+  .steps { grid-area: 2 / 1; }
+  .steps p { font-size: clamp(1.0625rem, 1.35cqi, 1.25rem); }
+  .bench { grid-area: 1 / 2 / 3; position: sticky; top: var(--jump); align-self: start; margin: 0 0 0 3cqi; }
+}
+@media print { .bench { position: static; } }             /* sticky, it would stand where the scrolling has left it */
+
+/* With the script, each step has room for itself, and its part comes home while it passes. */
+@media screen and (scripting: enabled) {
+  .build { --bench: clamp(13rem, 32svh, 26rem); }
+  .bench { position: sticky; top: var(--bar); z-index: 1; height: var(--bench); margin: 0.25rem calc(var(--margin) * -1) 17rem; padding: 0 var(--margin); }
+  .bench::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--tape) calc(100% - 1.25rem), transparent); }   /* on a phone the steps go through below it */
+  @media (forced-colors: active) { .bench::before { background: Canvas; } }
+  .bench img { position: absolute; inset: 0.625rem auto auto var(--margin); width: calc(100% - 2 * var(--margin)); height: calc(100% - 2.25rem); max-width: none; object-fit: contain; }   /* the script puts the object at the place of this picture */
+  .bench canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .live img { visibility: hidden; }
+  .live i { display: block; position: absolute; top: 0; left: 0; font: 900 clamp(2.25rem, 5.5cqi, 5.5rem)/1 Anybody, sans-serif; font-stretch: 50%; }
+
+  .steps { margin-top: -16.5rem; }                        /* the margin of the picture lets it leave together with the last step, and this takes it back */
+  .steps li + li { margin-top: 24svh; }
+  .steps li:last-child { position: sticky; top: calc(var(--bar) + var(--bench) + 0.5rem); }
+  .steps :is(a, button) { scroll-margin-top: calc(var(--bench) + 1rem); }   /* what gets the focus does not stop behind the picture */
+  .steps::after { content: ""; display: block; height: 44svh; }   /* the way of the last step: the object turns, and its blade comes out */
+
+  @media (min-width: 62.5em), (min-width: 40em) and (max-height: 32em) {
+    .bench { --words: calc((100% - 2 * var(--margin)) * 5 / 12); grid-area: 1 / 1 / 3 / -1; height: calc(100svh - var(--bar)); margin-block: 0; }
+    .bench::before { content: none; }
+    .bench img { top: 5%; left: calc(var(--margin) + var(--words) + 3%); width: calc(97% - 2 * var(--margin) - var(--words)); height: 90%; }
+    .live i { font-size: clamp(1.625rem, min(5.5cqi, 9svh), 5.5rem); }
+    .head, .steps { z-index: 2; }
+    .steps { margin-top: clamp(1.25rem, 4.5svh, 3rem); }
+    .steps :is(a, button) { scroll-margin-top: 0; }
+    .steps li { min-height: 42svh; }
+    .steps li + li { margin-top: 0; }
+    .steps li:last-child { top: calc(var(--bar) + clamp(1rem, 6svh, 4rem)); min-height: calc(100svh - var(--bar) - clamp(1rem, 6svh, 4rem)); }   /* as tall as the rest of the window: so it leaves together with the object */
+    .steps::after { height: 36svh; }
+  }
+}
+
+/* After the steps: two texts, and the commands between them. */
+.by-hand { display: grid; gap: clamp(2.5rem, 4cqi, 3.5rem) clamp(2rem, 4cqi, 5rem); align-items: start; margin-top: clamp(4rem, 7cqi, 7rem); }
+.by-hand h3 + p { margin-top: 0.75rem; }
+.by-hand .actions { margin-top: 1.5rem; }
 .commands { padding: clamp(1.25rem, 2.6vw, 2.25rem); border-radius: 28px; font-size: clamp(0.8125rem, 1.04vw, 1rem); line-height: 1.5; }
 .commands li { padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
 .commands li + li { margin-top: 0.75em; }
+.commands, .key, .filled { print-color-adjust: exact; }   /* their text is light, so paper needs the dark ground too */
+@media (min-width: 62.5em) { .by-hand { grid-template-columns: repeat(2, minmax(0, 1fr)); } .commands { grid-row: span 2; } }   /* beside both texts */
+@media (min-width: 80em) { .by-hand { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .by-hand h3 { font-size: clamp(1.625rem, 2.2cqi, 2.375rem); } .commands { grid-row: auto; } }   /* between them */
+
+/* the footer */
+footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; padding: 2.5rem calc(var(--outside) + var(--margin)) 3rem; }
+footer ul { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 2.2vw, 1.75rem); font-weight: 600; font-size: 1rem; }
+footer li a { display: grid; align-items: center; min-height: 2.75rem; text-decoration: none; }
+footer li a:hover { text-decoration: underline; }
+/* The name of the maker is moulded into the case: glossy letters on the matt plastic. Under the pointer the tape runs through them. */
+.maker { display: grid; align-content: center; min-height: 2.75rem; padding: 0.26em 0 0.03em; font: 900 min(2.75rem, 12vw)/0.6 Anybody, sans-serif; font-stretch: 150%; letter-spacing: -0.02em; text-decoration: none; }
+@media screen and (forced-colors: none) {
+  .maker {
+    -webkit-text-fill-color: transparent; background-clip: text;
+    background-image: linear-gradient(var(--tape) 0 0), linear-gradient(100deg, #9b9587 32%, var(--bone-2) 43%, #fffdf4 50%, var(--bone-2) 57%, #9b9587 68%);
+    background-position: 0 0, calc(82% - var(--light, 1) * 42%) 0;   /* js/own.js moves the light */
+    background-size: 0 100%, 300% 100%; background-repeat: no-repeat;
+    filter: drop-shadow(0 -0.006em 0 #e9e4d4) drop-shadow(0 0.012em 0 #3b382f) drop-shadow(0 0.02em 0.01em #000) drop-shadow(0 0.06em 0.05em #000);
+    transition: background-position 0.6s cubic-bezier(0.16, 1, 0.3, 1), background-size 0.26s var(--snap);
+  }
+  @media (hover: hover) { .maker:hover { background-size: 100% 100%, 300% 100%; transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.33, 1, 0.68, 1); transition-duration: 0.6s, 0.5s; } }
+}
+/* Below the second tape it is the case that this tape goes into: a black mouth with a lip in the light, and the tape bends into it. */
+.mouth { display: block; position: relative; z-index: 1; max-width: 120rem; margin-inline: auto; padding: 4.25rem var(--margin) clamp(1.5rem, 2.8vw, 3.375rem);
+  background: linear-gradient(#030302 0.625rem, #8b857b 0.6875rem, #4d4944 0.8125rem, #2f2c29 1.375rem, #211f1c 2.25rem, transparent 4.5rem), url(/own/grain.webp), var(--case); }
+.mouth::before { content: ""; position: absolute; inset: auto 0 100%; height: clamp(4rem, 8vw, 5.5rem); background: linear-gradient(transparent, rgb(70 48 0 / 0.28) 45%, rgb(54 36 0 / 0.62) 78%, rgb(20 12 0 / 0.92)); pointer-events: none; }
+.mouth p { container-type: inline-size; margin-top: clamp(1rem, 1.5vw, 1.5rem); }
+.mouth .maker { margin-left: -0.031em; font-size: calc(100cqi / 6.345); }   /* as wide as the text, and the margin takes away the air before the first letter */
+@media (max-width: 44em) { .mouth .maker { margin-left: -0.016em; font-size: calc(100cqi / 3.475); font-stretch: 75%; letter-spacing: 0; } }
 
 /* the pages for a link that leads nowhere, and the privacy policy */
 .about { margin-top: 3rem; }
@@ -294,13 +543,10 @@ section { margin-top: clamp(5rem, 9vw, 8.5rem); scroll-margin-top: 1rem; }
 .text p + p { margin-top: 1em; }
 @media (max-width: 44rem) { .kept > div, .text { grid-template-columns: minmax(0, 1fr); } .text h2 { grid-row: auto; margin-bottom: 1rem; } .text p { grid-column: auto; } }
 
-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.5rem 3rem; color: var(--bone-2); }
-
 /* High contrast: what carries a length stays visible. The browser would remove every drawn line. */
 @media (forced-colors: active) {
-  .blade, .lock::after, .inches, .seconds, .measured, .month, .times li, .waiting .play {
+  .blade, .seconds, .measured, .times, .waiting .play {
     --ink: CanvasText; --tape: Canvas; --red: CanvasText; --steel: CanvasText;
     forced-color-adjust: none; color: CanvasText; background-color: Canvas;
   }
-  .pin::after { display: none; }
 }
