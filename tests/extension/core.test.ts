@@ -8,6 +8,7 @@ import {
   dateText,
   DEFAULT_SERVER,
   linkText,
+  nearestChoice,
   NEVER,
   noAnswer,
   PRESETS,
@@ -68,11 +69,9 @@ describe("expiry choices", () => {
 });
 
 describe("time ruler", () => {
-  it("has whole ticks, whole pixels and one part for each choice", () => {
-    expect(RULER).toHaveLength(PRESETS.length);
-    for (const { ticks, step } of RULER) {
-      expect(Number.isInteger(ticks) && Number.isInteger(step) && step > 1).toBe(true);
-    }
+  it("gives each choice a part of the same width", () => {
+    expect(RULER.map(({ seconds }) => seconds)).toEqual(PRESETS.map(({ seconds }) => seconds));
+    expect(new Set(RULER.map(({ width }) => width)).size).toBe(1);
   });
 
   it("pulls the tape out to the chosen mark", () => {
@@ -89,11 +88,18 @@ describe("time ruler", () => {
     expect(pulledOut(NEVER)).toBe("100%");
   });
 
-  it("puts a custom time on its own tick", () => {
-    const { step, width } = RULER[3]!;
-    const length = (days: number) => parseFloat(pulledOut(days * 86_400));
-    expect(length(14)).toBeCloseTo(length(7) + 7 * step);
-    expect(length(30) - length(7)).toBe(width);
+  it("puts a custom time between its two neighbours", () => {
+    const { from, seconds, width } = RULER[3]!;
+    expect(parseFloat(pulledOut((from + seconds) / 2))).toBeCloseTo(3.5 * width);
+  });
+
+  it("finds the choice that is nearest to the hook", () => {
+    const { width } = RULER[0]!;
+    const full = 4 * width + 90;
+    expect([-20, 0, width, 1.4 * width, 1.6 * width, 3.9 * width, 4 * width + 40].map((x) => nearestChoice(x, full))).toEqual([
+      3600, 3600, 3600, 3600, 86_400, 30 * 86_400, 30 * 86_400,
+    ]);
+    expect([4 * width + 50, full, full + 99].map((x) => nearestChoice(x, full))).toEqual([NEVER, NEVER, NEVER]);
   });
 });
 
