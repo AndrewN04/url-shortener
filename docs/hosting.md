@@ -83,7 +83,7 @@ You need a GitHub account.
 
 Without a domain, use the address ending in `.netlify.app` that Netlify gives you.
 
-The free plan has 300 credits a month. That is [enough](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/) for 20 deploys, or 1.5 million requests, or 15 GB of traffic. When the credits are used up, every site of your account stops until the next month. Each change that you push to GitHub starts a deploy.
+The free plan has 300 credits a month. That is [enough](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/) for 20 deploys, or 15 GB of traffic, or roughly 300,000 clicks. When the credits are used up, every site of your account stops until the next month. Each change that you push to GitHub starts a deploy.
 
 ## Your own server
 

@@ -3,7 +3,7 @@ services:
   app:
     build:
       context: .
-      pull: true # the newest Node.js 24, also when an older one is here already
+      pull: true # the newest Node.js 26, also when an older one is here already
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Write it into the file .env, as docs/hosting.md says}@db:5432/postgres
       API_KEY: ${API_KEY:?Write it into the file .env, as docs/hosting.md says}
