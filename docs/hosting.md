@@ -221,7 +221,7 @@ UPDATE links SET revoked_at = NOW() WHERE code = 'hT7mK2pQx9Rb';
 
 After this command, Vercel's network can still send people to the old address for up to a day. To end that now, open **CDN → Caches** in the project and click **Purge** under **Purge cache**. Choose **Delete** and **Cache Tag**, enter the same 12 characters and click **Purge**. The other choice, **Invalidate**, would send one more visitor to the old address.
 
-The extension does that part by itself. I haven't tried it on Vercel yet, so open your link once after you ended it.
+When you end a link in the extension, your server clears the network by itself. I haven't tried that on Vercel yet, so open the link once after you ended it.
 
 ### Change the key
 
