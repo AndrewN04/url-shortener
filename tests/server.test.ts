@@ -99,7 +99,7 @@ describe("the headers", () => {
         expect(response.headers.has("x-powered-by")).toBe(false);
     });
 
-    it("should let only the contact page send something, and only to the service of its form", async () => {
+    it("should let only the contact page send something, only to the service of its form, and let the home page read its own film", async () => {
         vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "go.a04.dev");
         vi.stubEnv("WEB3FORMS_ACCESS_KEY", "key-of-the-form");
         const strict = SECURITY_HEADERS["Content-Security-Policy"];
@@ -107,7 +107,7 @@ describe("the headers", () => {
 
         for (const [line, policy] of [
             ["GET /contact", strict.replace("form-action 'none'", open)], ["GET /contact/", strict.replace("form-action 'none'", open)],
-            ["GET /", strict], ["GET /privacy", strict], ["GET /nope", strict], ["OPTIONS /contact", strict],
+            ["GET /", `${strict}; connect-src 'self'`], ["GET /privacy", strict], ["GET /nope", strict], ["OPTIONS /contact", strict],
         ] as const) {
             const { headers } = await send(line);
             expect(Object.fromEntries(headers)).toMatchObject(lowerCase({ ...SECURITY_HEADERS, "Content-Security-Policy": policy }));
@@ -151,7 +151,7 @@ describe("the headers", () => {
     it("should be the same in vercel.json, where the files in public/ get them", () => {
         const [everywhere] = JSON.parse(readFileSync("vercel.json", "utf8")).headers;
         expect(everywhere).toEqual({
-            source: "/((?!contact).*)", // the contact page has a policy of its own
+            source: "/((?!contact).+)", // the contact page and the home page have a policy of their own
             headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
         });
     });

@@ -84,7 +84,7 @@ it("the style sheet and the scripts should name only files that exist", () => {
   const files = readdirSync("public/js").map((name) => `public/js/${name}`);
   const names = /url\((\/[^)]+)\)|(?:from |import\()"([^"]+)"/g;
   const named = ["public/site.css", "public/site.js", ...files].flatMap((file) =>
-    [...readFileSync(file, "utf8").matchAll(names)].map(([, picture, script]) => (script ? `public/js/${script}` : `public${picture}`))
+    [...readFileSync(file, "utf8").matchAll(names)].map(([, picture, script]) => (script ? file.replace(/[^/]+$/, script) : `public${picture}`))
   );
   expect(named).toEqual(expect.arrayContaining(["public/own/grain.webp", "public/js/./3d.js"]));
   expect(named.filter((file) => !existsSync(file))).toEqual([]);
@@ -111,6 +111,7 @@ describe("the demo", () => {
         observe() {}
       },
       matchMedia: () => element({}),
+      navigator: { userAgent: "Safari/605" },
       document: {
         querySelector: (name: string) => ({ ".demo video": video, ".play": play, ".seconds": seconds })[name] ?? null,
       },
@@ -178,6 +179,20 @@ describe("the demo", () => {
     controls["the slider"].value = 30;
     controls["the slider"].dispatchEvent(new Event("input"));
     expect(now()).toEqual({ ...WAITS, at: 30 });
+  });
+});
+
+describe("the film on a canvas", () => {
+  it.each(["wide", "tall"])("should read every picture of the %s film", async (shape) => {
+    const [address] = new RegExp(`/demo/${shape}-\\d+\\.mp4`).exec(readFileSync("app/home.ts", "utf8"))!;
+    const file = readFileSync(`public${address}`);
+    const script: string = "../public/js/film.js";
+    const { readFilm } = await import(script);
+    const { codec, width, seconds, samples } = readFilm(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    expect({ codec, width, seconds, pictures: samples.length, first: samples[0].key }).toEqual({ codec: "avc1.64002a", width: shape === "wide" ? 1920 : 1080, seconds: 40, pictures: 2400, first: true });
+    const times = samples.map(({ time }: { time: number }) => time).sort((a: number, b: number) => a - b);
+    expect(times.every((time: number, i: number) => Math.abs(time - (i * 1e6) / 60) < 2)).toBe(true);
+    expect(samples.every(({ start, end }: { start: number; end: number }) => file.readUInt32BE(start) + 4 <= end - start && end <= file.length)).toBe(true);
   });
 });
 

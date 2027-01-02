@@ -4,6 +4,7 @@ const video = document.querySelector(".demo video");
 if (video) {
   const play = document.querySelector(".play");
   const seconds = document.querySelector(".seconds");
+  let film = video; // or the canvas that takes its place
   let wanted = true;
   let visible = false;
 
@@ -12,29 +13,52 @@ if (video) {
 
   const update = () => {
     const should = wanted && visible;
-    if (should && video.paused) video.play().catch(({ name }) => {
+    if (should && film.paused) film.play().catch(({ name }) => {
       if (name === "AbortError") return; // somebody scrolled away before it began
       wanted = false; // this browser starts no film by itself, for example an iPhone that saves power
       update();
     });
-    if (!should) video.pause();
+    if (!should) film.pause();
     play.textContent = wanted ? "Pause" : "Play";
   };
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     update();
-  }, { threshold: 0.3 }).observe(video);
+  }, { threshold: 0.3 }).observe(video.parentElement); // not the video: js/film.js can hide it
 
-  for (const element of [play, video]) {
-    element.addEventListener("click", () => {
-      wanted = !wanted;
-      visible = true;
+  const press = () => {
+    wanted = !wanted;
+    visible = true;
+    update();
+  };
+  for (const element of [play, video]) element.addEventListener("click", press);
+
+  // The browsers inside some iPhone apps play a video only in a viewer over the whole screen. There js/film.js draws it into the page.
+  let drawing;
+  const draw = () => {
+    if (drawing || !globalThis.VideoDecoder) return;
+    drawing = true;
+    const { src } = [...video.querySelectorAll("source")].find(({ type, media }) => type.startsWith("video/mp4") && (!media || matchMedia(media).matches));
+    const canvas = document.createElement("canvas");
+    import("./js/film.js").then(({ openFilm }) => openFilm(canvas, src, (second) => (seconds.value = second))).then((drawn) => {
+      const second = video.currentTime;
+      film.pause();
+      film = drawn;
+      if (second) film.currentTime = second;
+      canvas.addEventListener("click", press);
+      video.after(canvas);
+      video.hidden = true;
       update();
-    });
-  }
+    }, console.error); // then the video stays
+  };
+  if (/iP(hone|od)/.test(navigator.userAgent) && !navigator.userAgent.includes("Safari/")) draw();
+  video.addEventListener("webkitbeginfullscreen", () => { // one that does not say what it is
+    draw();
+    if (globalThis.VideoDecoder) video.webkitExitFullscreen();
+  });
   seconds.addEventListener("input", () => {
     video.preload = "auto";
-    video.currentTime = seconds.value;
+    film.currentTime = seconds.value;
     update();
   });
   video.addEventListener("timeupdate", () => (seconds.value = video.currentTime));

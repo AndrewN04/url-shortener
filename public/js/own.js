@@ -1,7 +1,7 @@
 // "Set up your own.": the tape measure comes together while the visitor reads, one part for each step.
 // The scrolling turns the object and brings each part close to its place. The last bit is a fall with a time of its own,
 // because one notch of a wheel would stop it halfway. In a wide window one object stands beside all steps. In a narrow one each step has its
-// own picture, and the same object is drawn for one after the other.
+// own picture with its own canvas: Safari on the iPhone loses a picture now and then when it is copied from one canvas to another.
 import { clamp, mix, places, pose } from "./pose.js";
 
 const own = document.querySelector("#own"), build = own.querySelector(".build"), steps = own.querySelectorAll(".steps > li");
@@ -63,22 +63,22 @@ function areasBeside() {
 }
 
 /** In its own picture it has the whole room. */
-function areasBelow() {
+function areasBelow(canvas) {
   const { clientWidth: w, clientHeight: h } = canvas, side = w * 0.055;
   return { area: [side, h * 0.06, w - side, h * 0.9], last: [side, h * 0.06, w - side, h * 0.88] };
 }
 
 // --- The pictures: the one beside all steps, and one below each step ---
-const makePicture = (box, progress, areas) => ({ box, progress, areas, movers: makeMovers(), numbers: box.querySelectorAll("i") });
+const makePicture = (box, progress, areas) => ({ box, progress, areas, canvas: box.querySelector("canvas"), movers: makeMovers(), numbers: box.querySelectorAll("i") });
 const wide = [makePicture(bench, beside, areasBeside)];
 const narrow = [...steps].map((step, i) => {
-  const box = step.querySelector(".part"), copy = box.querySelector("canvas");
-  return { ...makePicture(box, (y) => below(box, i, y), areasBelow), copy, g: copy.getContext("2d") };
+  const box = step.querySelector(".part");
+  return makePicture(box, (y) => below(box, i, y), areasBelow);
 });
 const pictures = () => (getComputedStyle(build).display === "grid" ? wide : narrow);
 
 // --- Drawing, only when something has changed ---
-let scene, y, last, frame, visible = false;
+let y, last, frame, visible = false;
 function draw(now) {
   if (Math.abs(scrollY - y) > innerHeight) settle(); // a jump, for example with the End key
   y += (scrollY - y) * (1 - Math.exp(-Math.min(now - last, 50) / 60)); // follows the page in about 0.2 s, because the page can jump with each notch of a wheel
@@ -89,24 +89,20 @@ function draw(now) {
   frame = visible && (moving || y !== scrollY) ? requestAnimationFrame(draw) : 0;
 }
 function paint(picture, now) {
-  const { box, movers, numbers, copy, g } = picture, { top, bottom } = box.getBoundingClientRect();
-  if (copy && (bottom < 0 || top > innerHeight)) { // nobody sees it
+  const { box, canvas, movers, numbers, scene } = picture, { top, bottom } = box.getBoundingClientRect();
+  if (!scene || !canvas.clientWidth) return false; // on paper the canvas has no size
+  if (bottom < 0 || top > innerHeight) { // nobody sees it
     picture.p = undefined;
     return false;
   }
   const p = picture.progress(y);
-  if (copy && picture.p === undefined) rest(movers, p);
+  if (picture.p === undefined) rest(movers, p);
   const moving = move(movers, p, now);
-  if (copy && !moving && picture.p === p && !picture.moved) return false;
+  if (!moving && picture.p === p && !picture.moved) return false;
   Object.assign(picture, { p, moved: moving });
   const home = movers.map((m) => m.now), button = movers[3], blade = movers[BLADE];
   const press = blade.now && !blade.goal ? 1 : home[3] === 1 ? Math.exp((button.since + button.time - now) / 70) : 0; // down when it lands, and while the blade snaps back
-  scene.draw(pose({ p, home, shake: answer(movers, now), press, ...picture.areas() }));
-  if (copy) {
-    if (copy.width !== canvas.width || copy.height !== canvas.height) Object.assign(copy, { width: canvas.width, height: canvas.height });
-    else g.clearRect(0, 0, copy.width, copy.height);
-    g.drawImage(canvas, 0, 0);
-  }
+  scene.draw(pose({ p, home, shake: answer(movers, now), press, ...picture.areas(canvas) }));
   places(p, home).forEach((place, i) => {
     const [x, y] = scene.point(place);
     Object.assign(numbers[i].style, { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`, opacity: clamp(1 - home[i] * 3) });
@@ -114,15 +110,14 @@ function paint(picture, now) {
   return moving;
 }
 function wake() {
-  if (!scene || !visible || frame || !canvas.clientWidth) return; // on paper the picture stands there, and the canvas has no size
+  if (!visible || frame) return;
   last = performance.now();
   frame = requestAnimationFrame(draw);
 }
 /** Everything as it is at this place of the page, without a motion: for somebody who comes from below, or after a reload. */
 function settle() {
   y = scrollY;
-  for (const picture of narrow) picture.p = undefined;
-  rest(wide[0].movers, beside(y));
+  for (const picture of [...wide, ...narrow]) picture.p = undefined;
 }
 function rest(movers, p) {
   for (const m of movers) {
@@ -137,25 +132,32 @@ new IntersectionObserver(([{ isIntersecting }]) => {
   settle();
   wake();
 }).observe(build);
+/** Opens the pictures of this layout, one after the other. */
 async function start() {
   const { open } = await import("./3d.js");
-  if (!(scene = await open(canvas))) { // no WebGL 2: the picture stays
-    build.classList.add("flat");
-    return;
+  for (const picture of pictures()) {
+    if (picture.opened) continue;
+    picture.opened = true;
+    if (!(picture.scene = await open(picture.canvas))) { // no WebGL 2: the picture of all parts stays
+      build.classList.add("flat");
+      return;
+    }
+    picture.box.classList.add("live");
+    wake();
   }
-  settle();
-  draw((last = performance.now()));
-  build.classList.add("live");
 }
+let begun = false;
 const near = new IntersectionObserver(([{ isIntersecting }]) => {
   if (!isIntersecting) return;
   near.disconnect();
+  begun = true;
   void start();
 }, { rootMargin: "200%" });
-if (canvas.clientWidth) near.observe(build); // an old browser does not know the rules for it, and keeps the picture too
+if (pictures()[0].canvas.clientWidth) near.observe(build); // an old browser does not know the rules for it, and keeps the picture too
 addEventListener("scroll", wake, { passive: true });
 new ResizeObserver(() => {
-  for (const picture of narrow) picture.p = undefined;
+  for (const picture of [...wide, ...narrow]) picture.p = undefined;
+  if (begun) void start(); // the window may have the other layout now
   wake();
 }).observe(own);
 

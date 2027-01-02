@@ -35,6 +35,11 @@ export const FORM_POLICY = {
   ),
 };
 
+/** The home page may read its own film, for the browsers that cannot show it in the page by themselves (public/js/film.js). */
+export const FILM_POLICY = {
+  "Content-Security-Policy": `${SECURITY_HEADERS["Content-Security-Policy"]}; connect-src 'self'`,
+};
+
 // The extension calls the API from its own origin. A request needs an API key or gets no secret, and
 // there are no cookies, so a website that calls the API can do no more than any other client.
 export const API_HEADERS = {

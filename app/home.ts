@@ -1,3 +1,5 @@
+import { keep } from "../lib/cdn.ts";
+import { FILM_POLICY } from "../lib/headers.ts";
 import { CHROME_STORE_URL, REPO_URL, contactUrl, htmlPage, isOriginal, measured, tape } from "../lib/html.ts";
 
 const LONG =
@@ -43,6 +45,7 @@ export function homePage(): Response {
 /** go.a04.dev: shows the product. */
 function original() {
   return htmlPage({
+    headers: { ...keep(), ...FILM_POLICY },
     title: "go.a04.dev: short links, not for long",
     description: "Turn any page into a short link, and choose when it stops working.",
     main: `

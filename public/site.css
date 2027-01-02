@@ -190,7 +190,7 @@ h3 { font-size: clamp(1.375rem, 2cqi, 1.75rem); font-stretch: 100%; line-height:
 /* The demo stands on the page itself, up to its right edge. The picture behind the video is its first frame, in the shape
    that the screen gets (see the sources in app/home.ts). */
 .demo { position: relative; margin-top: clamp(1rem, 2vw, 1.75rem); }
-.demo video { display: block; cursor: pointer; width: calc(100% + var(--margin) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall-3.webp) center / cover; }
+.demo :is(video, canvas) { display: block; cursor: pointer; width: calc(100% + var(--margin) + 0.5rem); height: auto; margin-left: -0.5rem; aspect-ratio: 4 / 5; background: url(/demo/tall-3.webp) center / cover; }
 .demo video::-webkit-media-controls { background: none; }   /* without JavaScript, Chrome puts its own controls on a grey box */
 .demo figcaption { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 0.75rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
 .demo details { grid-column: 1 / -1; max-width: 46rem; }
@@ -207,9 +207,9 @@ summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: 
 .seconds::-moz-range-thumb { box-sizing: border-box; width: 1rem; height: 2.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--steel); }
 @media (max-width: 30rem) { .seconds { --marks: 20; } }   /* a phone: one mark for two seconds, 40 would run together */
 @media (min-width: 62.5em), print {
-  .demo video { aspect-ratio: 8 / 3; background-image: url(/demo/wide-3.webp); }
+  .demo :is(video, canvas) { aspect-ratio: 8 / 3; background-image: url(/demo/wide-3.webp); }
 }
-@media print { .demo video { print-color-adjust: exact; } .demo figcaption > :not(details) { display: none; } }   /* its first picture, without the controls */
+@media print { .demo :is(video, canvas) { print-color-adjust: exact; } .demo figcaption > :not(details) { display: none; } }   /* its first picture, without the controls */
 
 /* an address on the tape: one tick is one character */
 .measured { position: relative; margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--margin) * -1) 0 0; padding-top: 1.25em; overflow: clip; font: 600 min(2.75rem, 6.1cqi)/1 "Martian Mono", monospace; white-space: pre; }
@@ -407,16 +407,16 @@ summary { width: fit-content; padding-block: 0.55rem; font-weight: 600; cursor: 
 @media print { .bench { position: static; } }             /* sticky, it would stand where the scrolling has left it */
 
 /* With the script, the parts come home while the steps pass. In a narrow window each step has its own picture below its text, so nothing
-   lies over the words. The object is drawn once on the canvas of .bench, which nobody sees there, and js/own.js copies it. */
+   lies over the words. */
 @media screen and (scripting: enabled) {
   .build canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-  .live .bench img { visibility: hidden; }
+  .part i { display: none; }
+  .live img { visibility: hidden; }
   .live i { display: block; position: absolute; top: 0; left: 0; font: 900 clamp(2.25rem, 5.5cqi, 5.5rem)/1 Anybody, sans-serif; font-stretch: 50%; }
 
   @media not ((min-width: 62.5em) or ((min-width: 40em) and (max-height: 32em))) {
-    .build:not(.flat) { --part: clamp(14rem, 62vw, 24rem); }
-    .build:not(.flat) .bench { position: sticky; top: var(--bar); z-index: -1; visibility: hidden; height: var(--part); margin: 0 calc(var(--margin) * -1) calc(var(--part) * -1); }
-    .build:not(.flat) .part { display: block; position: relative; grid-column: 1 / -1; width: calc(100% + 2 * var(--margin)); height: var(--part); margin-left: calc(var(--margin) * -1); }
+    .build:not(.flat) .part { display: block; position: relative; grid-column: 1 / -1; width: calc(100% + 2 * var(--margin)); height: clamp(14rem, 62vw, 24rem); margin-left: calc(var(--margin) * -1); }
+    .build:not(.flat) .bench { display: none; }
     .flat .bench canvas { display: none; }
   }
   @media (min-width: 62.5em), (min-width: 40em) and (max-height: 32em) {
