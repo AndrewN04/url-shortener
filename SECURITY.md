@@ -42,13 +42,29 @@ One person makes the links, and anyone can open them. The main risk is that some
    WHERE revoked_at IS NULL AND note IS DISTINCT FROM 'API_KEY';
    ```
 
-3. Look for links that you didn't make, because the links of a revoked key keep working. In the SQL editor of your database service:
+3. Look for links that you didn't make, because the links of a revoked key keep working. This shows how many links each key made. Run it in the SQL editor of your database service:
 
    ```sql
-   SELECT code, url, created_at FROM links ORDER BY created_at DESC LIMIT 100;
+   SELECT key_id, note, api_keys.revoked_at, COUNT(links.id) AS links, MAX(links.created_at) AS last_link
+   FROM api_keys LEFT JOIN links ON created_by_key_id = key_id
+   GROUP BY key_id ORDER BY last_link DESC NULLS LAST;
    ```
 
-4. [Stop](./docs/hosting.md#stop-a-link) each of them.
+4. Look at all links of the stolen key. If it was the main key, do the same for each key that you don't know:
+
+   ```sql
+   SELECT code, url, created_at FROM links
+   WHERE created_by_key_id = 'the key_id from the list' ORDER BY created_at DESC;
+   ```
+
+5. [Stop](./docs/hosting.md#stop-a-link) each bad link. If there are too many, end all links of that key, also your own good ones:
+
+   ```sql
+   UPDATE links SET revoked_at = NOW()
+   WHERE revoked_at IS NULL AND created_by_key_id = 'the key_id from the list';
+   ```
+
+   On Vercel, deploy again after that. Otherwise its network can still send people to the old addresses for up to a day.
 
 ### The address of the database
 
@@ -70,15 +86,35 @@ Whoever has `DATABASE_URL` can read every link, change where it leads, and add a
    ALTER ROLE "the name from the list" NOLOGIN;
    ```
 
-5. Restart the database, because a connection that is already open stays open. At Neon, open **Computes** and choose **Restart compute** from the menu.
-6. Look through all your links with the query above, without `LIMIT 100`. A link that somebody changed keeps its old date.
-7. Look through your keys:
+5. Restart the database, because a connection that is already open stays open. At Neon, open **Postgres database → Computes** and choose **Restart compute** from the menu.
+6. Look for triggers, because they can change each new link. The app has none, so this list should be empty:
+
+   ```sql
+   SELECT tgrelid::regclass AS table_name, tgname FROM pg_trigger
+   WHERE NOT tgisinternal AND tgrelid IN ('links'::regclass, 'api_keys'::regclass);
+   ```
+
+   Delete each one, with its two names from the list:
+
+   ```sql
+   DROP TRIGGER "tgname" ON table_name;
+   ```
+
+   Somebody who knows Postgres well can hide more. To be sure, make a new database and copy only the rows of your tables.
+
+7. Look through all your links. A link that somebody changed keeps its old date.
+
+   ```sql
+   SELECT code, url, created_at FROM links ORDER BY created_at DESC;
+   ```
+
+8. Look through your keys:
 
    ```sql
    SELECT key_id, note, created_at FROM api_keys WHERE revoked_at IS NULL;
    ```
 
-8. End each key that you don't know:
+9. End each key that you don't know:
 
    ```sql
    UPDATE api_keys SET revoked_at = NOW() WHERE key_id = 'the key_id from the list';

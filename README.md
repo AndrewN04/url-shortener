@@ -79,7 +79,7 @@ To change something, go on with [How it works](./docs/architecture.md#change-the
 
 ### Anywhere else
 
-There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host](./docs/hosting.md#any-other-host) that runs Node.js 24 or Docker.
+There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host](./docs/hosting.md#any-other-host) that runs Node.js 24.12 or newer, or Docker.
 
 ## Browser extension
 
