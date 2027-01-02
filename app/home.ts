@@ -55,14 +55,14 @@ function original() {
 <p class="actions"><a class="button filled" href="#own">Set up your own</a> <a class="button" href="${CHROME_STORE_URL}">Get the extension</a></p>
 </div>
 
-<link rel="preload" href="/demo/tall-3.webp" as="image" media="not all and (min-width: 62.5em)">
-<link rel="preload" href="/demo/wide-3.webp" as="image" media="(min-width: 62.5em)">
+<link rel="preload" href="/demo/tall-4.webp" as="image" media="not all and (min-width: 62.5em)">
+<link rel="preload" href="/demo/wide-4.webp" as="image" media="(min-width: 62.5em)">
 <figure class="demo" id="demo">
 <video muted loop playsinline preload="none" aria-label="Demo: a long address becomes a short link that ends after 7 days. Then somebody sets up a server of their own.">
-<source src="/demo/wide-3.mp4" type='video/mp4; codecs="avc1.64002A"' media="(min-width: 62.5em)">
-<source src="/demo/wide-3.webm" type='video/webm; codecs="vp09.00.40.08"' media="(min-width: 62.5em)">
-<source src="/demo/tall-3.mp4" type='video/mp4; codecs="avc1.64002A"'>
-<source src="/demo/tall-3.webm" type='video/webm; codecs="vp09.00.41.08"'>
+<source src="/demo/wide-4.mp4" type='video/mp4; codecs="avc1.64002A"' media="(min-width: 62.5em)">
+<source src="/demo/wide-4.webm" type='video/webm; codecs="vp09.00.40.08"' media="(min-width: 62.5em)">
+<source src="/demo/tall-4.mp4" type='video/mp4; codecs="avc1.64002A"'>
+<source src="/demo/tall-4.webm" type='video/webm; codecs="vp09.00.41.08"'>
 </video>
 <figcaption>
 <button class="button play" type="button" hidden>Play</button>
