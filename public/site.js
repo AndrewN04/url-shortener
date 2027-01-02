@@ -137,16 +137,9 @@ if (letter) {
   });
 }
 
-// "Get the extension": the list of stores closes again with Escape, a press beside it, or when the focus leaves it.
-for (const menu of document.querySelectorAll(".get")) {
-  const closeFor = (element) => { if (!menu.contains(element)) menu.open = false; };
-  addEventListener("pointerdown", ({ target }) => closeFor(target));
-  menu.addEventListener("focusout", ({ relatedTarget }) => { if (relatedTarget) closeFor(relatedTarget); });
-  menu.addEventListener("keydown", ({ key }) => {
-    if (key !== "Escape" || !menu.open) return;
-    menu.open = false;
-    menu.firstElementChild.focus();
-  });
+// In Firefox, each link to the store of Chrome leads to the one of Firefox. Edge and the others use the store of Chrome.
+if (navigator.userAgent.includes("Firefox/")) {
+  for (const link of document.querySelectorAll('a[href^="https://chromewebstore.google.com/"]')) link.href = "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/";
 }
 
 // "Make a key": the key for somebody's own copy. It is made here and sent nowhere.

@@ -39,11 +39,17 @@ it("should name the first picture of the demo early, as the style sheet has it",
   expect(early).toEqual([[/url\((\/demo\/tall[^)]+)\)/.exec(css)![1], "not all and (min-width: 62.5em)"], [/url\((\/demo\/wide[^)]+)\)/.exec(css)![1], "(min-width: 62.5em)"]]);
 });
 
-it("should list both stores under each button for the extension", async () => {
+it.each([
+  ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:157.0) Gecko/20100101 Firefox/157.0", "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/"],
+  ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0", CHROME_STORE_URL],
+])("should lead to the store of the browser %s", async (userAgent, store) => {
   runOn("go.a04.dev");
-  const lists = [...(await homePage().text()).matchAll(/<details class="get">\s*<summary class="button">Get the extension .*?<\/details>/gs)].map(([list]) => [...list.matchAll(/<a href="([^"]+)"><img [^>]*alt=""[^>]*>([^<]+)<\/a>/g)].map(([, address, name]) => [name, address]));
-  const stores = [["Chrome", CHROME_STORE_URL], ["Firefox", "https://addons.mozilla.org/firefox/addon/url-shortener-goa04dev/"]];
-  expect(lists).toEqual([stores, stores]);
+  const html = await homePage().text();
+  const links = [...html.matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => ({ href: href! }));
+  const find = (selector: string) => links.filter(({ href }) => href.startsWith(/\^="([^"]+)"/.exec(selector)![1]!));
+  const stores = links.filter(({ href }) => href === CHROME_STORE_URL);
+  runInNewContext(readFileSync("public/site.js", "utf8"), { navigator: { userAgent }, document: { querySelector: () => null, querySelectorAll: find } });
+  expect(stores.map(({ href }) => href)).toEqual([store, store, store, store]); // two buttons, the header and the footer
 });
 
 it("should say that a new key is copied, and not read the key aloud", async () => {
@@ -138,7 +144,6 @@ describe("the demo", () => {
       matchMedia: () => element({}),
       navigator: { userAgent: "Safari/605" },
       document: {
-        querySelectorAll: () => [],
         querySelector: (name: string) => ({ ".demo video": video, ".play": play, ".seconds": seconds })[name] ?? null,
       },
     });
@@ -327,7 +332,7 @@ describe("the contact form", () => {
         }
       },
       matchMedia: () => ({ matches: false }),
-      document: { createElement: place, querySelectorAll: () => [], querySelector: (name: string) => (name === ".letter" ? form : null) },
+      navigator: { userAgent: "" }, document: { createElement: place, querySelector: (name: string) => (name === ".letter" ? form : null) },
     });
     const counts = [count.textContent];
     elements.message.value = "Hello";
@@ -406,7 +411,7 @@ describe("the page for a link that leads nowhere", () => {
     runInNewContext(readFileSync("public/site.js", "utf8"), {
       Date,
       matchMedia: () => ({ matches: false }),
-      document: { createElement, querySelectorAll: () => [], querySelector: (name: string) => (name === "time" ? time : null) },
+      navigator: { userAgent: "" }, document: { createElement, querySelector: (name: string) => (name === "time" ? time : null) },
     });
     expect(line).toBe(words);
   });
