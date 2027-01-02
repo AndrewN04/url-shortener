@@ -25,7 +25,7 @@ h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 code, .commands { font-family: "Martian Mono", ui-monospace, monospace; }
 code { font-size: 0.875em; font-weight: 600; }
-a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-decoration-skip-ink: none; }
 a:hover { text-decoration-thickness: 4px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 ::selection { background: var(--ink); color: var(--tape); }
