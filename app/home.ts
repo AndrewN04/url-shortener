@@ -111,7 +111,7 @@ ${tape(`<section>
 </li>
 <li>
 <h3>Make a link</h3>
-<p>Get the extension, and enter your address and your key in its settings. Then right-click any page. For Firefox, <a href="${REPO_URL}/tree/main/extension#firefox">load it from GitHub</a>.</p>
+<p>Get the extension, and enter your address and your key in its settings. Then right-click any page. You need version 2 or newer. If the store still has an older one, or if you use Firefox, <a href="${REPO_URL}/tree/main/extension#install">load it from GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
 </li>
 </ol>

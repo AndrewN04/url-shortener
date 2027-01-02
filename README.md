@@ -15,9 +15,15 @@ It has no custom short codes, click counts or web dashboard. If you need those, 
 
 ### On Vercel, without a terminal
 
+You need a free GitHub account. You can begin with the button or with the browser extension.
+
 [![Deploy with Vercel](https://vercel.com/button)](https://go.a04.dev/#own)
 
-The button leads to a page that makes your API key and then sends you on to Vercel. Vercel copies the code to your GitHub account, creates a database and starts the site. For personal, non-commercial use it's free. [All steps for Vercel](./docs/hosting.md#vercel)
+The button leads to a page that makes your API key and then sends you on to Vercel. [All steps with the button](./docs/hosting.md#from-goa04dev)
+
+In version 2.1 or newer of the [extension](./extension/README.md#install), click **Create my server**. The extension makes your API key and opens Vercel, and there is no key to copy. [All steps with the extension](./docs/hosting.md#from-the-extension)
+
+Either way, Vercel copies the code to your GitHub account, creates a database and starts the site. For personal, non-commercial use it's free.
 
 ### On your own server, with Docker
 
@@ -77,7 +83,7 @@ There are steps for [Netlify](./docs/hosting.md#netlify) and for [any other host
 
 ## Browser extension
 
-The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox and makes the links on your own copy. In its settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
+The extension shortens the page you're on, or a link that you right-click, and copies the result. It works in Chrome, Edge and Firefox. Version 2.0 or newer makes the links on your own copy, and version 2.1 or newer can also set up that copy. In the settings you can make a key for each of your devices, and end it again. The [extension guide](./extension/README.md) shows how to install it.
 
 ## Configuration
 
@@ -86,9 +92,9 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | The connection string of your Postgres database. [Which one to copy](./docs/databases.md#which-connection-string-to-copy) |
-| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. With it, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new value here ends the main key before it. |
+| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. Or the check code of a new key, which your own extension shows: `sha256:` and 64 such characters. With one of them, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new key here ends the main key before it. |
 | `DATABASE_CA_CERT` | For some databases | The CA certificate of the database, [if its service signs its own](./docs/databases.md#certificates) |
-| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of every key. A key works only with the pepper that it was made with, so if you set, change or remove it, put a new key into `API_KEY` too. |
+| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of each key, unless the key came as a check code. A key works only with the pepper that it was made with, so if you change or remove it, put a new key into `API_KEY` too. A key that came as a check code works with any pepper. |
 | `PORT` | No | The port for `npm start` and `npm run dev`. The default is 3000. |
 | `HOST` | No | The address that the server listens on. The default is every address of the machine. |
 
