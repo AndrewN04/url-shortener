@@ -451,6 +451,10 @@ function keyItem({ id, name, main, current, createdAt, lastLinkAt }, i) {
 const day = (time) =>
   create("time", { dateTime: time, lang: LANGUAGE, textContent: new Date(time).toLocaleDateString(LANGUAGE, { dateStyle: "medium" }) });
 
+// The keys changed in another tab, so the list here is an old one. During a change of its own, this tab shows them at the end of that
+const keysChanged = new BroadcastChannel("keys");
+keysChanged.onmessage = () => saved.apiKey && !isBusy && void refreshKeys();
+
 /** Makes one change and then shows the keys as they are now. Until then, another click does nothing. */
 async function changeKeys(text, change) {
   if (isBusy) return;
@@ -459,6 +463,7 @@ async function changeKeys(text, change) {
   showNews("keys-state", text);
   try {
     const { news, problem } = await change(saved);
+    keysChanged.postMessage("");
     await refreshKeys(problem?.text ?? news, Boolean(problem));
   } finally {
     isBusy = false;

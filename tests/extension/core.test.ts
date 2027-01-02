@@ -7,6 +7,8 @@ import {
   checkSettings,
   dateText,
   DEFAULT_SERVER,
+  endOf,
+  isEndOfDrag,
   linkText,
   nearestChoice,
   NEVER,
@@ -110,10 +112,24 @@ describe("time ruler", () => {
     ]);
     expect([4 * width + 50, full, full + 99].map((x) => nearestChoice(x, full))).toEqual([NEVER, NEVER, NEVER]);
   });
+
+  it("ignores the click at the end of a drag, but not the one of an arrow key after it", () => {
+    expect(isEndOfDrag(true, { detail: 1 })).toBe(true);
+    expect(isEndOfDrag(true, { detail: 0 })).toBe(false);
+    expect(isEndOfDrag(false, { detail: 1 })).toBe(false);
+  });
 });
 
 describe("dates and remaining time", () => {
   const end = new Date("2027-01-08T20:20:00Z");
+
+  it("counts the end of a new link from the clock of this computer, so one that is ahead does not call it ended", () => {
+    const askedAt = Date.parse("2027-01-01T22:20:00Z"); // two hours ahead of the server
+    expect(endOf("2027-01-01T21:20:00.000Z", 3600, askedAt)).toBe("2027-01-01T23:20:00.000Z");
+    expect(endOf(null, NEVER, askedAt)).toBeNull();
+    expect(endOf(null, 3600, askedAt)).toBeNull();
+    expect(endOf("2027-01-31T20:20:00.000Z", NEVER, askedAt)).toBe("2027-01-31T20:20:00.000Z"); // a server with a longest time
+  });
 
   it("writes the end in the language and the time zone of the browser", () => {
     const now = new Date("2027-01-01T20:20:00Z");

@@ -36,6 +36,9 @@ export function nearestChoice(x, fullWidth) {
   return marks.reduce((best, mark) => (Math.abs(mark.at - x) < Math.abs(best.at - x) ? mark : best)).value;
 }
 
+/** The click at the end of a drag must not choose the label under the pointer. An arrow key sends a click too, with detail 0. */
+export const isEndOfDrag = (isDragged, { detail }) => isDragged && detail > 0;
+
 /** How far the tape of the time ruler is pulled out for a time in seconds, or for NEVER: a length in CSS. */
 export function pulledOut(ttl) {
   if (ttl === NEVER) return "100%";
@@ -78,6 +81,9 @@ export function dateText(date, now, length = "long", locale, timeZone) {
     timeZone,
   }).format(date);
 }
+
+/** When a new link ends, by the clock of this computer: one that is ahead would call the new link ended. */
+export const endOf = (expiresAt, ttl, askedAt) => (expiresAt && ttl !== NEVER ? new Date(askedAt + ttl * 1000).toISOString() : expiresAt);
 
 /** How long a link still works, in its two largest units: "4 years 364 days left" or "12 minutes left". */
 export function timeLeft({ expiresAt }, now) {
