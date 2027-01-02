@@ -6,6 +6,7 @@
 
 import { execFile } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { promisify } from "node:util";
 import { PGlite } from "@electric-sql/pglite";
@@ -205,5 +206,16 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         const nonce = newSecret();
         const question = new Request(`https://go.example.com/api/v1/keys/proof?nonce=${nonce}`, { headers: { host: "go.example.com" } });
         expect(await (await site.fetch(question)).json()).toEqual({ proofs: expect.arrayContaining([await proofOf(key, nonce, "go.example.com")]) });
+    });
+
+    it("should end every key but the main key with the command in SECURITY.md", async () => {
+        const key = `sk_${newSecret()}`;
+        await run("setup", [], { API_KEY: await checkCode(key) });
+        const made = await Promise.all(["my laptop", "my phone"].map((name) => manage("POST", key, { name })));
+        await run("create-api-key", []); // without a name
+        const [command] = /UPDATE api_keys SET revoked_at = NOW\(\)\s+WHERE revoked_at IS NULL AND note[^;]+;/.exec(readFileSync("SECURITY.md", "utf8"))!;
+        await database.exec(command);
+        expect((await manage("GET", key)).body!.keys).toMatchObject([{ name: "API_KEY", current: true }]);
+        for (const { body } of made) expect((await manage("GET", body!.key)).status).toBe(401);
     });
 });

@@ -92,9 +92,9 @@ Put these into `.env.local` on your own machine, or into the settings of your ho
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | The connection string of your Postgres database. [Which one to copy](./docs/databases.md#which-connection-string-to-copy) |
-| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. Or the check code of a new key, which your own extension shows: `sha256:` and 64 such characters. With one of them, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new key here ends the main key before it. |
+| `API_KEY` | For your main key | `sk_` and 64 characters from 0-9 and a-f. Or the check code of a new key, which your own extension shows: `sha256:` and 64 such characters. Don't make up a key yourself, because others could guess it. With one of them, `npm start` and each production deploy on Vercel or Netlify set up the tables and make this your main key. Later you can [change the key](./docs/hosting.md#change-the-key) in the extension. A new key here ends the main key before it. |
 | `DATABASE_CA_CERT` | For some databases | The CA certificate of the database, [if its service signs its own](./docs/databases.md#certificates) |
-| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of each key, unless the key came as a check code. A key works only with the pepper that it was made with, so if you change or remove it, put a new key into `API_KEY` too. A key that came as a check code works with any pepper. |
+| `API_KEY_PEPPER` | Only if your keys were made with one | A secret that goes into the hash of each key, unless the key came as a check code. A key works only with the pepper that it was made with, so if you change or remove it, put a new key into `API_KEY` too. A key that came as a check code works with any pepper. Don't enter the check code of a key that you already use, because that ends the key. |
 | `PORT` | No | The port for `npm start` and `npm run dev`. The default is 3000. |
 | `HOST` | No | The address that the server listens on. The default is every address of the machine. |
 

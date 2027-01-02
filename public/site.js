@@ -137,7 +137,7 @@ if (letter) {
   });
 }
 
-// "Make a key": the key for somebody's own copy. It is made here and sent nowhere, the security policy of the page allows no request.
+// "Make a key": the key for somebody's own copy. It is made here and sent nowhere.
 const makeKey = document.querySelector(".make-key");
 makeKey?.addEventListener("click", () => {
   const output = makeKey.nextElementSibling;

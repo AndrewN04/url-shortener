@@ -178,7 +178,7 @@ location / {
 | Port | 3000, unless the host sets the variable `PORT` |
 | Health check | `/` |
 | `DATABASE_URL` | The address of a [Postgres database](./databases.md) |
-| `API_KEY` | The key from [go.a04.dev/#own](https://go.a04.dev/#own) |
+| `API_KEY` | The key from [go.a04.dev/#own](https://go.a04.dev/#own). Don't make one up, because others could guess it |
 
 Each start first creates the tables or brings them up to date, so the database needs no extra step. The app itself speaks only http. Most hosts put https in front of it for you.
 
@@ -244,7 +244,7 @@ Do this also when somebody else has replaced it. You give your host a new main k
    - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**, and **Redeploy** again in the window that opens.
    - On Netlify, open **Deploys** and click **Trigger deploy**.
    - On your own server, run `docker compose up --detach`.
-4. With the check code, the extension connects by itself. If you made the key at go.a04.dev, save it in the settings of the extension. If somebody else had the old key, look through the list of keys there and revoke each one that you don't know.
+4. With the check code, the extension connects by itself. If you made the key at go.a04.dev, save it in the settings of the extension. If somebody else had the old key, look through the list of keys there and revoke each one that you don't know. [One command](../SECURITY.md#an-api-key) ends them all when there are too many.
 
 Your links and all your other keys stay. Use a new key each time, because one that was replaced never works again. If you only delete `API_KEY`, the main key keeps working.
 
