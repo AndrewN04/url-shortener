@@ -152,7 +152,7 @@ ${PART}
 <li>
 <h3>Make a link</h3>
 <p>Get the extension, and enter your address and your key. Then right-click any page.</p>
-<p>Firefox, or no version 2 in the store yet? <a href="${REPO_URL}/tree/main/extension#install">Load it from GitHub</a>.</p>
+<p>Or just load it from <a href="${REPO_URL}/tree/main/extension#install">GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
 ${PART}
 </li>
