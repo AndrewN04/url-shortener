@@ -39,6 +39,17 @@ it("should name the first picture of the demo early, as the style sheet has it",
   expect(early).toEqual([[/url\((\/demo\/tall[^)]+)\)/.exec(css)![1], "not all and (min-width: 62.5em)"], [/url\((\/demo\/wide[^)]+)\)/.exec(css)![1], "(min-width: 62.5em)"]]);
 });
 
+it("should say that a new key is copied, and not read the key aloud", async () => {
+  runOn("go.a04.dev");
+  expect(await homePage().text()).toMatch(/make-key"[^>]*>[^<]*<\/button>\s*<output[^>]* aria-live="off"><\/output>\s*<p class="unseen" role="status"><\/p>/);
+  expect(readFileSync("public/site.js", "utf8")).toContain('status.textContent = "Key copied."');
+});
+
+it("should keep everything that carries a length, and the handle of the tape, in high contrast", () => {
+  const [, kept] = /@media \(forced-colors: active\) \{\s*([^{]+)\{/.exec(readFileSync("public/site.css", "utf8"))!;
+  expect(kept!.trim().split(", ")).toEqual([".blade", ".seconds", ".measured", ".times", ".grip"]);
+});
+
 describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s", (host) => {
   beforeEach(() => runOn(host, "key-of-the-form"));
 

@@ -50,9 +50,13 @@ describe("the server for every other host", () => {
         expect(gunzipSync(body).equals(plain.body)).toBe(true);
         expect([plain.headers.vary, headers.vary]).toEqual(["Accept-Encoding", "Accept-Encoding"]); // for a network in front
         expect(plain.headers["content-encoding"]).toBeUndefined();
+
+        const head = await send("HEAD", path, "", { "accept-encoding": "GZIP" });
+        expect([head.status, head.headers["content-encoding"], head.body.length]).toEqual([200, "gzip", 0]);
+        expect((await send("GET", path, "", { "accept-encoding": "br, gzip;Q=0" })).headers["content-encoding"]).toBeUndefined();
     });
 
-    it("should leave pictures, parts of a file, redirects and the API as they are", async () => {
+    it("should leave pictures, parts of a file and the API as they are", async () => {
         const headers = { "accept-encoding": "gzip" };
         for (const [path, more] of [["/favicon.ico", {}], ["/fonts/anybody.woff2", {}], ["/site.css", { range: "bytes=0-9" }], ["/api/v1/keys", {}]] as const) {
             expect((await send("GET", path, "", { ...headers, ...more })).headers["content-encoding"], path).toBeUndefined();

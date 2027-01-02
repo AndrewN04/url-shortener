@@ -87,9 +87,12 @@ it("a server and its key should come back from the text that is copied", () => {
 });
 
 describe("the API", () => {
-    beforeEach(() => {
+    const empty = () => {
         resetDatabase();
         insert("api_keys", { key_id: "key", key_hash: hashApiKey(KEY), note: "test" });
+    };
+    beforeEach(() => {
+        empty();
         vi.spyOn(console, "error").mockImplementation(() => {});
     });
     const send = (path: string, init?: RequestInit) => server.fetch(new Request(`https://go.example.com${path}`, init));
@@ -101,12 +104,13 @@ describe("the API", () => {
         });
         const seen = new Set<number>();
         for (const body of bodies) {
+            if (rows("links").length === 9) empty(); // at the limit of 10 links, no body is read any more
             const { length } = rows("links");
             const response = await send("/api/v1/shorten", { method: "POST", headers: { authorization: `Bearer ${KEY}` }, body });
             seen.add(response.status);
             expect(rows("links").length - length).toBe(response.status === 201 ? 1 : 0);
         }
-        expect([...seen].toSorted((a, b) => a - b)).toEqual([201, 400, 429]);
+        expect([...seen].toSorted((a, b) => a - b)).toEqual([201, 400]);
         expect(console.error).not.toHaveBeenCalled();
     });
 

@@ -49,7 +49,7 @@ async function respond(incoming: IncomingMessage, outgoing: ServerResponse) {
     const { method = "GET", headers } = incoming;
     const url = new URL(`http://localhost${incoming.url}`);
     const isRead = method === "GET" || method === "HEAD";
-    const canUnpack = /\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/.test(String(headers["accept-encoding"] ?? ""));
+    const canUnpack = /\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/i.test(String(headers["accept-encoding"] ?? ""));
 
     const file = isRead && files.get(url.pathname);
     if (file) {
