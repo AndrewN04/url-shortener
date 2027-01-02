@@ -15,7 +15,7 @@ One person makes the links, and anyone can open them. The main risk is that some
 - While the extension waits for your new server, a stranger could take the address of that server. So the extension sends the key only after the server has [proved](./docs/api.md#prove-a-key) that it has the check code.
 - The codes of the links are [random](./docs/architecture.md#why-it-works-this-way), so nobody finds your links by counting through them.
 - One key can make only [10 links in a minute](./docs/api.md#rate-limit).
-- Only the main key can make and end keys. Every other key can only make links, so give one of those to a script or to another person.
+- Only the main key can make and end keys. Every other key can only make links, so give one of those to a script or to another device.
 - The connection to the database is encrypted, and the app checks the certificate, except [inside a private network](./docs/databases.md#certificates) or when `DATABASE_URL` turns that off.
 - The pages set no cookies and run no script from another site. `lib/headers.ts` lists the security headers.
 
@@ -108,14 +108,4 @@ Whoever has `DATABASE_URL` can read every link, change where it leads, and add a
    SELECT code, url, created_at FROM links ORDER BY created_at DESC;
    ```
 
-8. Look through your keys:
-
-   ```sql
-   SELECT key_id, note, created_at FROM api_keys WHERE revoked_at IS NULL;
-   ```
-
-9. End each key that you don't know:
-
-   ```sql
-   UPDATE api_keys SET revoked_at = NOW() WHERE key_id = 'the key_id from the list';
-   ```
+8. [Give your host a new main key](./docs/hosting.md#if-you-lost-the-main-key), and then end all other keys with the first command [above](#an-api-key). Somebody can have put their own key in the place of one that you know, and no list shows that.

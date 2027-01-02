@@ -151,7 +151,7 @@ ${PART}
 </li>
 <li>
 <h3>Make a link</h3>
-<p>Get the extension, and enter your address and your key. Then right-click any page.</p>
+<p>Get version 2 or newer of the extension, and enter your address and your key. Then right-click any page.</p>
 <p>Or just load it from <a href="${REPO_URL}/tree/main/extension#install">GitHub</a>.</p>
 <a class="button" href="${CHROME_STORE_URL}">Get the extension</a>
 ${PART}

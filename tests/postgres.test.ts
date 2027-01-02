@@ -252,17 +252,12 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect((await database.query(list)).rows).toEqual([]);
     });
 
-    it("should find and end a login and a key that somebody added with the steps in SECURITY.md", async () => {
+    it("should find and end a login that somebody added, and show every link, with the steps in SECURITY.md", async () => {
         await database.exec("CREATE ROLE \"Thief\" LOGIN");
         const logins = command("SELECT rolname");
         expect((await database.query(logins)).rows).toContainEqual({ rolname: "Thief" });
         await database.exec(command("ALTER ROLE").replace("the name from the list", "Thief"));
         expect((await database.query(logins)).rows).not.toContainEqual({ rolname: "Thief" });
-
-        await database.exec("INSERT INTO api_keys (key_hash, note) VALUES ('y', 'added')");
-        const keys = command("SELECT key_id", "WHERE revoked_at IS NULL"), find = async () => (await database.query<{ key_id: string; note: string }>(keys)).rows.find(({ note }) => note === "added");
-        await database.exec(command("UPDATE api_keys", "WHERE key_id").replace("the key_id from the list", (await find())!.key_id));
-        expect(await find()).toBeUndefined();
         expect((await database.query(command("SELECT code", "FROM links ORDER BY"))).rows).toContainEqual(expect.objectContaining({ code: "BadLinkaaaaa" }));
     });
 });
