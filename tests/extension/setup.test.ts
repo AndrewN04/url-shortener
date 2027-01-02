@@ -250,6 +250,17 @@ describe("the end of the setup", () => {
         expect(await finishSetup()).toEqual({ setup: NEW, problem: { status: 200, text: expect.stringContaining("can't show its keys here") } });
     });
 
+    it("also shows at a new address that it is the same server, and gets no key for that", async () => {
+        const { askForProof } = await load();
+        const settings = { server: "https://go.example.com", apiKey: KEY };
+        expect(await askForProof(settings)).toEqual({ isUnknown: true });
+        knowKey();
+        expect(await askForProof(settings)).toBeUndefined();
+        isThere = () => false;
+        expect(await askForProof(settings)).toMatchObject({ at: "request", text: expect.stringContaining("Can't reach go.example.com") });
+        expect(sent).toEqual(Array(3).fill(["go.example.com", null]));
+    });
+
     it("says when a server is too old for a check code", async () => {
         const { finishSetup } = await load();
         stores.local = { setup: OLD };

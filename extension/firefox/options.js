@@ -16,7 +16,7 @@ import {
   sharedText,
   waitingText,
 } from "./core.js";
-import { $, api, askAboutKeys, copyText, create, finishSetup, LANGUAGE, pullTape, saveAccount, saveSetup } from "./page.js";
+import { $, api, askAboutKeys, askForProof, copyText, create, finishSetup, LANGUAGE, pullTape, saveAccount, saveSetup } from "./page.js";
 
 const KEY_LENGTH = 67; // "sk_" and 64 characters
 const TOO_EARLY = "Your keys are changing. Try again in a moment.";
@@ -316,13 +316,32 @@ $("apiKey").oninput = () => {
   showQuestion();
 };
 
-$("keep-key").onclick = () => {
-  isSameServer = true;
-  $("apiKey").value = saved.apiKey;
-  $("server").onchange();
-  $("apiKey").oninput();
-  showState("Your key is back in its field. Click Save.");
-  $("apiKey").focus();
+// The server at the new address shows first that it knows the main key, so a typing mistake gives the key to nobody.
+// A server before version 2.1 cannot do that, and there is no proof for the other keys. Then the person decides with "Save".
+$("keep-key").onclick = async () => {
+  if (isBusy) return showState(TOO_EARLY);
+  for (const name of ["server", "apiKey"]) showProblem(name);
+  const before = saved;
+  const { server } = checkServer($("server").value);
+  const moved = { server, apiKey: before.apiKey };
+  $("state").textContent = `Asking ${hostOf(server)}…`;
+  const problem = await askForProof(moved);
+  if (saved !== before) return; // something else was saved meanwhile
+  if (checkServer($("server").value).server !== server) return showState();
+  if (!problem) {
+    await save(moved, "Saved.");
+    void openKeys();
+  } else {
+    const isSilent = problem.at || problem.status >= 500;
+    if (!isSilent) {
+      isSameServer = true;
+      $("apiKey").value = saved.apiKey;
+      $("server").onchange();
+    }
+    showState();
+    showProblem("server", isSilent ? problem.text : `${hostOf(server)} may not be your server. Check the address, then click Save.`);
+  }
+  $("server").focus();
 };
 
 // "Copy server and key" gives both in one text, so one paste fills both fields. On a new computer the page still shows its start.

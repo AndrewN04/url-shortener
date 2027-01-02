@@ -39,7 +39,7 @@ If you have [your own copy](../docs/hosting.md) already, you need its address an
 2. Paste the key as **API key**.
 3. Click **Save**. Below the button, the page says that the key is saved and shows its last four characters.
 
-If your server gets a new address later, for example your own domain, enter it as **Server**, and click **Keep my key** and **Save**. Version 2.0 has no such button. There, click **Show** and copy the key, click **Clear key**, and enter the new address and the key.
+If your server gets a new address later, for example your own domain, enter it as **Server**, and click **Keep my key**. Version 2.0 has no such button. There, click **Show** and copy the key, click **Clear key**, and enter the new address and the key.
 
 ## Manage your keys
 

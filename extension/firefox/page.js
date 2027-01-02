@@ -67,15 +67,20 @@ export const askAboutKeys = (settings, path, body, wanted) =>
   ask(settings, path, body, (response, host) => readKeyAnswer(response, host, wanted));
 
 /**
- * Asks a server of the setup for its keys, but only after it has shown that it has the check code. Until then the key stays here,
- * because a stranger can take the address of a new server before it is there.
+ * Asks a server to show that it has the check code of this key, and gives the problem when it does not. Until then the key stays here,
+ * because a stranger can have the address: the one of a new server before it is there, or one with a typing mistake.
  */
-async function askAfterProof({ server, apiKey }) {
+export async function askForProof({ server, apiKey }) {
   const nonce = newSecret();
   const { data, problem } = await askAboutKeys({ server }, `keys/proof?nonce=${nonce}`, undefined, "proofs");
-  if (problem) return { problem: problem.isEnded ? { isUnknown: true } : problem }; // whoever has proved nothing cannot end the key
-  const isProved = data.proofs.includes(await proofOf(apiKey, nonce, hostOf(server)));
-  return isProved ? askAboutKeys({ server, apiKey }, "keys", undefined, "keys") : { problem: { isUnknown: true } };
+  if (problem && !problem.isEnded) return problem; // whoever has proved nothing cannot end the key
+  return data?.proofs.includes(await proofOf(apiKey, nonce, hostOf(server))) ? undefined : { isUnknown: true };
+}
+
+/** Asks a server of the setup for its keys, but only after its proof. */
+async function askAfterProof(settings) {
+  const problem = await askForProof(settings);
+  return problem ? { problem } : askAboutKeys(settings, "keys", undefined, "keys");
 }
 
 /** Waits until the browser has saved something. Gives the problem when it can't. */

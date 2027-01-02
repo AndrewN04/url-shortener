@@ -48,7 +48,7 @@ Here you have no key to copy: the extension makes your main key and keeps it. If
 4. If you began at go.a04.dev, paste your key as `API_KEY`. If you began in the extension, leave the check code that is there. Then click **Deploy**.
 5. When Vercel says **Congratulations!**, your copy runs. Its code is in your GitHub account, and its tables are in the database. If you began in the extension, go back to its setup, and it connects by itself. Otherwise, [make your first link](#make-your-first-link).
 
-If you have a domain, click **Continue to Project** and open **Settings → Domains**. Click **Add Existing** and enter the domain, for example `go.example.com`. Vercel shows a DNS record. Add it where you bought the domain, and wait until the domain opens your copy. If the extension is connected already, enter the domain then as **Server** in its settings, and click **Keep my key** and **Save**. In version 2.0, [this works differently](../extension/README.md#connect-it-to-your-server).
+If you have a domain, click **Continue to Project** and open **Settings → Domains**. Click **Add Existing** and enter the domain, for example `go.example.com`. Vercel shows a DNS record. Add it where you bought the domain, and wait until the domain opens your copy. If the extension is connected already, enter the domain then as **Server** in its settings, and click **Keep my key**. In version 2.0, [this works differently](../extension/README.md#connect-it-to-your-server).
 
 Without a domain, use the address ending in `.vercel.app` that stands beside **Domains** in the project.
 
