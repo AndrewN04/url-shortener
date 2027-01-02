@@ -3,9 +3,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hashApiKey } from "@/lib/crypto";
+import { hashApiKey, hashesOf } from "@/lib/crypto";
 import server from "@/server";
-import { breakDatabase, insert, resetDatabase, rows } from "./fake-postgres";
+import { breakDatabase, insert, queries, resetDatabase, rows } from "./fake-postgres";
 
 const NOW = "2027-01-01T12:00:30.500Z";
 const MAIN = `sk_${"a".repeat(64)}`;
@@ -56,6 +56,27 @@ describe("the keys", () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+    });
+
+    it("should end together when one is there twice: by hand with a pepper, and from its check code without one", async () => {
+        vi.stubEnv("API_KEY_PEPPER", "a secret of an old server"); // the keys above have hashes without it
+        insert("api_keys", { key_id: "twin", key_hash: hashApiKey(MAIN), note: "laptop" });
+        insert("api_keys", { key_id: "ended twin", key_hash: hashApiKey(PHONE), revoked_at: NOW });
+        insert("api_keys", { key_id: "twin of an ended one", key_hash: hashApiKey(REVOKED) });
+        const answers = await Promise.all([MAIN, PHONE, REVOKED].map((key) => list(key)));
+        expect(answers.map(({ status }) => status)).toEqual([200, 401, 401]);
+    });
+
+    // The hashes decide which of the two rows the database gives first, so each one gets both roles
+    it.each([0, 1])("should count as the main key when one of its two rows is that, and end with the other one (%i)", async (i) => {
+        vi.stubEnv("API_KEY_PEPPER", "a secret of an old server");
+        const hashes = hashesOf(UNKNOWN);
+        insert("api_keys", { key_id: "main twin", key_hash: hashes[i]!, note: "API_KEY" });
+        insert("api_keys", { key_id: "twin", key_hash: hashes[1 - i]!, note: "laptop" });
+        expect((await list(UNKNOWN)).body.keys).toContainEqual(expect.objectContaining({ id: "main twin", current: true }));
+        await revoke("twin");
+        expect(await list(UNKNOWN)).toMatchObject(refusal(401, "API key has been revoked"));
     });
 
     it("should be listed while they work, the newest first, with the time of their last link", async () => {
@@ -71,6 +92,53 @@ describe("the keys", () => {
             ],
         });
         expect(headers.get("cache-control")).toBe("no-store");
+    });
+
+    describe("that a server has to prove before the extension sends one", () => {
+        const NONCE = "0f".repeat(32);
+
+        async function prove(nonce = NONCE, host = "links-k3v9x2.vercel.app") {
+            const response = await server.fetch(new Request(`https://x/api/v1/keys/proof?nonce=${nonce}`, { headers: { host } }));
+            return { status: response.status, body: JSON.parse(await response.text()), headers: response.headers };
+        }
+
+        beforeEach(() => {
+            insert("api_keys", { key_id: "from a check code", key_hash: hashesOf(`sk_${"a1".repeat(32)}`)[1]!, note: "API_KEY" });
+        });
+
+        // Python and OpenSSL made this value. The setup of every extension compares it, and a copy of the server never updates itself
+        const PROOF = "9517ab4f9d7f0768cb698adf02a03d33ceb9c7e51704ad4a4d56b6c2817edbea";
+
+        it("should be proved for this question and this address only, and nobody has to send a key for that", async () => {
+            const { status, body, headers } = await prove();
+            expect([status, body]).toEqual([200, { proofs: [expect.stringMatching(/^[0-9a-f]{64}$/), PROOF] }]); // of the two main keys
+            expect(headers.get("cache-control")).toBe("no-store");
+            expect((await prove("0e".repeat(32))).body.proofs).not.toContain(PROOF);
+            expect((await prove(NONCE, "links-stranger.vercel.app")).body.proofs).not.toContain(PROOF);
+        });
+
+        it("should be proved only for the address in Host, whatever else the question says", async () => {
+            const headers = { host: "links-k3v9x2.vercel.app", "x-forwarded-host": "stranger.example", forwarded: "host=stranger.example" };
+            const response = await server.fetch(new Request(`https://x/api/v1/keys/proof?nonce=${NONCE}&host=stranger.example`, { headers }));
+            expect(JSON.parse(await response.text()).proofs).toContain(PROOF);
+        });
+
+        it("should be proved after their end too, so that the extension can hear of it", async () => {
+            expect((await revoke("from a check code")).status).toBe(204);
+            expect((await prove()).body.proofs).toContain(PROOF);
+        });
+
+        it.each(["", "0f", "0F".repeat(32), `${NONCE}0`, `${NONCE}%0A`])("should not be proved for the question %j", async (nonce) => {
+            expect(await prove(nonce)).toMatchObject(refusal(400, "nonce must have 64 characters from 0-9 and a-f"));
+            expect(queries).toEqual([]);
+        });
+
+        it("should get no answer when the database fails, and only the log says why", async () => {
+            const log = vi.spyOn(console, "error").mockImplementation(() => {});
+            breakDatabase();
+            expect(await prove()).toMatchObject(refusal(500, "Internal server error"));
+            expect(log).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("CONNECTION_CLOSED"));
+        });
     });
 
     describe("made by the main key", () => {

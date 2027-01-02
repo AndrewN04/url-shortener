@@ -6,15 +6,17 @@ const source = readFileSync("extension/chrome/background.js", "utf8");
 const PAGE = "https://example.com/page";
 const LINK = "https://example.com/link?a=b&c=d";
 
-/** Starts the background script in a browser that has only the parts the script uses. */
-function start(openPopup?: () => Promise<void>) {
+/** Starts the background script in a browser that has only the parts the script uses, and that has saved this already. */
+function start(openPopup?: () => Promise<void>, saved: object = {}) {
   const listeners: Record<string, (...args: unknown[]) => unknown> = {};
   const event = (name: string) => ({ addListener: (listener: () => void) => void (listeners[name] = listener) });
   const contextMenus = { removeAll: vi.fn(async () => {}), create: vi.fn(), onClicked: event("click") };
   const windows = { create: vi.fn() };
+  const openOptionsPage = vi.fn(async () => {});
   const chrome = {
     action: { openPopup },
-    runtime: { onInstalled: event("install"), onMessage: event("message") },
+    runtime: { onInstalled: event("install"), onMessage: event("message"), openOptionsPage },
+    storage: { sync: { get: async () => saved } },
     contextMenus,
     windows,
   };
@@ -23,7 +25,8 @@ function start(openPopup?: () => Promise<void>) {
   return {
     menus: contextMenus,
     windows,
-    install: () => listeners.install!(),
+    openOptionsPage,
+    install: (reason = "install") => listeners.install!({ reason }),
     click: (info: object) => listeners.click!({ pageUrl: PAGE, ...info }),
     /** What the popup gets when it asks for an address. */
     ask: () => {
@@ -33,6 +36,27 @@ function start(openPopup?: () => Promise<void>) {
     },
   };
 }
+
+describe("after the install", () => {
+  const apiKey = `sk_${"a".repeat(64)}`;
+
+  it("opens the setup, because nothing works without a server", async () => {
+    const browser = start();
+    await browser.install();
+    expect(browser.openOptionsPage).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["the extension or the browser was updated", "update", {}],
+    ["sync has brought a server and its key", "install", { account: { server: "https://links.example.com", apiKey } }],
+    ["sync has brought the key of version 1", "install", { apiKey }],
+  ])("opens nothing when %s", async (_, reason, saved) => {
+    const browser = start(undefined, saved);
+    await browser.install(reason);
+    expect(browser.openOptionsPage).not.toHaveBeenCalled();
+    expect(browser.menus.create).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("right-click menu", () => {
   beforeEach(() => void vi.useFakeTimers());

@@ -139,8 +139,8 @@ if (letter) {
     } catch (error) {
       console.error(error);
       answer.textContent = refused
-        ? "That did not work. Your message is still here. Try again, or write to me on LinkedIn."
-        : "No answer came back. Your message may or may not have arrived, and it is still here. Try again, or write to me on LinkedIn.";
+        ? "That didn't work. Try again, or write to me on LinkedIn."
+        : "No answer came back, so your message may not have arrived. Try again, or write to me on LinkedIn.";
     }
     message.readOnly = email.readOnly = false;
   };

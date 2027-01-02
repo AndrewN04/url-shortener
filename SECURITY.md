@@ -10,7 +10,9 @@ Fixes go into the newest version on `main`. If you run a copy, [GitHub can tell 
 
 One person makes the links, and anyone can open them. The main risk is that somebody else makes links on your domain and points them at something harmful.
 
-- The database keeps only a SHA-256 hash of each API key. A key is 256 random bits, so nobody can find it from the hash. With `API_KEY_PEPPER` in the settings, the hash also depends on that secret.
+- The database keeps only a SHA-256 hash of each API key. A key is 256 random bits, so nobody can find it from the hash. With `API_KEY_PEPPER` in the settings, the hash also depends on that secret, unless the key came as a check code.
+- In place of your main key, your host can have the check code that the extension shows. It is the same hash with `sha256:` in front, and nobody can make links with it. Use only a check code that your own extension shows, because whoever made it has the key.
+- While the extension waits for your new server, a stranger could take the address of that server. So the extension sends the key only after the server has [proved](./docs/api.md#prove-a-key) that it has the check code.
 - The codes of the links are [random](./docs/architecture.md#why-it-works-this-way), so nobody finds your links by counting through them.
 - One key can make only [10 links in a minute](./docs/api.md#rate-limit).
 - Only the main key can make and end keys. Every other key can only make links, so give one of those to a script or to another person.
@@ -22,7 +24,9 @@ One person makes the links, and anyone can open them. The main risk is that some
 - Anyone who has a short link can open it. There are no passwords for links.
 - The app doesn't check where a link leads, and a link can also lead into a private network. The server never opens the address itself.
 - Addresses are saved as plain text. Don't shorten one that contains a password or a token.
-- Somebody who steals the main key can also make keys and end yours. [A new key at your host](./docs/hosting.md#if-you-lost-the-main-key) ends theirs.
+- Somebody who steals the main key can also make keys and end yours. [A new key at your host](./docs/hosting.md#if-you-lost-the-main-key) ends every main key before it. Their other keys stay, so revoke each one that you don't know.
+- Somebody who gets into your account at the host can put a key of their own into `API_KEY`, and that ends yours.
+- Somebody who has your check code can pretend to be your new server while the setup waits for it. So don't show the setup to others before it says "Ready."
 - The app keeps no list of visitors, but the log of your host may have one.
 - A stranger can [use up a free plan](./docs/hosting.md#stay-within-the-free-plan) with very many requests.
 

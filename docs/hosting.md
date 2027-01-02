@@ -1,8 +1,8 @@
 # Run your own copy
 
-Only I can make links on [go.a04.dev](https://go.a04.dev). To make links on your own domain, put a copy of this code on a host that you choose.
+Only I can make links on [go.a04.dev](https://go.a04.dev). To make links yourself, put a copy of this code on a host that you choose.
 
-So far only Vercel is proven, because my own site runs there. I tested Netlify and the commands for your own server on my PC, without a Netlify account and without Docker, and nobody has used the two deploy buttons yet. If a step is wrong, please [open an issue](https://github.com/AndrewN04/url-shortener/issues).
+So far only Vercel is proven, because my own site runs there. I tested Netlify and the commands for your own server on my PC, without a Netlify account and without Docker. Nobody has used the two deploy buttons or the setup of the extension yet. If a step is wrong, please [open an issue](https://github.com/AndrewN04/url-shortener/issues).
 
 ## Where can I run it?
 
@@ -22,18 +22,50 @@ The free database at Neon can be awake for 400 hours a month at its smallest siz
 
 ## Vercel
 
-You need a GitHub account.
+You need a free GitHub account. Vercel can also ask for your phone number and for an authenticator app, which shows login codes on your phone. By January 20, 2027, [every account at Vercel needs one](https://vercel.com/changelog/two-factor-authentication-required-for-all-vercel-accounts-by-january-20-2027). The setup takes a few minutes, or longer if you still have to make the accounts.
 
-1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. It's your main key: whoever has it can make links on your copy and manage all its keys.
-2. Click **Deploy to Vercel** on the same page and sign in with GitHub.
-3. Answer Vercel's questions. For the database, take Neon's free plan and the region Washington, D.C., because Vercel runs your copy there. Paste the key as `API_KEY`.
-4. Wait until the deploy is done. Vercel puts a copy of the code into your GitHub account, creates the tables in the database and starts the site.
-5. In the new project, open **Settings → Domains**, click **Add Existing** and enter your domain, for example `go.example.com`. Vercel shows a DNS record. Add it where you bought the domain.
-6. [Make your first link](#make-your-first-link).
-
-Without a domain, use the address ending in `.vercel.app` that Vercel gives you.
+You can begin in two ways. Both go on with [the same steps at Vercel](#at-vercel) and give you the same copy.
 
 Vercel may use your project to train AI models until you choose **Opt-Out** under **Team Settings → Data Preferences**.
+
+### From go.a04.dev
+
+1. Open [go.a04.dev/#own](https://go.a04.dev/#own), click **Make a key** and save the key in your password manager. It's your main key: whoever has it can make links on your copy and manage all its keys.
+2. Click **Deploy to Vercel** on the same page, and go on with [the steps at Vercel](#at-vercel).
+
+### From the extension
+
+Here you have no key to copy: the extension makes your main key and keeps it. If you ever lose it, you can [get a new one](#if-you-lost-the-main-key). You need version 2.1 or newer of the [extension](../extension/README.md#install).
+
+1. After the install, the setup opens by itself. If it doesn't, click the icon of the extension and then **Start the setup**.
+2. Click **Create my server**, and go on with [the steps at Vercel](#at-vercel).
+
+### At Vercel
+
+1. Click **Continue with GitHub**, then **Authorize**. If Vercel asks for a plan, choose **I'm working on personal projects**. That one is free.
+2. Under **Git Scope**, choose your own name, not a company. If it isn't in the list, choose **Add GitHub Scope** there and click **Install** in the new window. Leave the repository name as it is, and click **Create**.
+3. Click **Add** for the database, then **Accept and Create**. Choose the region Washington, D.C., because Vercel runs your copy there. Under **Installation Plan**, choose **Free**. Change nothing else, and click **Continue**, **Create** and **Done**.
+4. If you began at go.a04.dev, paste your key as `API_KEY`. If you began in the extension, leave the check code that is there. Then click **Deploy**.
+5. When Vercel says **Congratulations!**, your copy runs. Its code is in your GitHub account, and its tables are in the database. If you began in the extension, go back to its setup, and it connects by itself. Otherwise, [make your first link](#make-your-first-link).
+
+If you have a domain, click **Continue to Project** and open **Settings → Domains**. Click **Add Existing** and enter the domain, for example `go.example.com`. Vercel shows a DNS record. Add it where you bought the domain, and wait until the domain opens your copy. If the extension is connected already, enter the domain then as **Server** in its settings, and click **Keep my key**. In version 2.0, [this works differently](../extension/README.md#connect-it-to-your-server).
+
+Without a domain, use the address ending in `.vercel.app` that stands beside **Domains** in the project.
+
+### If you get stuck at Vercel
+
+To start again, click **Open Vercel again** in the setup of the extension. Or click **Deploy to Vercel** on go.a04.dev and enter another repository name, because your GitHub account takes each name only once.
+
+| What you see | What to do |
+| --- | --- |
+| Vercel asks for an authenticator app | Install Google Authenticator or Microsoft Authenticator on your phone and scan the code that Vercel shows. [Save the recovery codes](https://vercel.com/docs/two-factor-authentication#recovery-codes) too. |
+| Vercel doesn't accept your phone number, or no code comes | Only Vercel can help with that: [vercel.com/accountrecovery](https://vercel.com/accountrecovery). Or choose [another host](#where-can-i-run-it). |
+| You chose the paid plan, Pro | It begins with [a free trial](https://vercel.com/docs/plans/pro-plan/trials). As long as you don't add a card, it costs nothing and turns into the free plan after 14 days. |
+| A page **New Project** with nothing filled in | Start again |
+| No window opens after **Add GitHub Scope** | Allow pop-ups for vercel.com and click it again |
+| "An unexpected error occurred" after **Create** | Wait a few minutes, then start again |
+| You closed the window of the database with the X | Click **Add** again, and finish with **Done** |
+| The address of your copy asks for a login at Vercel | In the project, open **Settings → Deployment Protection** and choose **Standard Protection** |
 
 ## Netlify
 
@@ -126,7 +158,7 @@ After that, the keys from the time of the backup work again, even if you have re
 
 ### Use a web server that you already have
 
-If nginx or another web server already uses ports 80 and 443, leave out the lines `DOMAIN` and `COMPOSE_PROFILES` in step 4. The app then answers on `http://localhost:3000`, and only on the server itself. Your web server has to tell the app your domain and whether the visitor used https. For nginx, with your own domain in the third line:
+If nginx or another web server already uses ports 80 and 443, leave out the lines `DOMAIN` and `COMPOSE_PROFILES` in step 4. The app then answers on `http://localhost:3000`, and only on the server itself. Your web server has to tell the app your domain and whether the visitor used https. For nginx, with your own domain in the third line, and not `$host`:
 
 ```nginx
 location / {
@@ -160,7 +192,7 @@ Railway and DigitalOcean App Platform find the `Dockerfile` by themselves. In Co
 
 1. Open your address with `/health` at the end, for example `https://go.example.com/health`. `{"status":"healthy"}` means that the site runs and reaches its database. If you see something else, look at [When something's wrong](#when-somethings-wrong).
 2. [Install the extension](../extension/README.md#install).
-3. Open its settings. Enter the address of your copy as **Server**, for example `https://go.example.com`, and your key as **API key**. Click **Save**.
+3. Open its settings. If you see **I have a server already**, click it. Enter the address of your copy as **Server**, for example `https://go.example.com`, and your key as **API key**. Click **Save**.
 4. Right-click any page, choose **Shorten this page** and click **Shorten link**. The short link appears, and it's already copied.
 
 A link can also lead into your home or company network, for example to `http://192.168.1.10:8123`. It opens only for people in that network.
@@ -193,22 +225,26 @@ Open the settings of the extension and click **Replace** next to the main key. Y
 
 The app can't show you a key again, because it keeps only a hash of it. If the extension still has the key, click **Show** in its settings to see it.
 
-`API_KEY` at your host still has the old key after that. You can leave it there: it does nothing any more, and the next deploy doesn't bring it back.
+`API_KEY` at your host still has the old key or its check code after that. You can leave it there: it does nothing any more, and the next deploy doesn't bring the old key back.
 
 #### If you lost the main key
 
 Do this also when somebody else has replaced it. You give your host a new main key, and that ends every main key before it.
 
-1. Make a new key at [go.a04.dev/#own](https://go.a04.dev/#own).
-2. Put it into `API_KEY` in the settings of your host, in place of the old one:
-   - On Vercel, open [Environment Variables](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables) in the settings of your project. Click the three dots beside `API_KEY`, then **Edit**. Paste the key and click **Save**.
+1. Open the settings of the extension. If an old key is saved there, click **Clear key**. If you see **I have a server already**, click it and enter the address of your copy as **Server**. Then click **I have no key** and **Copy check code**.
+
+   The extension has made a new key. The check code tells your host which key that is, and nobody can find the key from it. Use only a check code that your own extension shows, because whoever made it has the key. For this, the extension has to be version 2.1 or newer. If it is older, make a new key at [go.a04.dev/#own](https://go.a04.dev/#own) instead.
+
+   If you made or last updated your copy before January 2, 2027, update it first, [on Vercel or Netlify](#update-on-vercel-or-netlify) or [on your own server](#update-your-server). An older copy doesn't know check codes. On your own server, it doesn't start with one, and your links stop until you update it.
+2. Put the check code, or the key from go.a04.dev, into `API_KEY` in the settings of your host, in place of the old value. If there is no `API_KEY` yet, add a new variable with this name:
+   - On Vercel, open [Environment Variables](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables) in the settings of your project. Click the three dots beside `API_KEY`, then **Edit**. Paste the new value and click **Save**.
    - On Netlify, open **Project configuration → Environment variables**.
    - On your own server, edit the file `.env`.
 3. Deploy again:
-   - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**.
+   - On Vercel, open [Deployments](https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments). Click the three dots beside the newest production deployment, then **Redeploy**, and **Redeploy** again in the window that opens.
    - On Netlify, open **Deploys** and click **Trigger deploy**.
    - On your own server, run `docker compose up --detach`.
-4. Save the new key in the settings of the extension. If somebody else had the old one, look through the list of keys there and revoke each one that you don't know.
+4. With the check code, the extension connects by itself. If you made the key at go.a04.dev, save it in the settings of the extension. If somebody else had the old key, look through the list of keys there and revoke each one that you don't know.
 
 Your links and all your other keys stay. Use a new key each time, because one that was replaced never works again. If you only delete `API_KEY`, the main key keeps working.
 
@@ -218,7 +254,7 @@ You can use one key on all your devices. If each device or person has a key of i
 
 1. In the settings of the extension, enter a name, for example `my laptop`, and click **Make a key**.
 2. Click **Copy server and key**. You can't see the key again later.
-3. On the other computer, open the settings of the extension, paste into any field and click **Save**. One paste fills both fields.
+3. On the other computer, [install the extension](../extension/README.md#install) and open its settings. Paste there and click **Save**. One paste fills both fields.
 
 For a script, click **Copy key** in step 2. To end a key, click **Revoke** next to its name. Its links stay.
 
@@ -265,19 +301,24 @@ Nothing updates your copy by itself. Every security fix gets a release, and GitH
 
 ### Update on Vercel or Netlify
 
-The button made a copy that GitHub doesn't connect with this repository, so you need [Git](https://git-scm.com) and a terminal. These commands replace every file of your copy with the newest version, also the files that you changed. Put the address of your copy into the first line and its name into the second.
+GitHub doesn't connect your copy with this repository, so you need [Git](https://git-scm.com) and a terminal. These commands replace every file of your copy with the newest version, also the files that you changed. Put the address of your copy into the first line and its name into the second. In the third and the fourth, enter your name and an email address of your GitHub account. If you keep that address private, take the one from [your email settings](https://github.com/settings/emails) that ends in `@users.noreply.github.com`.
 
 ```bash
 git clone https://github.com/your-name/short-links.git
 cd short-links
+git config user.name "Your Name"
+git config user.email "you@example.com"
 git fetch https://github.com/AndrewN04/url-shortener.git main
 git reset --hard FETCH_HEAD
+git commit --allow-empty --message "Update"
 git push --force
 ```
 
+The last commit has to carry your name. If the newest one is from somebody else, the free plan of Vercel doesn't deploy a private copy, and Netlify can refuse it too.
+
 Your host then starts the new version and updates the database. Your links stay, but the app deletes the address of each one 30 days after its end.
 
-To keep your own changes, or to update without a terminal, don't start with the button. [Fork this repository](https://github.com/AndrewN04/url-shortener/fork), make a database at Neon and import the fork at [Vercel](https://vercel.com/new) or [Netlify](https://app.netlify.com/start) with `DATABASE_URL` and `API_KEY`. To update, open your fork on GitHub and click **Sync fork → Update branch**.
+To keep your own changes, or to update without a terminal, don't start with the extension or the button. [Fork this repository](https://github.com/AndrewN04/url-shortener/fork), make a database at Neon and import the fork at [Vercel](https://vercel.com/new) or [Netlify](https://app.netlify.com/start) with `DATABASE_URL` and `API_KEY`. To update, open your fork on GitHub and click **Sync fork → Update branch**.
 
 Both hosts also make a preview of each branch that you push. A preview normally uses the same database as your site, so the links that you make there are real. It leaves the tables and the key alone.
 
@@ -287,7 +328,7 @@ In the Neon console, open **Backup & restore** and click **Create snapshot**. Th
 
 ### Move to another host
 
-Everything is in the database. Give the new host the same `DATABASE_URL` and `API_KEY`, then point the DNS record of your domain at it.
+Everything is in the database. Give the new host the same `DATABASE_URL`, and your main key as `API_KEY`. To see that key, click **Show** in the settings of the extension. Then point the DNS record of your domain at the new host.
 
 ### Remove everything
 
@@ -295,7 +336,7 @@ Delete the DNS record of your domain first. If it stays, somebody else could put
 
 - On Vercel, delete the database under **Storage → your database → Settings**, then the project under **Settings → General**.
 - On Netlify, delete the project under **Project configuration → Danger zone**. Delete the database in the Neon console, under **Settings → General**.
-- On GitHub, delete the copy that the button made, at the bottom of its **Settings** page.
+- On GitHub, delete your copy of the code, at the bottom of its **Settings** page.
 - On your own server, run `docker compose down --volumes --rmi all`. This deletes the app and every link. Then delete the folder `url-shortener`.
 
 ## When something's wrong
@@ -303,7 +344,9 @@ Delete the DNS record of your domain first. If it stays, somebody else could put
 | What you see | What to do |
 | --- | --- |
 | `{"status":"unhealthy"}`, or "Not right now." on every link | The site doesn't reach its database. The log of the host says why, and [this table](./databases.md#when-it-doesnt-connect) says what to do. Correct `DATABASE_URL` in the settings and deploy again. |
-| The deploy stops | The log of the host says why. If it names `API_KEY`, correct the key in the settings. If it's about the database, look at [this table](./databases.md#when-it-doesnt-connect). Then deploy again. |
+| The setup of the extension keeps waiting | For a new server, open **Nothing happens here?** on the same page, or look at [this table](#if-you-get-stuck-at-vercel). For a server that you had before, check that `API_KEY` is the check code, and deploy again. If you use [a web server of your own](#use-a-web-server-that-you-already-have), it has to send `Host`. |
+| `doesn't know check codes` in the setup of the extension | Your copy is from before January 2, 2027. Update it first, [on Vercel or Netlify](#update-on-vercel-or-netlify) or [on your own server](#update-your-server). |
+| The deploy stops | The log of the host says why. If it names `API_KEY`, correct the key or the check code in the settings. A copy from before January 2, 2027 takes no check code: update it first, [on Vercel or Netlify](#update-on-vercel-or-netlify) or [on your own server](#update-your-server), or enter a new key from [go.a04.dev/#own](https://go.a04.dev/#own). If it's about the database, look at [this table](./databases.md#when-it-doesnt-connect). Then deploy again. |
 | `Write it into the file .env` | Do step 4 for [your own server](#your-own-server) again |
 | `Invalid API key` | Your copy doesn't know this key. Check the server address and the key in the settings of the extension. If you changed `API_KEY` at the host, deploy again. |
 | `API key has been revoked` | This key was replaced or revoked. Save the new one in the extension. If you don't have it, [give your host a new one](#if-you-lost-the-main-key). |

@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import site from "@/server";
+import { checkCode, newSecret, proofOf } from "../extension/chrome/core.js";
 
 vi.unmock("postgres");
 
@@ -192,5 +193,15 @@ describe("on a real Postgres", { timeout: 60_000 }, () => {
         expect(await run("setup", [], { API_KEY: KEY })).toContain("stays revoked");
         expect((await manage("GET", KEY)).status).toBe(401);
         expect((await manage("GET", next!.key)).status).toBe(200);
+    });
+
+    it("should make the main key of one that was made by hand, when the host gets its check code", async () => {
+        const [key] = /sk_[0-9a-f]{64}/.exec(await run("create-api-key", ["my laptop"]))!;
+        expect(await run("setup", [], { API_KEY: await checkCode(key) })).toContain("The key in API_KEY works");
+        expect((await manage("GET", key)).body!.keys).toMatchObject([{ name: "API_KEY", main: true, current: true }]);
+
+        const nonce = newSecret();
+        const question = new Request(`https://go.example.com/api/v1/keys/proof?nonce=${nonce}`, { headers: { host: "go.example.com" } });
+        expect(await (await site.fetch(question)).json()).toEqual({ proofs: expect.arrayContaining([await proofOf(key, nonce, "go.example.com")]) });
     });
 });

@@ -23,9 +23,8 @@
       <section id="new-view" aria-label="New link">
         <div id="no-key" class="note" hidden>
           <h2 class="line">Not for <span>long.</span></h2>
-          <p>Make a short link from any page. You choose when it stops working.</p>
-          <p><b>First, enter your server and your key.</b></p>
-          <button type="button" class="button filled open-settings">Open settings</button>
+          <p id="first" role="status">Your links need a server. The setup takes a few minutes.</p>
+          <button type="button" id="to-setup" class="button filled open-settings">Start the setup</button>
         </div>
 
         <form id="form" novalidate hidden>
@@ -73,7 +72,7 @@
               <button type="button" id="copy" class="button filled">Copy</button>
               <button type="button" id="again" class="button">Shorten another</button>
             </div>
-            <p id="copy-problem" class="problem" hidden>Your browser blocked the copy. Click Copy, or select the link and copy it.</p>
+            <p id="copy-problem" class="problem" hidden>Your browser blocked the copy. Click Copy, or select the link.</p>
             <div id="code" class="code"></div>
           </div>
         </form>

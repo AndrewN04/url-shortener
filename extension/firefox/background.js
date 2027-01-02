@@ -1,4 +1,4 @@
-// Adds two items to the right-click menu. Each one opens the popup with the address that was clicked.
+// Opens the setup after the install, and adds two items to the right-click menu. Each one opens the popup with the address that was clicked.
 const api = globalThis.browser ?? chrome;
 const action = api.action ?? api.browserAction;
 const WEB = ["https://*/*", "http://*/*"];
@@ -7,10 +7,13 @@ const WEB = ["https://*/*", "http://*/*"];
 // so a popup that is opened from the toolbar later starts with the current tab.
 let clicked = null;
 
-api.runtime.onInstalled.addListener(async () => {
+api.runtime.onInstalled.addListener(async ({ reason }) => {
   await api.contextMenus.removeAll(); // the items outlive an update of the browser
   api.contextMenus.create({ id: "page", title: "Shorten this page", contexts: ["page"], documentUrlPatterns: WEB });
   api.contextMenus.create({ id: "link", title: "Shorten this link", contexts: ["link"], targetUrlPatterns: WEB });
+
+  const { account, apiKey } = await api.storage.sync.get(["account", "apiKey"]); // sync can have brought them already
+  if (reason === "install" && !account?.apiKey && !apiKey) await api.runtime.openOptionsPage();
 });
 
 api.contextMenus.onClicked.addListener(async ({ menuItemId, linkUrl, pageUrl }) => {

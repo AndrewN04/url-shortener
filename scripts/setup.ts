@@ -1,5 +1,5 @@
 /**
- * Prepares the database of a copy that has its API key in the settings of the host, so nobody needs a terminal.
+ * Prepares the database of a copy that has API_KEY in the settings of its host, so nobody needs a terminal.
  * Vercel runs it before each deploy (vercel.json), every other host before it starts the site (npm start).
  */
 
@@ -17,8 +17,11 @@ async function setup() {
         console.log("A preview can share its database with the live site: the database stays as it is.");
         return;
     }
-    if (!/^sk_[0-9a-f]{64}$/.test(key)) {
-        throw new Error("API_KEY has to be sk_ and then 64 characters from 0-9 and a-f. https://go.a04.dev/#own makes one.");
+    if (!/^(sk_|sha256:)[0-9a-f]{64}$/.test(key)) {
+        throw new Error(
+            "API_KEY has to be sk_ (a key) or sha256: (a check code), and then 64 characters from 0-9 and a-f. " +
+            "Copy the check code from the extension, or make a key at https://go.a04.dev/#own."
+        );
     }
 
     await prepare(key);

@@ -4,7 +4,7 @@
  * The key itself works in place of its ID: a key that has leaked shows no ID.
  */
 
-import { hashApiKey } from "../lib/crypto.ts";
+import { hashesOf } from "../lib/crypto.ts";
 import { getDb } from "../lib/db.ts";
 import { fail } from "./fail.ts";
 
@@ -19,19 +19,21 @@ async function revokeApiKey() {
     }
 
     // No message repeats what was given, because that can be the key itself
-    const keyHash = hashApiKey(given);
+    const [hash, plainHash] = hashesOf(given);
 
     const sql = getDb();
     const result = await sql`
         UPDATE api_keys
         SET revoked_at = NOW()
-        WHERE (CAST(key_id AS TEXT) = ${given} OR key_hash = ${keyHash})
+        WHERE (CAST(key_id AS TEXT) = ${given} OR key_hash IN (${hash}, ${plainHash}))
           AND revoked_at IS NULL
         RETURNING key_id, note, revoked_at
     `;
 
     if (result.length === 0) {
-        const existing = await sql`SELECT 1 FROM api_keys WHERE CAST(key_id AS TEXT) = ${given} OR key_hash = ${keyHash}`;
+        const existing = await sql`
+            SELECT 1 FROM api_keys WHERE CAST(key_id AS TEXT) = ${given} OR key_hash IN (${hash}, ${plainHash})
+        `;
         throw new Error(existing.length > 0 ? "Key was already revoked." : "Key not found.");
     }
 

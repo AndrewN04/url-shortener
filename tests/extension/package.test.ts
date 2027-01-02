@@ -62,10 +62,19 @@ describe("the two folders", () => {
     expect(manifestOf(folder).incognito).toBe("not_allowed");
   });
 
-  it("asks for consent beside the button that saves the key", () => {
+  it("asks for consent beside each button that sends a key for the first time", () => {
     const html = readFileSync("extension/chrome/options.html", "utf8");
-    expect(html).toMatch(/<p id="consent"[^>]*>.*the address.*your key.*when you open this page.*your IP address.*Save only if you agree/);
-    expect(html).toContain('<button type="submit" class="button filled" aria-describedby="consent">Save</button>');
+    // The store wants to read there what is sent and what for, before the button, and as large as the other texts
+    for (const [text, button] of [
+      ["start-consent", 'aria-describedby="start-consent">Create my server</button>'],
+      ["consent", '<button type="submit" id="save" class="button filled" aria-describedby="consent">Save</button>'],
+      ["consent", 'aria-describedby="no-key-text consent">I have no key</button>'],
+    ]) {
+      const at = html.search(new RegExp(`<p id="${text}" class="consent">To make links, .*the addresses that you shorten, your key and your IP address.*only if you agree\\.</p>`));
+      expect(at, text).toBeGreaterThan(0);
+      expect(html.indexOf(button!), button).toBeGreaterThan(at);
+    }
+    expect(html).toMatch(/Vercel runs the server, and Neon keeps the links/);
   });
 
   it("holds the QR library exactly as published, with its license", () => {

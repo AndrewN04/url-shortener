@@ -3,43 +3,139 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
-    <title>Settings: link shortener</title>
+    <title>Link shortener</title>
     <link rel="icon" href="icons/icon32.png">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="settings">
     <main>
       <ol id="inches" class="inches" aria-hidden="true"></ol>
-      <h1>Settings</h1>
+      <h1 id="title"></h1>
 
+      <!-- One part at a time: start, waiting, ready, or the settings. -->
       <div class="case">
-        <form id="form" novalidate>
+        <section id="start" class="part" aria-labelledby="start-title" hidden>
+          <h2 id="start-title" tabindex="-1">First, create your server.</h2>
+          <p>It makes your short links and is free for personal use. Vercel opens in a new tab, and the steps stay here.</p>
+          <p id="start-consent" class="consent">To make links, your server gets the addresses that you shorten, your key and your IP address. Vercel runs the server, and Neon keeps the links. Click only if you agree.</p>
+          <div class="actions">
+            <button type="button" id="create" class="button filled" aria-describedby="start-consent">Create my server</button>
+            <button type="button" id="have-server" class="button">I have a server already</button>
+          </div>
+          <p id="start-state" role="status"></p>
+          <p class="small">You need a free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account</a>. Vercel can also ask for your phone number.</p>
+        </section>
+
+        <section id="waiting" class="part" hidden>
+          <div id="new-server">
+            <h2 id="new-title" tabindex="-1">Finish it at Vercel.</h2>
+            <ol class="steps">
+              <li>Click <b>Continue with GitHub</b>, then <b>Authorize</b>.
+                <p class="small">Vercel asks for a plan? Choose <b>I'm working on personal projects</b>. It's free.</p></li>
+              <li>Choose your name under <b>Git Scope</b>, then click <b>Create</b>.
+                <p class="small">No name there? Choose <b>Add GitHub Scope</b>, then <b>Install</b>.</p></li>
+              <li>Click <b>Add</b>, then <b>Accept and Create</b>.
+                <p class="small">Choose the <b>Free</b> plan, then click <b>Continue</b>, <b>Create</b> and <b>Done</b>.</p></li>
+              <li>Click <b>Deploy</b>.
+                <p class="small">Leave API_KEY as it is.</p></li>
+              <li>Come back here.
+                <p class="small">The extension connects by itself.</p></li>
+            </ol>
+          </div>
+
+          <div id="old-server">
+            <h2 id="old-title" tabindex="-1">Give your server this check code.</h2>
+            <p id="old-text">With this code, your server knows your new key. Your old main key then stops working. Your links and all other keys stay.</p>
+            <ol class="steps">
+              <li>Save the check code as API_KEY at your host.
+                <p class="small">At Vercel, open <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables" target="_blank" rel="noopener">Environment Variables</a>. Click the three dots beside API_KEY, then <b>Edit</b>. No API_KEY there? Add it.</p></li>
+              <li>Deploy again.
+                <p class="small">At Vercel, open <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments" target="_blank" rel="noopener">Deployments</a>. Click the three dots beside the newest one for Production, then <b>Redeploy</b>.</p></li>
+            </ol>
+            <p class="small">Another host, or a server from before January 2, 2027? Look in <a href="https://github.com/AndrewN04/url-shortener/blob/main/docs/hosting.md#if-you-lost-the-main-key" target="_blank" rel="noopener">the guide</a>.</p>
+          </div>
+
+          <div class="well">
+            <p id="waiting-text" role="status"></p>
+            <p id="waiting-server" class="address"></p>
+          </div>
+          <div id="waiting-actions" class="actions">
+            <button type="button" id="open-vercel" class="button">Open Vercel again</button>
+            <button type="button" id="back" class="button">Back</button>
+          </div>
+          <p id="waiting-state" role="status"></p>
+
+          <details id="help">
+            <summary>Nothing happens here?</summary>
+            <h3>Vercel still shows Deploy</h3>
+            <p>Click <b>Deploy</b>. If it fails twice, click <b>Open Vercel again</b>.</p>
+            <h3>You closed Vercel</h3>
+            <p>Click <b>Open Vercel again</b>.</p>
+            <form id="other" novalidate>
+              <h3><label for="other-server">Vercel shows another address</label></h3>
+              <p id="other-text">There, click <b>Continue to Project</b>. Copy the address beside <b>Domains</b>.</p>
+              <div class="key">
+                <input id="other-server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="other-text other-server-problem">
+                <button type="submit" id="use-address" class="button">Use this address</button>
+              </div>
+              <p id="other-server-problem" class="problem" hidden></p>
+            </form>
+            <h3>You changed API_KEY</h3>
+            <p id="changed-text">Save this check code as API_KEY in the <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables" target="_blank" rel="noopener">Environment Variables</a>. Then deploy again under <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments" target="_blank" rel="noopener">Deployments</a>.</p>
+            <div id="check">
+              <p id="code" class="well address"></p>
+              <button type="button" id="copy-code" class="button">Copy check code</button>
+              <p id="code-copied" role="status"></p>
+            </div>
+            <h3>Something else</h3>
+            <p>Look in <a href="https://github.com/AndrewN04/url-shortener/blob/main/docs/hosting.md#if-you-get-stuck-at-vercel" target="_blank" rel="noopener">the guide</a>.</p>
+          </details>
+        </section>
+
+        <section id="ready" class="part" aria-labelledby="ready-title" hidden>
+          <h2 id="ready-title" tabindex="-1">Your server is connected.</h2>
+          <p>On any website, right-click and choose “Shorten this page”.</p>
+          <div id="ready-tape"></div>
+          <p id="more-text" class="small">Do you have a domain, or another computer?</p>
+          <button type="button" id="to-settings" class="button" aria-describedby="more-text">Open settings</button>
+        </section>
+
+        <form id="form" novalidate hidden>
           <label for="server">Server</label>
-          <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="server-problem">
+          <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://go.example.com" aria-describedby="server-problem">
           <p id="server-problem" class="problem" hidden></p>
 
-          <label for="apiKey">API key for <span id="host">go.a04.dev</span></label>
+          <label for="apiKey">API key for <span id="host">your server</span></label>
           <div class="key">
             <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk_…" aria-describedby="apiKey-problem length">
             <button type="button" id="show" class="button" aria-label="Show the API key">Show</button>
           </div>
           <p id="length" class="length"></p>
           <p id="apiKey-problem" class="problem" hidden></p>
-          <p id="consent" class="consent">When you shorten a link, this server gets the address, how long it should last and your key. It also gets your key when you save it here and when you open this page. Like every website, it sees your IP address. With sync on, the maker of your browser copies the server and the key to your other devices. Nobody else gets anything. Save only if you agree.</p>
+          <div id="new-address" hidden>
+            <p id="keep-text">Is this a new address of the same server?</p>
+            <button type="button" id="keep-key" class="button" aria-describedby="keep-text">Keep my key</button>
+          </div>
+          <p id="consent" class="consent">To make links, this server gets the addresses that you shorten, your key and your IP address. Go on only if you agree.</p>
 
-          <div class="actions">
-            <button type="submit" class="button filled" aria-describedby="consent">Save</button>
+          <div id="form-actions" class="actions">
+            <button type="submit" id="save" class="button filled" aria-describedby="consent">Save</button>
             <button type="button" id="clear" class="button" hidden>Clear key</button>
             <button type="button" id="undo" class="button" hidden>Undo</button>
           </div>
           <p id="state" class="state" role="status"></p>
+
+          <div id="lost-key" hidden>
+            <p id="no-key-text">Your own server, but no key? The extension makes a new one.</p>
+            <button type="button" id="no-key" class="button" aria-describedby="no-key-text consent">I have no key</button>
+          </div>
         </form>
 
         <section id="keys" aria-labelledby="keys-title" hidden>
           <h2 id="keys-title" tabindex="-1">Keys for <span id="keys-host">go.a04.dev</span></h2>
 
           <div id="manage" hidden>
-            <p class="hint">Make one for each device or person. These keys can make links, but only the main key can manage keys.</p>
+            <p class="hint">Make one for each device or person. Only the main key can manage keys.</p>
             <form id="new-key" novalidate>
               <label for="name">Name for a new key</label>
               <div class="key">
@@ -66,21 +162,41 @@
       </div>
 
       <dl class="info">
-        <div>
+        <div data-for="setup" hidden>
+          <dt>What does it cost?</dt>
+          <dd>Nothing for personal use. A domain of your own costs extra.</dd>
+        </div>
+        <div data-for="setup" hidden>
+          <dt>Why not go.a04.dev?</dt>
+          <dd>Only its owner can make links there.</dd>
+        </div>
+        <div data-for="setup" hidden>
+          <dt>Can I use another host?</dt>
+          <dd>Yes. Follow <a href="https://github.com/AndrewN04/url-shortener/blob/main/docs/hosting.md" target="_blank" rel="noopener">the guide</a>, then click “I have a server already”.</dd>
+        </div>
+        <div data-for="no-key" hidden>
           <dt>Where do I get a key?</dt>
-          <dd>From your own server. Only its owner can make links on go.a04.dev, but you can <a href="https://go.a04.dev/#own" target="_blank" rel="noopener">set up your own copy</a>. Then enter its address and key here.</dd>
+          <dd>From the person who runs the server. For your own server, click “I have no key”.</dd>
         </div>
-        <div>
+        <div data-for="no-key" hidden>
+          <dt>Is your key on another computer?</dt>
+          <dd>Open this page there. Make a key and click “Copy server and key”. Then paste it here.</dd>
+        </div>
+        <div data-for="key" hidden>
           <dt>How do I add another computer?</dt>
-          <dd>With the same browser account and sync on, you don't have to do anything. For every other computer, make a new key here and click “Copy server and key”. Then paste it into the settings there.</dd>
+          <dd>Make a key and click “Copy server and key”. Then open this page on the other computer and paste it there.</dd>
         </div>
-        <div>
+        <div id="domain" data-for="key" hidden>
+          <dt>Can I use my own domain?</dt>
+          <dd>Yes. Add it at Vercel under Domains. When it opens your server, enter it as Server. Then click “Keep my key”.</dd>
+        </div>
+        <div data-for="key" hidden>
           <dt>How do I change my key?</dt>
-          <dd>Click Replace next to the main key. The old key stops working, and your links stay. If you lost the main key, <a href="https://github.com/AndrewN04/url-shortener/blob/main/docs/hosting.md#change-the-key" target="_blank" rel="noopener">get a new one</a>.</dd>
+          <dd>Click Replace beside the main key. Your links stay. If you lost it, click “Clear key”, then “I have no key”.</dd>
         </div>
         <div>
           <dt>What does the extension save?</dt>
-          <dd>Your server, your key and your last 50 links. Sync can copy the server and the key to your other devices. The links stay on this one.</dd>
+          <dd>Your server, your key and your last 50 links. More in the <a href="https://go.a04.dev/privacy" target="_blank" rel="noopener">privacy policy</a>.</dd>
         </div>
       </dl>
     </main>

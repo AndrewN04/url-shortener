@@ -19,7 +19,7 @@ export function contactPage(): Response {
     headers: { ...keep(), ...FORM_POLICY },
     main: `
 <h1 class="write"><span class="wide">Write</span> <span class="snap">to me.</span></h1>
-<div class="intro"><p>Did a link from here take you somewhere bad? Send me its address, and I can turn it off. You can also ask what I have about you, ask me to delete it, or write about something else.</p></div>
+<div class="intro"><p>Did a link take you somewhere bad? Send me its address. You can also ask about your data, or anything else.</p></div>
 
 <form class="kept letter" action="${FORM_HOST}/submit" method="post">
 <div>
@@ -39,7 +39,7 @@ export function contactPage(): Response {
 <div>
 <strong class="time">Where it goes</strong>
 <div>
-<p>A service named Web3Forms checks your message for spam and brings it to my mailbox. It keeps a copy for about 3&nbsp;months. In my mailbox it stays until I delete it. I use it only to answer you and to fix what you tell me about. The <a href="/privacy">privacy policy</a> says more.</p>
+<p>A service named Web3Forms brings it to my mailbox, and keeps a copy for about 3&nbsp;months. The <a href="/privacy">privacy policy</a> says more.</p>
 <p class="actions"><button class="button filled">Send</button> <output class="count"></output></p>
 </div>
 </div>

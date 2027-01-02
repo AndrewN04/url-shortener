@@ -1,10 +1,11 @@
 /**
  * Brings the tables of the database up to date, and saves the API key that the settings of a host hold.
+ * They can have its check code instead, sha256: and the SHA-256 of the key, so that the settings never hold the key itself.
  */
 
 import { MAIN_KEY } from "../lib/auth.ts";
 import { connect } from "../lib/db.ts";
-import { hashApiKey } from "../lib/crypto.ts";
+import { hashesOf } from "../lib/crypto.ts";
 import { migrations } from "../lib/migrations.ts";
 
 // Migration 1 makes this table too, but the list of versions is read before it runs.
@@ -44,18 +45,18 @@ export async function prepare(apiKey?: string) {
 
     // A new key here ends every main key before it. One that was the main key already changes nothing:
     // the extension can have put another one in its place since then
-    const hash = hashApiKey(apiKey);
+    const [hash, plainHash = hash] = apiKey.startsWith("sha256:") ? [apiKey.slice(7)] : hashesOf(apiKey);
     await db.begin(async (transaction) => {
         await transaction.unsafe(START);
-        const [key] = await transaction`SELECT note, revoked_at FROM api_keys WHERE key_hash = ${hash}`;
-        if (key?.revoked_at) {
+        const keys = await transaction`SELECT key_id, note, revoked_at FROM api_keys WHERE key_hash IN (${hash}, ${plainHash})`;
+        if (keys.some((key) => key.revoked_at)) {
             console.log("The key in API_KEY was replaced or revoked, and stays revoked. Every other key works as before.");
             return;
         }
-        if (key?.note !== MAIN_KEY) {
+        if (!keys.some((key) => key.note === MAIN_KEY)) {
             await transaction`UPDATE api_keys SET revoked_at = NOW() WHERE note = ${MAIN_KEY} AND revoked_at IS NULL`;
-            await (key
-                ? transaction`UPDATE api_keys SET note = ${MAIN_KEY} WHERE key_hash = ${hash}`
+            await (keys[0]
+                ? transaction`UPDATE api_keys SET note = ${MAIN_KEY} WHERE key_id = ${keys[0].key_id}`
                 : transaction`INSERT INTO api_keys (key_hash, note) VALUES (${hash}, ${MAIN_KEY})`);
         }
         console.log("✓ The key in API_KEY works");

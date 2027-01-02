@@ -8,7 +8,7 @@ It makes a short link from the page you're on, or from a link that you right-cli
 
 Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/url-shortener-goa04dev/ojghfmbjkmgabjencgeoganicpiehpgh). Edge can use it too, and asks you to allow extensions from other stores.
 
-To use your own server, you need version 2.0.0 or newer. If the store still has an older one, load the extension from this repository:
+To use your own server, you need version 2.0.0 or newer. Version 2.1 or newer can also set up the server for you. If the store still has a version that is too old, load the extension from this repository:
 
 1. [Download the code](https://github.com/AndrewN04/url-shortener/archive/refs/heads/main.zip) and unpack it, or clone the repository. Put the folder where it can stay, because the browser loads the extension from there.
 2. Open `chrome://extensions`, or `edge://extensions` in Edge.
@@ -25,22 +25,25 @@ The extension isn't on addons.mozilla.org, so you load it from this repository. 
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on** and choose the file `extension/firefox/manifest.json`.
 
-Firefox removes it again when you close the browser. Only an extension that is [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) stays.
+Firefox removes it again when you close the browser, because only an extension that is [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) stays. When you load it again, your server and your key are still there.
 
 ## Connect it to your server
 
-You need the address of [your own copy](../docs/hosting.md) and a key for it.
+Version 2.1 or newer opens its setup by itself after the install. Later, click the icon of the extension and then the settings button at the top right. The bottom of that page shows the version.
 
-1. Click the icon of the extension, then **Open settings**.
-2. Enter the address as **Server**, for example `https://go.example.com`. It has to start with `https://`. On your own machine, `http://localhost:3000` works too.
-3. Paste the key as **API key**.
-4. Click **Save**. Below the button, the page says that the key is saved and shows its last four characters.
+If you have no server yet, click **Create my server**. You need a free [GitHub account](https://github.com/signup), but no commands and no key to copy. The [guide](../docs/hosting.md#from-the-extension) shows each step.
 
-The bottom of this page shows the version of the extension.
+If you have [your own copy](../docs/hosting.md) already, you need its address and a key for it. Click **I have a server already**. Version 2.0 has no such button and shows the fields at once.
+
+1. Enter the address as **Server**, for example `https://go.example.com`. It has to start with `https://`. On your own machine, `http://localhost:3000` works too.
+2. Paste the key as **API key**.
+3. Click **Save**. Below the button, the page says that the key is saved and shows its last four characters.
+
+If your server gets a new address later, for example your own domain, enter it as **Server**, and click **Keep my key**. Version 2.0 has no such button. There, click **Show** and copy the key, click **Clear key**, and enter the new address and the key.
 
 ## Manage your keys
 
-If you save the main key, which is the one from the setup, the same page also lists all your keys.
+With the main key, which is the one from the setup, the same page also lists all your keys.
 
 - **Make a key** makes one for another device or person. It can only make links. Copy it right away, because you can't see it again. **Copy server and key** copies both, and on the other computer one paste fills both fields.
 - **Revoke** ends a key. Its links stay.
@@ -48,7 +51,7 @@ If you save the main key, which is the one from the setup, the same page also li
 
 If the list shows a second main key that you don't know, revoke it. One can be left over when your connection breaks during **Replace**, or somebody made it with a stolen key.
 
-With the same browser account and sync on, your other computers get the server and the key by themselves.
+With the same browser account and sync on, your other computers get the address of your server and the key by themselves.
 
 If you lost the main key, [get a new one](../docs/hosting.md#if-you-lost-the-main-key).
 
@@ -72,7 +75,7 @@ If the address of a page contains a user name and a password, as in `https://nam
 | --- | --- |
 | `activeTab` | Fills in the address of the current tab when you open the extension |
 | `contextMenus` | Adds the two items to the right-click menu |
-| `storage` | Saves your server, your key and your last 50 links. With sync on in your browser, the server and the key are on your other devices too. |
+| `storage` | Saves the address of your server, your key and your last 50 links. With sync on in your browser, the address and the key are on your other devices too. |
 | `clipboardWrite`, only in Firefox | Copies the link when the server takes a while to answer |
 
 The extension doesn't run in private windows. The [privacy policy](https://go.a04.dev/privacy) lists everything that it saves and sends.

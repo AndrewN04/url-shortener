@@ -3,7 +3,7 @@
  */
 
 import { config } from "./config.ts";
-import { hashApiKey } from "./crypto.ts";
+import { hashesOf } from "./crypto.ts";
 import { TEXT, TIMESTAMPTZ, type Sql } from "./db.ts";
 
 /** The note of a main key, which can manage all keys. scripts/prepare.ts gives it to the key in API_KEY. */
@@ -63,18 +63,19 @@ export async function authenticateRequest(
     // Hash the token and look it up, with one row for each recent link, and one row when there is none
     // shortcut: this and the INSERT in app/shorten.ts read the whole table of links, add an index on
     // links(created_at) above 50,000 links
-    const tokenHash = hashApiKey(token);
+    const [hash, plainHash] = hashesOf(token);
     const windowStart = new Date(Date.now() - config.rateLimitWindowMs).toISOString();
 
     const result = await sql<ApiKeyRecord[]>`
         SELECT key_id, note, api_keys.revoked_at, links.created_at AS linked_at
         FROM api_keys
         LEFT JOIN links ON created_by_key_id = key_id AND links.created_at > ${sql.typed(windowStart, TIMESTAMPTZ)}
-        WHERE key_hash = ${sql.typed(tokenHash, TEXT)}
+        WHERE key_hash IN (${sql.typed(hash, TEXT)}, ${sql.typed(plainHash, TEXT)})
         ORDER BY links.created_at DESC
     `;
 
-    const key = result[0];
+    // With API_KEY_PEPPER, a key can be there twice: under its own hash, and under the one of its check code
+    const key = result.find(({ note }) => note === MAIN_KEY) ?? result[0];
     if (!key) {
         return {
             authenticated: false,
@@ -83,7 +84,7 @@ export async function authenticateRequest(
     }
 
     // Check if revoked
-    if (key.revoked_at) {
+    if (result.some((row) => row.revoked_at)) {
         return {
             authenticated: false,
             error: "API key has been revoked",

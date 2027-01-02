@@ -17,10 +17,11 @@ import {
   shareLeft,
   timeLeft,
   UNITS,
+  waitingText,
   withoutLogin,
   workingLinks,
 } from "./core.js";
-import { $, api, ask, copyText, create, createHidden, LANGUAGE, pullTape } from "./page.js";
+import { $, api, ask, copyText, create, createHidden, finishSetup, LANGUAGE, pullTape } from "./page.js";
 
 const SLOW_MS = 4000;
 /** The address in the small window that stands in for the popup. In the popup itself it is null. */
@@ -62,6 +63,16 @@ function showSettings({ server, apiKey }) {
   $("host").title = hostOf(server);
   $("no-key").hidden = Boolean(apiKey);
   $("form").hidden = !apiKey;
+}
+
+/** Somebody can open the popup while the setup waits for its server. If the server is ready, the setup ends here. */
+async function continueSetup(apiKey) {
+  const { setup } = await api.storage.local.get("setup");
+  if (!setup || (apiKey && setup.name)) return; // a new server must not replace the one that has a key already
+  $("first").textContent = "Checking your server…";
+  $("to-setup").textContent = "Open the setup";
+  const { problem } = await finishSetup(); // the listener below shows the form when this saves a key
+  if (problem) $("first").textContent = waitingText(setup, problem, navigator.onLine).text;
 }
 
 /** Switches between the question (an address and a time) and the finished link. */
@@ -174,9 +185,9 @@ async function snap(address, shortUrl) {
   $("tape").style.setProperty("--ch", `${width}px`);
   if (!isStill) {
     const move = { transform: ["none", `translateX(${-width * address.length}px)`] };
-    await pullTape(address, text).animate(move, { duration: 260, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" }).finished;
+    await pullTape($("tape"), address, text).animate(move, { duration: 260, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" }).finished;
   }
-  const strip = pullTape(text);
+  const strip = pullTape($("tape"), text);
   strip.dataset.link = shortUrl;
   strip.parentElement.classList.add("done");
   if (!isStill) strip.animate({ transform: ["none", "translateX(-4px)", "none"] }, 120);
@@ -209,7 +220,7 @@ async function shorten() {
   const length = $("address").value.trim().length;
   const start = address.url.slice(0, 60); // more than this never fits into the popup
   setBusy(true);
-  pullTape(start).setAttribute("aria-hidden", "true");
+  pullTape($("tape"), start).setAttribute("aria-hidden", "true");
   announce("Shortening the link. Keep this open.");
   const slow = setTimeout(() => {
     $("slow").hidden = false;
@@ -456,9 +467,12 @@ setInterval(() => {
   for (const element of document.querySelectorAll(".life")) element.update();
 }, 1000);
 
-// Someone can save a key while the popup stands open in its own window.
+// The setup can end while the popup is open, and somebody can save another key.
 api.storage.onChanged.addListener(async (_changes, area) => {
-  if (area === "sync") showSettings(await loadSettings());
+  if (area !== "sync") return;
+  const isFirst = $("form").hidden;
+  showSettings(await loadSettings());
+  if (isFirst && !$("form").hidden) startTyping();
 });
 
 const [settings, clicked, [tab]] = await Promise.all([
@@ -480,5 +494,6 @@ function startTyping() {
   $("address").focus();
 }
 startTyping();
+void continueSetup(settings.apiKey);
 // Firefox loads the popup before it shows it, and can lose the focus on the way.
 addEventListener("focus", () => document.activeElement === document.body && startTyping(), { once: true });

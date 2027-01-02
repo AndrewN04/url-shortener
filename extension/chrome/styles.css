@@ -53,6 +53,7 @@
 
 html {
   background: var(--case);
+  scroll-padding-block: 12px; /* keeps the focus ring of a control inside the window */
   scrollbar-color: var(--edge-strong) var(--case);
 }
 
@@ -770,6 +771,7 @@ li .life b {
   box-shadow: 0 20px 32px -16px rgb(70 48 0 / 0.55);
   color: var(--bone);
   font-size: 15px;
+  overflow-wrap: anywhere; /* the address of a server can be one long word */
 }
 
 .case form {
@@ -819,6 +821,163 @@ li .life b {
   font-size: 15px;
 }
 
+.case [role="status"]:empty {
+  margin: 0;
+}
+
+#new-address {
+  margin-top: 16px;
+}
+
+#lost-key {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
+}
+
+#new-address .button,
+#lost-key .button {
+  margin-top: 10px;
+}
+
+/* --- Setup: the parts that stand in the case before the settings --- */
+
+.part {
+  font-size: 16px;
+}
+
+.part h2 {
+  width: fit-content; /* the ring of the focus fits the words, so it does not look like a field */
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 30px;
+  text-wrap: balance;
+}
+
+.part p {
+  margin-top: 10px;
+  text-wrap: pretty;
+}
+
+.part .consent {
+  font-size: 15px;
+}
+
+.part .small {
+  color: var(--bone-2);
+  font-size: 14px;
+}
+
+#start .actions {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 20px;
+}
+
+.steps {
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding: 11px 0 11px 38px;
+  border-top: 1px solid var(--edge);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: inline-block;
+  width: 38px;
+  margin-left: -38px;
+  font: 900 22px/1 Anybody, Archivo, sans-serif;
+  font-stretch: 50%;
+}
+
+.steps .small {
+  margin-top: 2px;
+}
+
+.part .well {
+  margin-top: 14px;
+  padding: 13px 16px;
+  border: 1px solid transparent; /* high contrast shows it */
+  border-radius: 14px;
+  background: var(--case-sunk);
+}
+
+.well p {
+  margin: 0;
+}
+
+.address {
+  font: 600 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.settings #code {
+  user-select: all;
+}
+
+#undo:not([hidden]) + #back {
+  flex-basis: 100%; /* so Undo is where "Clear key" was, and a double click loses no key */
+}
+
+#copy-code {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#waiting .actions {
+  margin: 22px 0 0;
+}
+
+#help {
+  margin-top: 22px;
+  border-top: 1px solid var(--edge);
+}
+
+summary {
+  padding: 13px 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#help h3 {
+  margin: 20px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+#help h3 label {
+  margin: 0;
+  font: inherit;
+}
+
+#help summary + h3 {
+  margin-top: 4px;
+}
+
+#help h3 + p,
+#other-text {
+  margin-top: 2px;
+}
+
+#other .key {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+#other input {
+  flex: 1 1 220px;
+}
+
+#to-settings {
+  margin-top: 10px;
+}
+
 /* --- Settings: the keys of the server --- */
 
 #keys {
@@ -829,7 +988,7 @@ li .life b {
 }
 
 #keys h2 {
-  font-size: 22px;
+  font-size: clamp(20px, 6.5vw, 22px);
   font-weight: 800;
   line-height: 28px;
 }
@@ -858,6 +1017,10 @@ li .life b {
 
 .settings .strip {
   padding-left: var(--pad);
+}
+
+.settings #ready-tape {
+  --ch: clamp(8px, 1.4vw, 11px);
 }
 
 #copied:not(:empty),
@@ -908,6 +1071,7 @@ li .life b {
 
 .info dd {
   margin: 0;
+  text-wrap: pretty;
 }
 
 .info code {
@@ -915,7 +1079,7 @@ li .life b {
   white-space: nowrap;
 }
 
-.info a {
+.settings a {
   color: inherit;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;

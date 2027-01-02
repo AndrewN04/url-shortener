@@ -13,10 +13,10 @@ export function privacyPage(): Response {
 const kept = ({ deleted, log }: { deleted: string; log: string }) => `<section>
 <h2>How long it is kept</h2>
 <dl class="kept">
-<div><dt>Not at all</dt><dd><strong>Who opens a link.</strong> The server looks up the address and sends you there. It does not count or save the visit, and it saves no IP address. Only the log of the host, below, shows it.</dd></div>
+<div><dt>Not at all</dt><dd><strong>Who opens a link.</strong> The server does not count or save the visit, and it saves no IP address. Only the log of the host, below, shows it.</dd></div>
 ${log}
-<div><dt>${config.keepAddressDays} days after its end</dt><dd><strong>The full address behind a link.</strong> After these ${config.keepAddressDays} days, it is deleted as soon as the next link is made. A link that still works keeps its address.</dd></div>
-<div><dt>${deleted}</dt><dd><strong>The rest of each link:</strong> its code and number, when it was made, when it ends, when it was turned off and which key made it. With that, the page of a dead link can say when it ended.</dd></div>
+<div><dt>${config.keepAddressDays} days after its end</dt><dd><strong>The full address behind a link.</strong> After these ${config.keepAddressDays} days, the next new link deletes it. A link that still works keeps its address.</dd></div>
+<div><dt>${deleted}</dt><dd><strong>The rest of each link:</strong> its code and number, its dates and the key that made it. With that, the page of a dead link can say when it ended.</dd></div>
 <div><dt>${deleted}</dt><dd><strong>Every API key,</strong> as a fingerprint (a SHA-256 hash) with its name and its dates. The key itself is never saved in the database.</dd></div>
 </dl>
 </section>`;
@@ -29,11 +29,11 @@ function original() {
     description: "What go.a04.dev and its browser extension keep, why, and for how long.",
     main: `
 <h1 class="privacy">Privacy <span class="snap">policy</span></h1>
-<div class="intro"><p>go.a04.dev has no accounts, no cookies, no ads and no analytics. This page lists everything that the website and its browser extension do keep, why, and for how long.</p></div>
+<div class="intro"><p>go.a04.dev has no accounts, no cookies, no ads and no analytics. This page says what the website and its extension do keep, why, and for how long.</p></div>
 
 ${kept({
   deleted: "Until I delete it",
-  log: `<div><dt>Vercel decides</dt><dd><strong>The log of the host.</strong> Vercel runs this site, so it sees every request: the IP address, the city and country behind it, the browser, the time and the address that was opened. I can read that log for a day at most, and I use it only to find faults and abuse. Vercel also uses it for its own purposes, and names no number of days. Its firewall can count the requests of an IP address for a few minutes and refuse them when there are too many.</dd></div>${
+  log: `<div><dt>Vercel decides</dt><dd><strong>The log of the host.</strong> Vercel runs this site, so it sees every request: the IP address with its city and country, the browser, the time and the address that was opened. I can read this log for a day at most, and I use it only to find faults and abuse. Vercel also uses it for its own purposes, and names no number of days. Its firewall can count the requests of an IP address for a few minutes and refuse them when there are too many.</dd></div>${
     hasForm
       ? `
 <div><dt>About 3 months</dt><dd><strong>What you send with the <a href="/contact">contact form</a>:</strong> your message, and your email address if you give one. A service named Web3Forms brings both to my mailbox and keeps a copy for about 3 months. In my mailbox they stay until I delete them. I use them only to answer you and to fix what you tell me about.</dd></div>`
@@ -44,14 +44,17 @@ ${kept({
 <section class="text">
 <h2>The browser extension</h2>
 <p>It reads the address of a page or a link only when you open the extension there or pick it in the right-click menu. It reads nothing else on the page, and not your history.</p>
-<p>When you press “Shorten link”, it sends that address, the time that you chose and your API key to the server in its settings. That is go.a04.dev, or your own server. The same server gets your key when you open the settings, and when you save or change a key there. For a new key, it also gets the name that you choose. Like every website, this server also sees your IP address. The extension sends nothing to anybody else, and it does not run in private windows.</p>
-<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. A link that has ended leaves the list the next time you open the list or make a link. With sync on, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices. To delete all three, remove the extension. The links themselves stay on the server.</p>
+<p>“Shorten link” sends that address, the time that you chose and your API key to the server in the settings: go.a04.dev, or your own. This server also gets your key when you open the settings, or save or change a key there. For a new key, it gets the name that you choose. Like every website, it sees your IP address.</p>
+<p>“Create my server” makes a key and opens a page of Vercel, the company that runs your new server. This page gets a name for the server, the check code of the key and, like every website, your IP address. It does not get the key, and nobody can find the key from the check code. “I have no key” makes a key in the same way, for a server that you have already. Then you give the check code to your host yourself.</p>
+<p>Until your server is ready, the extension asks it every few seconds, at each address that you used for it. Your key goes there only after the server has shown that it has the check code. Vercel runs your server, so it can see everything that your server gets. Neon keeps its database. Both do it under their own terms, and I see nothing of it.</p>
+<p>The extension sends nothing to anybody else, and it does not run in private windows.</p>
+<p>It saves three things in your browser: your key, the address of your server and a list of your last 50 links. During the setup, it saves each address that it asks. A link that has ended leaves the list the next time you open the list or make a link. With sync on, the maker of your browser, such as Google or Mozilla, copies the first two to your other devices, but only after the setup. To delete all three, remove the extension. The links themselves stay on the server.</p>
 <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 </section>
 
 <section class="text">
 <h2>Who else sees it</h2>
-<p>Two companies in the United States run the machines, so they see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). It can bring back what I delete there, but only for a short time. Vercel runs the site and uses the log of requests for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>).</p>
+<p>Two companies in the United States see this data. Neon, a part of Databricks, keeps the database for me (<a href="https://www.databricks.com/legal/privacynotice">its privacy notice</a>). It can bring back what I delete there, but only for a short time. Vercel runs the site and uses its log for its own purposes too (<a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>).</p>
 ${
   hasForm
     ? `<p>The contact form goes from your browser to Web3Forms, a company in India (<a href="https://web3forms.com/privacy">its privacy notice</a>). With your message it can save your IP address, your browser, the time and the page that you came from. To find spam, it can show your IP address and your email address to CleanTalk and Akismet. The company that runs my mailbox keeps the message for me too.</p>\n`
@@ -68,7 +71,7 @@ ${
 
 <section class="text">
 <h2>Other copies, and changes</h2>
-<p>Anybody can run a copy of this site on a server of their own. This page does not speak for those copies, because I cannot see them. Ask whoever runs them.</p>
+<p>Anybody can run a copy of this site. I cannot see those copies, so ask whoever runs them.</p>
 <p>I last changed this page on January 1, 2027. The <a href="${REPO_URL}/commits/main/app">earlier versions</a> are public.</p>
 </section>
 `,
@@ -83,7 +86,7 @@ function copy() {
     description: "What this link shortener keeps, and for how long.",
     main: `
 <h1 class="privacy">Privacy <span class="snap">facts</span></h1>
-<div class="intro"><p>This site has no accounts, no cookies, no ads and no analytics. This page lists what its software does keep, and for how long.</p></div>
+<div class="intro"><p>This site has no accounts, no cookies, no ads and no analytics. This page says what its software does keep, and for how long.</p></div>
 
 ${kept({
   deleted: "Until the owner deletes it",

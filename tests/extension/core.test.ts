@@ -195,6 +195,14 @@ describe("server", () => {
       expect(checkServer(typed)).toEqual({ problem: expect.stringContaining("https://") });
     }
   );
+
+  it("says where the address is when somebody takes the one of a page at Vercel", () => {
+    expect(checkServer("https://vercel.com/anna/links-k3v9x2")).toEqual({ problem: expect.stringContaining("beside Domains") });
+  });
+
+  it("asks for an address when nobody has typed one", () => {
+    expect(checkServer(" ")).toEqual({ problem: "Enter the address of your server, for example https://go.example.com." });
+  });
 });
 
 it("leaves a user name and a password out of the address of a page", () => {

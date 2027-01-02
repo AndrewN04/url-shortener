@@ -136,7 +136,9 @@ export const linkText = (shortUrl) => shortUrl.replace(/^https?:\/\//i, "");
 
 /** Reads the address of a server and keeps its origin. Gives `server`, or the `problem` in words. */
 export function checkServer(text) {
+  if (!text.trim()) return { problem: "Enter the address of your server, for example https://go.example.com." };
   const url = parseTyped(text);
+  if (url?.hostname === "vercel.com") return { problem: "This is Vercel, not your server. In your project there, copy the address beside Domains." };
   const isLocal = url?.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url?.protocol === "https:" || isLocal) return { server: url.origin };
   return { problem: "The address has to start with https://, or with http://localhost and a port." };
@@ -152,6 +154,9 @@ export function readSettings({ account, apiKey }) {
   return account ?? { server: DEFAULT_SERVER, apiKey: apiKey || "" };
 }
 
+/** If two settings name the same server and the same key. */
+export const isSame = (one, other) => one?.server === other?.server && one?.apiKey === other?.apiKey;
+
 const isKey = (text) => /^sk_[0-9a-f]{64}$/.test(text);
 
 /** A server and its key as one text, for the settings of another computer. A person can read it too. */
@@ -165,15 +170,17 @@ export function readShared(text) {
 
 /**
  * What "Save" may store: `settings`, or the `field` with a `problem`.
- * A key belongs to one server, so the saved key never goes to another one.
+ * A key belongs to one server, so the saved key goes to another address only when somebody says that it `isSameServer`.
+ * @param {{ server: string, apiKey: string, isSameServer?: boolean }} typed
+ * @param {{ server: string, apiKey: string }} saved
  */
 export function checkSettings(typed, saved) {
   const { server, problem } = checkServer(typed.server);
   if (problem) return { field: "server", problem };
 
   const apiKey = typed.apiKey.trim();
-  if (server !== saved.server && apiKey && apiKey === saved.apiKey) {
-    const text = `This is the key for ${hostOf(saved.server)}. Enter the key for ${hostOf(server)}. If both use the same one, click Clear key first.`;
+  if (server !== saved.server && apiKey && apiKey === saved.apiKey && !typed.isSameServer) {
+    const text = `This is the key for ${hostOf(saved.server)}. Enter the key for ${hostOf(server)}, or click Keep my key.`;
     return { field: "apiKey", problem: text };
   }
   if (!apiKey) return { field: "apiKey", problem: `Enter the key for ${hostOf(server)}.` };
@@ -181,6 +188,85 @@ export function checkSettings(typed, saved) {
     return { field: "apiKey", problem: "This key isn't complete. A key is sk_ and 64 more characters, only 0-9 and a-f." };
   }
   return { settings: { server, apiKey } };
+}
+
+// --- A server of one's own: the extension makes its key, so nobody has to copy one ---
+
+const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** 256 random bits, as 64 characters from 0-9 and a-f. */
+export const newSecret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+
+export const newKey = () => `sk_${newSecret()}`;
+
+const bytes = (text) => new TextEncoder().encode(text);
+
+/** What a host gets as API_KEY in place of the key. Nobody can find the key from it, or make links with it. */
+export async function checkCode(apiKey) {
+  const hash = await crypto.subtle.digest("SHA-256", bytes(apiKey));
+  return `sha256:${hex(new Uint8Array(hash))}`;
+}
+
+/** What only a server with the check code of this key can answer to this nonce (lib/crypto.ts). It holds for one host. */
+export async function proofOf(apiKey, nonce, host) {
+  const secret = (await checkCode(apiKey)).replace("sha256:", "");
+  const key = await crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes(`${nonce} ${host}`))));
+}
+
+const NAME_LETTERS = "23456789bcdfghjkmnpqrstvwxz"; // none that look alike, and no vowels, so no words
+
+/** The same setup at another address. The server can still come up at an earlier one, so none gets lost. */
+export const movedTo = (setup, server) => ({ ...setup, server, earlier: [setup.server, ...(setup.earlier ?? [])] });
+
+/**
+ * A server that does not exist yet. Nobody else has its name, so its address at Vercel is known already.
+ * GitHub takes each name only once, so another try after the setup `before` gets a new one. The key stays the same.
+ */
+export function newServer(before) {
+  const letters = Array.from(crypto.getRandomValues(new Uint32Array(6)), (number) => NAME_LETTERS[number % NAME_LETTERS.length]);
+  const name = `links-${letters.join("")}`;
+  const server = `https://${name}.vercel.app`;
+  return before ? { ...movedTo(before, server), name } : { name, server, apiKey: newKey() };
+}
+
+/**
+ * A server that exists and gets a new key. It keeps the key of the setup `before` when it can have that check code already:
+ * when it is the same server, or the new one at another address. Two servers that exist never share a key.
+ */
+export const oldServer = (server, before) => ({ server, apiKey: before?.name || before?.server === server ? before.apiKey : newKey() });
+
+/** The page at Vercel that makes this server, with everything filled in. The button of the website (app/home.ts) asks for the same. */
+export async function deployUrl({ name, apiKey }) {
+  return `https://vercel.com/new/clone?${new URLSearchParams({
+    "repository-url": "https://github.com/AndrewN04/url-shortener",
+    "project-name": name,
+    "repository-name": name,
+    stores: JSON.stringify([{ type: "integration", integrationSlug: "neon", productSlug: "neon", protocol: "storage" }]),
+    env: "API_KEY",
+    envDefaults: JSON.stringify({ API_KEY: await checkCode(apiKey) }),
+    envDescription: "The extension has filled this in. Leave it as it is.",
+  })}`;
+}
+
+/**
+ * What the setup says while the server does not know the key yet.
+ * @param {{ server: string, apiKey: string, name?: string }} setup  only a new server has a name
+ * @param {{ text?: string, status?: number, at?: string, isUnknown?: boolean }} problem  with `at` when no answer came,
+ *   and `isUnknown` when the server does not have the check code
+ * @param {boolean} isOnline
+ */
+export function waitingText({ server, name }, { text, status, at, isUnknown }, isOnline) {
+  if (at && !isOnline) return { text: "You're offline. The setup goes on when you have internet again.", isProblem: true };
+  const isExpected = name ? at : isUnknown;
+  if (isExpected) return { text: `Waiting for ${name ? "your server" : hostOf(server)}…`, isProblem: false };
+  if (isUnknown) {
+    return { text: "Your server has another key. At Vercel, save the check code as API_KEY, then deploy again.", isProblem: true };
+  }
+  if (name && status >= 500) {
+    return { text: `Your server has a problem (status ${status}). At Vercel, check the database and API_KEY, then deploy again.`, isProblem: true };
+  }
+  return { text, isProblem: true };
 }
 
 /** The JSON of an answer, or null when it is something else. */
@@ -230,22 +316,31 @@ export async function readAnswer(response, host) {
 
 /**
  * Reads the answer to a request about the keys. Gives its `data` only when that is what the page `wanted`:
- * "keys" is the list, "key" is a new one with its `id`, and "nothing" comes after a key was revoked.
- * Or a `problem` with its `text` and the `status` of the answer.
- * @returns {Promise<{ data?: any, problem?: { text: string, status?: number } }>}
+ * "keys" is the list, "key" is a new one with its `id`, "nothing" comes after a key was revoked, and "proofs" before a key goes out.
+ * Or a `problem` with its `text` and the `status` of the answer, and `isEnded` when the key was revoked.
+ * @returns {Promise<{ data?: any, problem?: { text: string, status?: number, isEnded?: boolean } }>}
  */
 export async function readKeyAnswer(response, host, wanted) {
   const { status } = response;
   const data = status === 204 ? {} : await jsonOf(response);
-  const fits = { keys: Array.isArray(data?.keys) && data.keys.every(Boolean), key: isKey(data?.key), nothing: status === 204 };
+  const fits = {
+    keys: Array.isArray(data?.keys) && data.keys.every(Boolean),
+    key: isKey(data?.key),
+    nothing: status === 204,
+    proofs: Array.isArray(data?.proofs),
+  };
   if (response.ok && fits[wanted]) return { data };
 
   const error = errorOf(data);
   const problem = (text) => ({ problem: { text, status } });
-  if (status === 403 && error) return problem("This key works. It can make links, but only the main key can manage keys.");
+  if (status === 403 && error) return problem("This key can make links. Only the main key can manage keys.");
   if (status === 429) return problem("Too many new keys. Try again in a minute.");
   if (status >= 500) return problem(brokenText(host, status));
-  if (status === 401 && error) return problem(`${host} didn't accept this key: ${error}. Enter a working key.`);
+  if (status === 401 && error) {
+    const text = `${host} didn't accept this key: ${error}. Enter a working key.`;
+    return { problem: { text, status, ...(error.includes("revoked") && { isEnded: true }) } };
+  }
+  if (status === 404 && wanted === "proofs") return problem(`${host} doesn't know check codes. Check the address, or update the server first.`);
   if (error) return problem(`${host} didn't accept this: ${error}.`);
   return problem(`${host} can't show its keys here (status ${status}). Check the server address, or update the server.`);
 }
@@ -289,7 +384,7 @@ export async function replaceKey(settings, id, ask, save) {
 export function noAnswer(host, { online, timedOut = false }) {
   if (!online) return { at: "request", text: "You're offline. Connect to the internet and try again." };
   if (timedOut) return { at: "request", text: `${host} took too long to answer. Try again.` };
-  const text = `Can't reach ${host}. Check your connection and the server address in the settings, or try again in a minute.`;
+  const text = `Can't reach ${host}. Check your connection and the server address, or try again in a minute.`;
   return { at: "request", text, settings: true };
 }
 
