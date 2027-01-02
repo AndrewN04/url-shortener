@@ -1,8 +1,8 @@
 /**
- * Every page of the site is plain HTML with a style sheet (public/site.css), a second one for
- * everything that moves (public/motion.css) and one small script (public/site.js). No page depends
- * on the last two. Nothing else runs in the browser, so the strict Content-Security-Policy in
- * lib/headers.ts needs one exception, for the contact form.
+ * Every page of the site is plain HTML with one style sheet (public/site.css) and small scripts
+ * (public/site.js and public/js/). Each page works without the scripts. Nothing else runs in the
+ * browser, so the strict Content-Security-Policy in lib/headers.ts needs one exception, for the
+ * contact form.
  */
 import { keep } from "./cdn.ts";
 
@@ -24,11 +24,8 @@ export const formKey = () => (isOriginal() ? process.env["WEB3FORMS_ACCESS_KEY"]
 /** Where somebody reaches the author */
 export const contactUrl = () => (formKey() ? "/contact" : LINKEDIN_URL);
 
-const INCHES = "<li></li>".repeat(100);
-
-/** A piece of tape with a ruler along its left edge. Its hook is at the lower end, or at the upper one. */
+/** A piece of tape. Its hook is at the lower end, or at the upper one. */
 export const tape = (print: string, { up = false } = {}) => `<div class="tape${up ? " up" : ""}">
-<ol class="inches" aria-hidden="true">${INCHES}</ol>
 <div class="print">
 ${print}
 </div>
@@ -46,7 +43,7 @@ interface Page {
   description: string;
   /** Trusted HTML for the tape that comes out of the header. Never put text from a request in here. */
   main: string;
-  /** What comes after this tape. */
+  /** What comes after this tape. It ends with a second tape, which goes into the footer. */
   rest?: string;
   /** The address of the page, when the header has a link to it. */
   path?: string;
@@ -83,14 +80,13 @@ ${original ? '<meta property="og:image" content="https://go.a04.dev/og.png">\n<m
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/motion.css" media="screen and (prefers-reduced-motion: no-preference)">
 <script src="/site.js" defer></script>
+<script src="/js/header.js"></script>
 </head>
 <body>
 <header class="case">
 <div class="body">
-<a class="brand${name.length > 12 ? " long" : ""}" href="/"><img src="/icon.svg" alt="" width="32" height="32">${name}</a>
-<button class="lock" type="button" role="switch" aria-checked="true" hidden>Motion</button>
+<a class="brand${name.length > 12 ? " long" : ""}" href="/"><span class="release"><img src="/icon.svg" alt="" width="30" height="30"></span>${name}</a>
 </div>
 <nav aria-label="Site">
 <div class="blade">
@@ -105,10 +101,11 @@ ${links}
 ${tape(main)}
 ${rest}
 </main>
-<footer class="case">
+<footer class="case${rest ? " mouth" : ""}">
 <ul>
-${links}${original ? '\n<li><a href="https://a04.dev">a04.dev</a></li>' : ""}
-</ul>${original ? "" : `\n<p>This site runs <a href="${REPO_URL}">url-shortener</a>.</p>`}
+${links}
+</ul>
+<p>${original ? '<a class="maker" href="https://a04.dev">a04.dev</a>' : `This site runs <a href="${REPO_URL}">url-shortener</a>.`}</p>
 </footer>
 </body>
 </html>

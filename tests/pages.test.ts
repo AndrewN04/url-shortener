@@ -2,7 +2,7 @@
  * Tests for the HTML pages
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contactPage } from "@/app/contact";
@@ -42,17 +42,17 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
   });
 
   it.each(Object.entries(pages))("%s should name only files that exist", async (_, get) => {
-    const names = /\s(?:src|href|content)="(?:https:\/\/go\.a04\.dev)?(\/[^"#?]*\.\w+)"|url\((\/[^)]+)\)/g;
-    const text = (await get().text()) + readFileSync("public/site.css", "utf8");
-    const missing = [...text.matchAll(names)].map(([, html, css]) => html ?? css).filter((file) => !existsSync(`public${file}`));
-    expect(missing).toEqual([]);
+    const names = /\s(?:src|srcset|href|content)="(?:https:\/\/go\.a04\.dev)?(\/[^"#?]*\.\w+)"/g;
+    const files = [...(await get().text()).matchAll(names)].map(([, file]) => file);
+    expect(files).toContain("/site.css");
+    expect(files.filter((file) => !existsSync(`public${file}`))).toEqual([]);
   });
 
   it.each(Object.entries(pages))("%s should name the author only on the author's own site", async (_, get) => {
     const html = (await get().text()).replaceAll(REPO_URL, "");
-    if (host === "go.a04.dev") expect(html).toContain('<a href="https://a04.dev">a04.dev</a>');
+    if (host === "go.a04.dev") expect(html).toContain('<a class="maker" href="https://a04.dev">a04.dev</a>');
     else expect(html).not.toMatch(/andrew|a04|linkedin/i);
-    if (host) expect(html).toContain(`>${host}</a>`);
+    if (host) expect(html).toContain(`</span>${host}</a>`);
   });
 
   it("should say in the privacy policy of go.a04.dev who is responsible, and on no other site", async () => {
@@ -66,100 +66,133 @@ describe.each(["go.a04.dev", "links.example.com", undefined])("every page on %s"
     expect(links.map(([, , text]) => text)).toEqual(names);
     expect(links.filter(([, current]) => current).map(([, , text]) => text)).toEqual(names.filter((text) => text.toLowerCase() === name));
   });
+
+  it.each(Object.entries(pages))("%s should have the logo on the red button, as a link to the home page, and no switch", async (_, get) => {
+    const html = await get().text();
+    expect(html).toMatch(/<a class="brand[^"]*" href="\/"><span class="release"><img src="\/icon.svg" alt=""/);
+    expect(html).not.toContain('role="switch"');
+  });
+
+  it.each(Object.entries(pages))("%s should load the 3D scripts only when it shows something in 3D", async (name, get) => {
+    const scripts = [...(await get().text()).matchAll(/<script[^>]* src="([^"]+)"/g)].map(([, file]) => file);
+    const shown = name === "home" && host === "go.a04.dev" ? ["/js/stage.js", "/js/times.js", "/js/own.js"] : [];
+    expect(scripts).toEqual(["/site.js", "/js/header.js", ...shown]);
+  });
 });
 
-describe("motion", () => {
-  const AS_THE_SYSTEM = "screen and (prefers-reduced-motion: no-preference)";
+it("the style sheet and the scripts should name only files that exist", () => {
+  const files = readdirSync("public/js").map((name) => `public/js/${name}`);
+  const names = /url\((\/[^)]+)\)|(?:from |import\()"([^"]+)"/g;
+  const named = ["public/site.css", "public/site.js", ...files].flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(names)].map(([, picture, script]) => (script ? file.replace(/[^/]+$/, script) : `public${picture}`))
+  );
+  expect(named).toEqual(expect.arrayContaining(["public/own/grain.webp", "public/js/./3d.js"]));
+  expect(named.filter((file) => !existsSync(file))).toEqual([]);
+});
 
-  it("should be in a file that a printer and a visitor who asked for less of it do not get", async () => {
-    expect(await homePage().text()).toContain(`<link rel="stylesheet" href="/motion.css" media="${AS_THE_SYSTEM}">`);
-    expect(readFileSync("public/site.css", "utf8")).not.toMatch(/animation|@keyframes/);
-  });
-
-  /** Runs the script of the home page, with its demo on the screen. */
-  function open({ less = false, scrollMoves = true, inStage = false } = {}) {
+describe("the demo", () => {
+  /** Runs the script of the home page. The demo is not on the screen yet. */
+  function open({ refuses = false } = {}) {
     const element = <T extends object>(properties: T) => Object.assign(new EventTarget(), properties);
-    const lock = new (class extends EventTarget {
-      hidden = true;
-      checked = "true";
-      get ariaChecked(): unknown { return this.checked; }
-      set ariaChecked(on) { this.checked = String(on); } // like an attribute, it is always text
-    })();
-    const effects = { media: AS_THE_SYSTEM };
-    const system = element({ matches: less });
-    const stage = { scrollIntoView: vi.fn() };
-    // what is in the middle of the window: without motion the stage above it is 1,800 pixels shorter
-    const middle = { closest: () => (inStage ? stage : null), getBoundingClientRect: () => ({ top: effects.media === "not all" ? -1500 : 300 }) };
-    const scrollBy = vi.fn();
-    const demo = { classList: { toggle() {}, remove() {}, contains: () => false } };
-    const video = element({ parentElement: demo, paused: true, play: async () => void (video.paused = false), pause: () => void (video.paused = true) });
-    const parts: Record<string, object> = { ".lock": lock, 'link[href="/motion.css"]': effects, ".demo video": video, ".play": element({}), ".seconds": element({}) };
-    runInNewContext(readFileSync("public/site.js", "utf8"), {
-      Event,
-      CSS: { supports: () => scrollMoves },
-      IntersectionObserver: class {
-        observe: () => void;
-        constructor(seen: (entries: object[]) => void) { this.observe = () => seen([{ isIntersecting: true }]); }
+    const video = element({
+      paused: true,
+      currentTime: 0,
+      pause: () => void (video.paused = true),
+      play: async () => {
+        if (refuses) throw new DOMException("", "NotAllowedError");
+        video.paused = false;
       },
-      matchMedia: (query: string) => (query.includes("reduced-motion") ? system : element({})),
-      innerWidth: 1440,
-      innerHeight: 900,
-      document: { querySelector: (name: string) => parts[name] ?? null, elementFromPoint: () => middle },
-      scrollBy,
+    });
+    const [play, seconds] = [element({ hidden: true, textContent: "" }), element({ hidden: true, value: 0 })];
+    let see: (entries: object[]) => void;
+    runInNewContext(readFileSync("public/site.js", "utf8"), {
+      IntersectionObserver: class {
+        constructor(seen: typeof see) { see = seen; }
+        observe() {}
+      },
+      matchMedia: () => element({}),
+      navigator: { userAgent: "Safari/605" },
+      document: {
+        querySelector: (name: string) => ({ ".demo video": video, ".play": play, ".seconds": seconds })[name] ?? null,
+      },
     });
     return {
-      lock,
-      stage,
-      scrollBy,
-      click: () => lock.dispatchEvent(new Event("click")),
-      changeSystem: (matches: boolean) => Object.assign(system, { matches }).dispatchEvent(new Event("change")),
-      now: () => ({ on: lock.checked, media: effects.media, demo: video.paused ? "waits" : "plays" }),
+      controls: { "the button": play, "the film": video, "the slider": seconds },
+      hidden: () => [play, seconds].map(({ hidden }) => hidden),
+      scroll: (isIntersecting: boolean) => see([{ isIntersecting }]),
+      allow: () => (refuses = false),
+      /** The film goes on to this second by itself. */
+      run: (second: number) => {
+        video.currentTime = second;
+        video.dispatchEvent(new Event("timeupdate"));
+      },
+      now: () => ({ film: video.paused ? "waits" : "plays", button: play.textContent, at: video.currentTime }),
+      second: () => seconds.value,
     };
   }
-  const ON = { on: "true", media: "screen", demo: "plays" };
-  const OFF = { on: "false", media: "not all", demo: "waits" };
+  const click = (control: EventTarget) => control.dispatchEvent(new Event("click"));
+  const PLAYS = { film: "plays", button: "Pause", at: 0 };
+  const WAITS = { film: "waits", button: "Play", at: 0 };
 
-  it.each([
-    ["moves", false, { ...ON, media: AS_THE_SYSTEM }, [OFF, ON]],
-    ["asks for less motion", true, { ...OFF, media: AS_THE_SYSTEM }, [ON, OFF]],
-  ])("should begin as on a system that %s, and change with each click on the switch", (_, less, first, then) => {
-    const { lock, click, now } = open({ less });
-    expect(lock.hidden).toBe(false);
-    expect(now()).toEqual(first);
-    for (const state of then) {
-      click();
-      expect(now()).toEqual(state);
-    }
+  it("should play while it is on the screen", () => {
+    const { scroll, now, hidden } = open();
+    expect([now().film, ...hidden()]).toEqual(["waits", false, false]);
+    scroll(true);
+    expect(now()).toEqual(PLAYS);
+    scroll(false);
+    expect(now().film).toBe("waits");
+    scroll(true);
+    expect(now()).toEqual(PLAYS);
   });
 
-  it("should show the start of the dark section to somebody who is in it, because its length changes", () => {
-    const { click, stage, scrollBy } = open({ inStage: true });
-    for (const times of [1, 2]) {
-      click();
-      expect(stage.scrollIntoView).toHaveBeenCalledTimes(times);
-    }
-    expect(scrollBy).not.toHaveBeenCalled();
+  it.each(["the button", "the film"] as const)("should wait after a click on %s, until the next click", (name) => {
+    const { controls, scroll, now } = open();
+    scroll(true);
+    click(controls[name]);
+    expect(now()).toEqual(WAITS);
+    scroll(false);
+    scroll(true);
+    expect(now()).toEqual(WAITS);
+    click(controls[name]);
+    expect(now()).toEqual(PLAYS);
   });
 
-  it("should keep the place of somebody who is below the dark section", () => {
-    const { click, stage, scrollBy } = open();
-    click();
-    click();
-    expect(scrollBy.mock.calls).toEqual([[0, -1800], [0, 1800]]);
-    expect(stage.scrollIntoView).not.toHaveBeenCalled();
+  it("should ask for a click in a browser that starts no film by itself", async () => {
+    const { controls, scroll, now, allow } = open({ refuses: true });
+    scroll(true);
+    await vi.waitFor(() => expect(now()).toEqual(WAITS));
+    allow();
+    click(controls["the button"]);
+    expect(now()).toEqual(PLAYS);
   });
 
-  it("should follow the system again when somebody changes the setting there", () => {
-    const { click, changeSystem, now } = open();
-    click();
-    changeSystem(false);
-    expect(now()).toEqual({ ...ON, media: AS_THE_SYSTEM });
-    changeSystem(true);
-    expect(now()).toEqual({ ...OFF, media: AS_THE_SYSTEM });
+  it("should move the slider with the film", () => {
+    const { run, second } = open();
+    run(21.9);
+    expect(second()).toBe(21.9);
   });
 
-  it("should have no switch in a browser in which scrolling cannot move anything", () => {
-    expect(open({ scrollMoves: false }).lock.hidden).toBe(true);
+  it("should go to another second without starting a film that waits", () => {
+    const { controls, scroll, now } = open();
+    scroll(true);
+    click(controls["the button"]);
+    controls["the slider"].value = 30;
+    controls["the slider"].dispatchEvent(new Event("input"));
+    expect(now()).toEqual({ ...WAITS, at: 30 });
+  });
+});
+
+describe("the film on a canvas", () => {
+  it.each(["wide", "tall"])("should read every picture of the %s film", async (shape) => {
+    const [address] = new RegExp(`/demo/${shape}-\\d+\\.mp4`).exec(readFileSync("app/home.ts", "utf8"))!;
+    const file = readFileSync(`public${address}`);
+    const script: string = "../public/js/film.js";
+    const { readFilm } = await import(script);
+    const { codec, width, seconds, samples } = readFilm(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    expect({ codec, width, seconds, pictures: samples.length, first: samples[0].key }).toEqual({ codec: "avc1.64002a", width: shape === "wide" ? 1920 : 1080, seconds: 40, pictures: 2400, first: true });
+    const times = samples.map(({ time }: { time: number }) => time).sort((a: number, b: number) => a - b);
+    expect(times.every((time: number, i: number) => Math.abs(time - (i * 1e6) / 60) < 2)).toBe(true);
+    expect(samples.every(({ start, end }: { start: number; end: number }) => file.readUInt32BE(start) + 4 <= end - start && end <= file.length)).toBe(true);
   });
 });
 
@@ -192,6 +225,16 @@ describe("the contact form", () => {
     for (const get of Object.values(pages)) expect((await get().text()).match(/href="\/contact"/g)!.length).toBeGreaterThan(1);
     expect(await homePage().text()).not.toContain(LINKEDIN);
     for (const get of [contactPage, privacyPage]) expect(await textOf(get())).toMatch(/keeps a copy for about 3(&nbsp;| )months\./);
+  });
+
+  // The texts get shorter from time to time. These parts have to stay, for the law, the store and the plan of the host.
+  it("should not take away what the policy and the home page have to say", async () => {
+    runOn("go.a04.dev", "key-of-the-form");
+    const policy = await textOf(privacyPage());
+    const receivers = ["Vercel runs this site", "Neon, a part of Databricks", "Web3Forms, a company in India", "CleanTalk and Akismet", "The company that runs my mailbox"];
+    for (const part of ["the IP address with its city and country", ...receivers, "Limited Use"]) expect(policy).toContain(part);
+    expect(await textOf(homePage())).toContain("free for personal use");
+    for (const get of Object.values(pages)) expect(await get().text()).toContain('<meta name="robots" content="noindex'); // the site is private
   });
 
   it("should have the parts that its script and Web3Forms need", async () => {

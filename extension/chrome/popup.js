@@ -6,6 +6,7 @@ import {
   hostOf,
   isWebAddress,
   linkText,
+  nearestChoice,
   NEVER,
   pulledOut,
   qrFileName,
@@ -137,13 +138,44 @@ function buildRuler() {
     printed.dataset.value = value;
     pulled.append(printed);
   };
-  for (const { label, seconds, isDefault, step, width } of RULER) {
-    add({ value: seconds, label, isDefault, className: isDefault ? "default" : "", style: `--step: ${step}px; width: ${width}px` });
+  for (const { label, seconds, isDefault, width } of RULER) {
+    add({ value: seconds, label, isDefault, style: `width: ${width}px` });
   }
   add({ value: NEVER, label: "No end", className: "no-end" });
   pulled.append(create("span", { className: "hook" }));
   $("ruler").append(pulled);
   for (const unit of Object.keys(UNITS)) $("unit").append(new Option(unit, unit, unit === "days", unit === "days"));
+}
+
+/** The hook follows the pointer, and snaps to the nearest choice when it is let go. A click on a label still chooses that one. */
+function makeSlider(ruler) {
+  let startX = null;
+  let isDragged = false;
+  ruler.onpointerdown = ({ button, clientX }) => {
+    startX = button === 0 ? clientX : null;
+    isDragged = false;
+  };
+  ruler.onpointermove = ({ pointerId, clientX }) => {
+    if (startX === null || (!isDragged && Math.abs(clientX - startX) < 4)) return;
+    isDragged = true;
+    ruler.setPointerCapture(pointerId);
+    ruler.classList.add("dragged");
+    const { left, width } = ruler.getBoundingClientRect();
+    const x = Math.min(width, Math.max(0, clientX - left));
+    const choice = ruler.querySelector(`input[value="${nearestChoice(x, width)}"]`);
+    if (!choice.checked) {
+      choice.checked = true;
+      choice.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    ruler.style.setProperty("--pulled", `${x}px`);
+  };
+  ruler.onpointerup = ruler.onpointercancel = () => {
+    startX = null;
+    ruler.classList.remove("dragged");
+    if (isDragged) showTime();
+  };
+  // The click at the end of a drag must not choose the label under the pointer
+  ruler.addEventListener("click", (event) => isDragged && event.preventDefault(), true);
 }
 
 /** The chosen time as the server wants it: the `ttl`, or the `problem` with a custom time. */
@@ -431,6 +463,7 @@ function dropExpired() {
 
 document.body.classList.toggle("window", given !== null);
 buildRuler();
+makeSlider($("ruler"));
 showTime();
 showLength();
 
@@ -450,7 +483,17 @@ $("form").onsubmit = (event) => {
   event.preventDefault();
   void shorten();
 };
+// The first click selects the whole address, so that a paste replaces it. The next one puts the cursor into it.
+let isUntouched = true;
+$("address").onmousedown = (event) => {
+  if (!isUntouched) return;
+  event.preventDefault(); // or the browser puts the cursor there, after every event of this click
+  startTyping();
+  isUntouched = false;
+};
+$("address").onblur = () => (isUntouched = true);
 $("address").oninput = () => {
+  isUntouched = false;
   showLength();
   showProblem("address");
 };

@@ -24,7 +24,7 @@ The [API reference](./api.md) has the exact answers.
 | `server.ts` | Every address of the site. Start reading here. |
 | `app/` | What they do: `shorten.ts`, `keys.ts`, `link.ts`, `health.ts`, `home.ts`, `privacy.ts` and `contact.ts`, which only go.a04.dev shows |
 | `lib/` | What they share: limits, database, migrations, keys and codes, headers, the frame of the pages |
-| `public/` | Two style sheets (`motion.css` has everything that moves), one small script, the fonts, the icons and the demo |
+| `public/` | The style sheet `site.css`, the fonts, icons, pictures and the demo. `site.js` plays the demo and sends the contact form, and `js/header.js` runs the tape in the header. The other scripts in `js/` draw the tape measure in 3D, only on the home page of go.a04.dev. |
 | `scripts/` | The start of the server, the setup of the database and the admin commands |
 | `extension/` | The [browser extension](../extension/README.md) |
 | `tests/` | The tests. Some stand beside the code in `lib/`. |
@@ -72,7 +72,7 @@ After that, these links answer with 404 instead of 410.
 
 ## Change the code
 
-First [start the site from the source code](../README.md#from-the-source-code), with a database that you only use for this. From then on, use this command. It starts the site again after each change of a file, and it leaves the tables and the keys alone.
+First [start the site from the source code](../README.md#from-the-source-code), with a database that you only use for this. From then on, use this command. It starts the site again after each change of the code, and it leaves the tables and the keys alone. After a change in `public/`, start it again by hand.
 
 ```bash
 npm run dev
@@ -91,6 +91,8 @@ While you write, `npm run test:watch` repeats the tests after each change.
 To change the tables, add a new entry at the end of `lib/migrations.ts` and run `npm run db:migrate`. Don't change an entry that is already there, because a database that has applied it skips it.
 
 To change the pages, edit the function `copy()` in `app/home.ts` and `app/privacy.ts`. The function `original()` beside it makes the pages of go.a04.dev, which your copy never shows.
+
+If you change a file in `public/fonts`, `public/demo` or `public/header`, give it a new name, because browsers keep these files for a year.
 
 To change the security headers, edit `lib/headers.ts` and the same list in `vercel.json`. Vercel sends the files in `public/` without asking the app, so it needs its own list. A test compares the two.
 

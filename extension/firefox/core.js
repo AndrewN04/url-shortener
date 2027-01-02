@@ -24,14 +24,17 @@ export const NEVER = "never";
 export const UNITS = { minutes: MINUTE, hours: HOUR, days: DAY, years: YEAR };
 const LAST_END = Date.UTC(10_000, 0, 1); // dates on servers have four digits for the year
 
-/** The time ruler: one part before each choice. A tick is ten minutes, an hour or a day. */
+/** The time ruler: one part of the same width before each choice. styles.css draws eight marks in it, 9px apart. */
 export const RULER = PRESETS.map(({ label, seconds, isDefault = false }, i) => {
-  const from = PRESETS[i - 1]?.seconds ?? 0;
-  const unit = seconds <= HOUR ? 10 * MINUTE : seconds <= DAY ? HOUR : DAY;
-  const ticks = (seconds - from) / unit;
-  const step = Math.round(272 / PRESETS.length / ticks); // whole pixels keep the ticks sharp
-  return { label, seconds, isDefault, from, ticks, step, width: ticks * step };
+  return { label, seconds, isDefault, from: PRESETS[i - 1]?.seconds ?? 0, width: 72 };
 });
+
+/** The choice whose mark is nearest to a place on the ruler. "No end" is at its right edge. */
+export function nearestChoice(x, fullWidth) {
+  let end = 0;
+  const marks = [...RULER.map(({ seconds, width }) => ({ value: seconds, at: (end += width) })), { value: NEVER, at: fullWidth }];
+  return marks.reduce((best, mark) => (Math.abs(mark.at - x) < Math.abs(best.at - x) ? mark : best)).value;
+}
 
 /** How far the tape of the time ruler is pulled out for a time in seconds, or for NEVER: a length in CSS. */
 export function pulledOut(ttl) {

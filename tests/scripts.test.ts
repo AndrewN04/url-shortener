@@ -246,6 +246,14 @@ describe("scripts", () => {
             expect(keys()).toEqual([[hashApiKey(KEY), "API_KEY", true]]);
         });
 
+        it("should take the lock before anything else, because two starts can come at the same moment", async () => {
+            vi.stubEnv("API_KEY", KEY);
+            await run("setup", [], "works");
+            const starts = queries.filter((query) => query.includes("CREATE TABLE IF NOT EXISTS schema_migrations") && !migrations.some(({ sql }) => sql === query));
+            expect(starts).toHaveLength(migrations.length + 1); // one for each migration, and one for the key
+            for (const start of starts) expect(start).toMatch(/^\s*SELECT pg_advisory_xact_lock\(\d+\);/);
+        });
+
         it("should end the main key before it when the settings get a new one, and no other key", async () => {
             vi.stubEnv("API_KEY", KEY);
             await run("setup", [], "works");

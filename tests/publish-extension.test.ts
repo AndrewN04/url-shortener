@@ -53,6 +53,12 @@ describe("publish-extension", () => {
     expect(calls).toEqual(["fetchStatus", "upload", "fetchStatus", "fetchStatus", "publish"]);
   });
 
+  it("publishes nothing when the upload is not ready after a minute", async () => {
+    const waiting = Array.from({ length: 30 }, () => ({ body: { lastAsyncUploadState: "IN_PROGRESS" } }));
+    const answers = { fetchStatus: [published("1.0.0"), ...waiting], upload: [{ body: { uploadState: "IN_PROGRESS" } }] };
+    await expect(run(answers)).rejects.toThrow("The upload ended as IN_PROGRESS.");
+  });
+
   it("stops after a failed upload", async () => {
     const answers = {
       fetchStatus: [published("1.0.0")],

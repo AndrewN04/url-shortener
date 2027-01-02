@@ -1,77 +1,64 @@
 // Every page works without this file.
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-
-// The switch in the header turns motion on and off, whatever the system says. Its state is saved nowhere, so it counts for this
-// page. Only a browser that can tie motion to scrolling shows it, because without that there is too little to switch.
-const lock = document.querySelector(".lock");
-if (lock && CSS.supports("animation-timeline: scroll()")) {
-  const effects = document.querySelector('link[href="/motion.css"]');
-  const asTheSystem = effects.media;
-  const show = (on, media) => {
-    lock.ariaChecked = on;
-    effects.media = media;
-    lock.dispatchEvent(new Event("change")); // for the demo
-  };
-  show(!still.matches, asTheSystem);
-  lock.hidden = false;
-  lock.addEventListener("click", () => {
-    const on = lock.ariaChecked !== "true";
-    const middle = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-    const { top } = middle.getBoundingClientRect();
-    show(on, on ? "screen" : "not all");
-    // With motion the dark section is much longer. Whoever is in it sees its start, and everybody else stays where they are.
-    const stage = middle.closest(".stage");
-    if (stage) stage.scrollIntoView();
-    else scrollBy(0, middle.getBoundingClientRect().top - top);
-  });
-  still.addEventListener("change", () => show(!still.matches, asTheSystem));
-}
-
-// The demo plays while it is on the screen, unless somebody paused it or asked their system for less motion.
+// The demo plays while it is on the screen, unless somebody paused it.
 const video = document.querySelector(".demo video");
 if (video) {
-  const demo = video.parentElement;
   const play = document.querySelector(".play");
   const seconds = document.querySelector(".seconds");
-  let wanted = !still.matches;
+  let film = video; // or the canvas that takes its place
+  let wanted = true;
   let visible = false;
 
   play.hidden = seconds.hidden = false;
   video.tabIndex = -1; // Firefox would stop there with the Tab key, but the button does the work
-  demo.classList.toggle("waiting", !wanted); // the button stands on the picture, so that everybody sees that it is a film
 
   const update = () => {
     const should = wanted && visible;
-    if (should && video.paused) video.play().catch(({ name }) => {
+    if (should && film.paused) film.play().catch(({ name }) => {
       if (name === "AbortError") return; // somebody scrolled away before it began
       wanted = false; // this browser starts no film by itself, for example an iPhone that saves power
-      demo.classList.add("waiting");
       update();
     });
-    if (!should) video.pause();
-    if (wanted || video.currentTime) demo.classList.remove("waiting");
-    play.textContent = wanted ? "Pause" : demo.classList.contains("waiting") ? "Play the demo" : "Play";
+    if (!should) film.pause();
+    play.textContent = wanted ? "Pause" : "Play";
   };
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     update();
-  }, { threshold: 0.3 }).observe(video);
+  }, { threshold: 0.3 }).observe(video.parentElement); // not the video: js/film.js can hide it
 
-  for (const element of [play, video]) {
-    element.addEventListener("click", () => {
-      wanted = !wanted;
-      visible = true;
-      update();
-    });
-  }
-  lock?.addEventListener("change", () => {
-    wanted = lock.ariaChecked === "true";
-    demo.classList.toggle("waiting", !wanted);
+  const press = () => {
+    wanted = !wanted;
+    visible = true;
     update();
+  };
+  for (const element of [play, video]) element.addEventListener("click", press);
+
+  // The browsers inside some iPhone apps play a video only in a viewer over the whole screen. There js/film.js draws it into the page.
+  let drawing;
+  const draw = () => {
+    if (drawing || !globalThis.VideoDecoder) return;
+    drawing = true;
+    const { src } = [...video.querySelectorAll("source")].find(({ type, media }) => type.startsWith("video/mp4") && (!media || matchMedia(media).matches));
+    const canvas = document.createElement("canvas");
+    import("./js/film.js").then(({ openFilm }) => openFilm(canvas, src, (second) => (seconds.value = second))).then((drawn) => {
+      const second = video.currentTime;
+      film.pause();
+      film = drawn;
+      if (second) film.currentTime = second;
+      canvas.addEventListener("click", press);
+      video.after(canvas);
+      video.hidden = true;
+      update();
+    }, console.error); // then the video stays
+  };
+  if (/iP(hone|od)/.test(navigator.userAgent) && !navigator.userAgent.includes("Safari/")) draw();
+  video.addEventListener("webkitbeginfullscreen", () => { // one that does not say what it is
+    draw();
+    if (globalThis.VideoDecoder) video.webkitExitFullscreen();
   });
   seconds.addEventListener("input", () => {
     video.preload = "auto";
-    video.currentTime = seconds.value;
+    film.currentTime = seconds.value;
     update();
   });
   video.addEventListener("timeupdate", () => (seconds.value = video.currentTime));

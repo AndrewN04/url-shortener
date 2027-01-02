@@ -528,7 +528,6 @@ function showMade(made, text) {
   $("copy").focus();
 }
 
-$("inches").append(...Array.from({ length: 40 }, () => document.createElement("li")));
 $("version").textContent = api.runtime.getManifest().version;
 [saved, setup] = await load();
 fill();
