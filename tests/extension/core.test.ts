@@ -53,6 +53,7 @@ describe("expiry choices", () => {
     ["", "days", "Enter a whole number."],
     ["1.5", "hours", "Enter a whole number."],
     ["1.000", "days", "Enter a whole number."], // a thousand in many languages, and 1 for Number()
+    ["1e-1", "hours", "Enter a whole number."], // six minutes for Number()
     ["0", "hours", "The shortest time is 1 minute."],
     ["-3", "days", "The shortest time is 1 minute."],
     ["8000", "years", tooLong],

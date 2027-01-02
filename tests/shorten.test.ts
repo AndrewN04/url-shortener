@@ -206,6 +206,7 @@ describe("POST /api/v1/shorten", () => {
         const withScheme = (scheme: string) => send({ url }, { headers: { authorization: `${scheme} ${KEY}` } });
         expect((await withScheme("bearer")).status).toBe(201);
         expect((await withScheme("Basic")).status).toBe(401);
+        expect((await send({ url }, { headers: { authorization: `Bearer ${KEY} ${KEY}` } })).status).toBe(401);
     });
 
     describe("rate limit", () => {

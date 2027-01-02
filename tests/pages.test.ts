@@ -232,7 +232,7 @@ describe("the contact form", () => {
     runOn("go.a04.dev", "key-of-the-form");
     const policy = await textOf(privacyPage());
     const receivers = ["Vercel runs this site", "Neon, a part of Databricks", "Web3Forms, a company in India", "CleanTalk and Akismet", "The company that runs my mailbox"];
-    for (const part of ["the IP address with its city and country", ...receivers, "Limited Use"]) expect(policy).toContain(part);
+    for (const part of ["the IP address with its city and country", ...receivers, "Limited Use", "30 days after", "It can bring back what I delete there", "may use your project to train AI", "copies the first two to your other devices"]) expect(policy).toContain(part);
     expect(await textOf(homePage())).toContain("free for personal use");
     for (const get of Object.values(pages)) expect(await get().text()).toContain('<meta name="robots" content="noindex'); // the site is private
   });
